@@ -1,0 +1,29 @@
+# Build outputs
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+
+# Runtime SQLite databases (keep schema/seed .sql files tracked)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets and local overrides
+.env
+*.local.properties
+
+# Logs and OS/IDE files
+*.log
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+.cursorignore
+.editorconfig
+.cursor
