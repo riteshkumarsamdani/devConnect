@@ -1,0 +1,1146 @@
+"Type","ID","Parent ID","Title","Description","Acceptance Criteria","Story Points","Priority","Phase","Labels"
+"Epic","E01","","Project setup and foundations","A building, testable Maven project with the console boundary and exception model every later story relies on.
+BRD references: BRD Section 13 items 1, 3, 13","","4","must","P0 Setup and foundations","epic p0"
+"Story","E01-S01","E01","Maven project skeleton","As the developer building DevConnect, I want a Java 21 Maven project with JUnit 5, SQLite JDBC and a fixed package layout, so that every later story starts from a project that compiles and runs its tests with one command.
+Agent implementation: Generate pom.xml, package skeleton, smoke test, .gitignore, .editorconfig, README build section.
+Human review: Check plugin and dependency versions, run the build and jar locally, confirm package names.
+Integration: None (first story).
+Human effort: 0.75 h; agent execution: 0.3 h
+Depends on: -
+Scheduled: Day 1
+Traceability: BRD Section 13 items 1, 13","1. Given a fresh clone, when I run `mvn clean verify`, then the build succeeds and the smoke test runs.
+2. Given the built jar, when I run `java -jar target/devconnect.jar`, then the entry menu stub is printed and the program exits on 'Exit'.
+3. Given the repository, when I inspect it, then `.gitignore` excludes `target/` and `*.db` files and `.editorconfig` defines formatting.","2","must","P0 Setup and foundations","must day-1 e01"
+"Task","E01-S01-T01","E01-S01","Create branch feature/e01-s01-maven-project-skeleton from main","Create branch feature/e01-s01-maven-project-skeleton from main
+Owner: Agent","","","must","P0 Setup and foundations","git agent day-1"
+"Task","E01-S01-T02","E01-S01","Create pom.xml: Java 21 release, org.xerial:sqlite-jdbc, junit-jupiter, maven-surefire (unit, *Test), maven-failsafe...","Create pom.xml: Java 21 release, org.xerial:sqlite-jdbc, junit-jupiter, maven-surefire (unit, *Test), maven-failsafe (integration, *IT), maven-shade or jar plugin with main class com.devconnect.app.ConsoleApp
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S01-T03","E01-S01","Create packages com.devconnect.{app, cli, domain, service, repository, repository.sqlite, infra} and src/test/java/.....","Create packages com.devconnect.{app, cli, domain, service, repository, repository.sqlite, infra} and src/test/java/.../repository/memory; add ConsoleApp with a main that prints the entry menu stub
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S01-T04","E01-S01","Add .gitignore (target/, *.db, IDE folders) and .editorconfig (UTF-8, 4 spaces, LF, max line 120)","Add .gitignore (target/, *.db, IDE folders) and .editorconfig (UTF-8, 4 spaces, LF, max line 120)
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S01-T05","E01-S01","Write unit test ConsoleAppSmokeTest that proves JUnit 5 runs under mvn test","Write unit test ConsoleAppSmokeTest that proves JUnit 5 runs under mvn test
+Owner: Agent","","","must","P0 Setup and foundations","test agent day-1"
+"Task","E01-S01-T06","E01-S01","Add README sections: prerequisites (JDK 21, Maven 3.9), build, run, test","Add README sections: prerequisites (JDK 21, Maven 3.9), build, run, test
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S01-T07","E01-S01","Run mvn clean verify and java -jar; confirm Java 21 is used and the jar starts","Run mvn clean verify and java -jar; confirm Java 21 is used and the jar starts
+Owner: Human","","","must","P0 Setup and foundations","human-review human day-1"
+"Task","E01-S01-T08","E01-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P0 Setup and foundations","clean-code human day-1"
+"Task","E01-S01-T09","E01-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P0 Setup and foundations","git human day-1"
+"Story","E01-S02","E01","Console I/O boundary and exception hierarchy","As the developer building DevConnect, I want console input/output behind an interface and a small exception hierarchy, so that menus can be tested with scripted input and every error reaches the user as a clear message.
+Agent implementation: Generate ConsoleIO, StdConsoleIO, ScriptedConsoleIO, Menu, AbstractMenu, exception classes and tests.
+Human review: Review that the cli package holds no business rules and that messages are plain English.
+Integration: Used by every menu story; must merge before E04-S03.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E01-S01
+Scheduled: Day 1
+Traceability: Clean Code Ch 7, Ch 8","1. Given a menu asking for a number, when the user types `abc`, then the prompt repeats with 'Please enter a number' and nothing crashes.
+2. Given a menu with options 1-4, when the user enters 9, then 'Invalid option' is shown and the menu is shown again.
+3. Given a test, when it uses `ScriptedConsoleIO` with queued inputs, then it can assert on the captured output without a real console.
+4. Given any domain failure, when it is thrown, then it is a subclass of the unchecked `DevConnectException` carrying a user-friendly message.","2","must","P0 Setup and foundations","must day-1 e01"
+"Task","E01-S02-T01","E01-S02","Create branch feature/e01-s02-console-i-o-boundary-and-exception from main","Create branch feature/e01-s02-console-i-o-boundary-and-exception from main
+Owner: Agent","","","must","P0 Setup and foundations","git agent day-1"
+"Task","E01-S02-T02","E01-S02","Create ConsoleIO interface (print, readLine, readInt, readRequired, readOptional, readPassword) and StdConsoleIO impl...","Create ConsoleIO interface (print, readLine, readInt, readRequired, readOptional, readPassword) and StdConsoleIO implementation
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S02-T03","E01-S02","Create test double ScriptedConsoleIO (queued inputs, captured output) in src/test","Create test double ScriptedConsoleIO (queued inputs, captured output) in src/test
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S02-T04","E01-S02","Create exceptions: abstract DevConnectException (unchecked), ValidationException, AuthorizationException, NotFoundExc...","Create exceptions: abstract DevConnectException (unchecked), ValidationException, AuthorizationException, NotFoundException, DuplicateException, DataAccessException
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S02-T05","E01-S02","Create Menu interface (show()) and AbstractMenu template method: print options, read choice, dispatch, loop until Bac...","Create Menu interface (show()) and AbstractMenu template method: print options, read choice, dispatch, loop until Back/Sign out
+Owner: Agent","","","must","P0 Setup and foundations","impl agent day-1"
+"Task","E01-S02-T06","E01-S02","Write unit tests: readInt re-prompts on non-number; AbstractMenu rejects out-of-range option; readRequired re-prompts...","Write unit tests: readInt re-prompts on non-number; AbstractMenu rejects out-of-range option; readRequired re-prompts on blank
+Owner: Agent","","","must","P0 Setup and foundations","test agent day-1"
+"Task","E01-S02-T07","E01-S02","Review: no business logic in cli; exception names and messages are meaningful","Review: no business logic in cli; exception names and messages are meaningful
+Owner: Human","","","must","P0 Setup and foundations","human-review human day-1"
+"Task","E01-S02-T08","E01-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P0 Setup and foundations","clean-code human day-1"
+"Task","E01-S02-T09","E01-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P0 Setup and foundations","git human day-1"
+"Task","CC-P0","E01","Clean Code checkpoint P0","Ch 1 (Clean Code) and Ch 5 (Formatting): consistent layout via .editorconfig, package structure readable top-down.
+Owner: Human; 10 minutes; Day 1","","","must","P0 Setup and foundations","clean-code human day-1"
+"Epic","E02","","Domain model and database schema","Domain classes that own the business invariants, and a SQLite schema that enforces them a second time.
+BRD references: FR-14, FR-29, FR-34, BR-01, BR-07, BR-08, BR-09, UC-01, ER diagram, class diagram 1, IC-3, IC-5","","6","must","P1 Domain model and database schema","epic p1"
+"Story","E02-S01","E02","Domain model with invariants","As the developer building DevConnect, I want domain classes that validate themselves and expose behaviour, not setters, so that business rules live in the domain and can be unit-tested without a database or console.
+Agent implementation: Generate enums, entities, value objects, DTOs and unit tests from class diagram 1.
+Human review: Review encapsulation (no public setters, defensive copies), naming, objects-vs-data-structures split.
+Integration: Every repository and service depends on these types; changes after Day 1 need coordination.
+Human effort: 1.25 h; agent execution: 0.6 h
+Depends on: E01-S02
+Scheduled: Day 1
+Traceability: FR-12, FR-16, BR-01, BR-09, Class diagram 1, IC-1; domain part of BR-07","1. Given `new Rating(article, user, 6)`, when constructed, then a `ValidationException` says the score must be 1 to 5 (same for 0).
+2. Given tags ' Deadlock ' and 'deadlock', when normalised with `Tag.normalize`, then both give the same key.
+3. Given an article authored by user A, when `canBeVerifiedBy(A)` is called with A as REVIEWER, then it returns false; for another REVIEWER it returns true; for a DEVELOPER it returns false.
+4. Given a `Solution` with blank title or explanation, or a `CodeSnippet` with blank language or code, when constructed, then a `ValidationException` is thrown.
+5. Given Role REVIEWER, when asked if it includes DEVELOPER permissions, then yes; ADMIN does not include DEVELOPER or REVIEWER permissions (Q3: ADMIN is administration-only).","3","must","P1 Domain model and database schema","must day-1 e02"
+"Task","E02-S01-T01","E02-S01","Create branch feature/e02-s01-domain-model-with-invariants from main","Create branch feature/e02-s01-domain-model-with-invariants from main
+Owner: Agent","","","must","P1 Domain model and database schema","git agent day-1"
+"Task","E02-S01-T02","E02-S01","Create enums Role (DEVELOPER, REVIEWER, ADMIN; includes(Role)) and VerificationStatus (UNVERIFIED, VERIFIED)","Create enums Role (DEVELOPER, REVIEWER, ADMIN; includes(Role)) and VerificationStatus (UNVERIFIED, VERIFIED)
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T03","E02-S01","Create User (id, fullName, username, email, passwordHash, role, active) with isReviewer(), isAdmin(), canAuthor(); im...","Create User (id, fullName, username, email, passwordHash, role, active) with isReviewer(), isAdmin(), canAuthor(); immutable with withRole/withActive
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T04","E02-S01","Create Category and Tag with static Tag.normalize(String) (trim, collapse to compare key) and Category.normalizeName","Create Category and Tag with static Tag.normalize(String) (trim, collapse to compare key) and Category.normalizeName
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T05","E02-S01","Create Article aggregate (fields from class diagram 1) with isAuthoredBy, canBeVerifiedBy, canBeRatedBy, resetToUnver...","Create Article aggregate (fields from class diagram 1) with isAuthoredBy, canBeVerifiedBy, canBeRatedBy, resetToUnverified, addContributor, nextVersionNumber
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T06","E02-S01","Create Solution and CodeSnippet with required-field validation in constructors","Create Solution and CodeSnippet with required-field validation in constructors
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T07","E02-S01","Create immutable ArticleVersion, Verification; Rating (score 1-5 checked in constructor and updateScore); Encounter (...","Create immutable ArticleVersion, Verification; Rating (score 1-5 checked in constructor and updateScore); Encounter (LocalDate)
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T08","E02-S01","Create DTOs ArticleSummary, SearchCriteria (hasAnyCriterion()), ArticleDraft, SolutionDraft, SnippetDraft","Create DTOs ArticleSummary, SearchCriteria (hasAnyCriterion()), ArticleDraft, SolutionDraft, SnippetDraft
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S01-T09","E02-S01","Write unit tests: Tag.normalize cases; Rating rejects 0 and 6; Solution/Snippet required fields; Article.canBeVerifie...","Write unit tests: Tag.normalize cases; Rating rejects 0 and 6; Solution/Snippet required fields; Article.canBeVerifiedBy (author, other reviewer, developer); Article.canBeRatedBy refuses the author; Role.includes matrix
+Owner: Agent","","","must","P1 Domain model and database schema","test agent day-1"
+"Task","E02-S01-T10","E02-S01","Review encapsulation and names against class diagram 1; reject anonymous getters/setters bags","Review encapsulation and names against class diagram 1; reject anonymous getters/setters bags
+Owner: Human","","","must","P1 Domain model and database schema","human-review human day-1"
+"Task","E02-S01-T11","E02-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P1 Domain model and database schema","clean-code human day-1"
+"Task","E02-S01-T12","E02-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P1 Domain model and database schema","git human day-1"
+"Story","E02-S02","E02","SQLite schema and database initializer","As the developer building DevConnect, I want the 12-table schema created on start with foreign keys, CHECK and unique constraints, so that the database refuses invalid data even if a service has a bug, and a fresh machine starts with the seeded categories.
+Agent implementation: Generate schema.sql, ConnectionProvider, DatabaseInitializer and SchemaIT.
+Human review: Compare every table and column with the ER diagram; open the DB in a SQLite browser; confirm PRAGMA foreign_keys is ON.
+Integration: Schema is frozen at end of Day 1. Later changes go through one story at a time.
+Human effort: 1 h; agent execution: 0.5 h
+Depends on: E01-S01
+Scheduled: Day 1
+Traceability: FR-14, FR-29, FR-34, FR-05, BR-09, UC-01, ER diagram, IC-3, IC-5; schema part of BR-07 and BR-08","1. Given no database file, when the application starts, then `devconnect.db` is created with all 12 tables and the 8 seed categories (Java, C++, SQL, Embedded, Git, Build & Tooling, Networking, Other).
+2. Given an existing database, when the application starts again, then no table or category is duplicated and data is kept.
+3. Given a connection, when a row references a missing parent, then the insert fails (foreign keys enforced on every connection).
+4. Given the ratings table, when a score of 6 is inserted directly, then the CHECK constraint rejects it; a role of 'GUEST' and a status of 'DONE' are rejected the same way.
+5. Given an encounter for (article 1, user 2, today), when a second identical row is inserted, then the unique constraint rejects it; the same holds for article_tags, article_versions, ratings, article_contributors pairs.
+6. Given category 'SQL', when 'sql' is inserted, then the unique NOCASE constraint rejects it.","3","must","P1 Domain model and database schema","must day-1 e02"
+"Task","E02-S02-T01","E02-S02","Create branch feature/e02-s02-sqlite-schema-and-database-initializer from main","Create branch feature/e02-s02-sqlite-schema-and-database-initializer from main
+Owner: Agent","","","must","P1 Domain model and database schema","git agent day-1"
+"Task","E02-S02-T02","E02-S02","Write src/main/resources/schema.sql: users (with is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)), rol...","Write src/main/resources/schema.sql: users (with is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)), role CHECK IN ('DEVELOPER','REVIEWER','ADMIN')), categories, tags, articles (verification_status CHECK IN ('UNVERIFIED','VERIFIED')), solutions, code_snippets, article_tags, article_versions, verifications, ratings (score CHECK BETWEEN 1 AND 5), encounters, article_contributors, all CREATE TABLE IF NOT EXISTS
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S02-T03","E02-S02","Add unique constraints: users.username, users.email, categories.name, tags.name with COLLATE NOCASE; composites artic...","Add unique constraints: users.username, users.email, categories.name, tags.name with COLLATE NOCASE; composites article_tags(article_id, tag_id), article_versions(article_id, version_number), ratings(article_id, user_id), encounters(article_id, user_id, encountered_on), article_contributors(article_id, user_id)
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S02-T04","E02-S02","Create ConnectionProvider (path from config, default devconnect.db; runs PRAGMA foreign_keys = ON on open; single sha...","Create ConnectionProvider (path from config, default devconnect.db; runs PRAGMA foreign_keys = ON on open; single shared connection for the console session)
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S02-T05","E02-S02","Create DatabaseInitializer: execute schema.sql statements; seed 8 categories with INSERT OR IGNORE","Create DatabaseInitializer: execute schema.sql statements; seed 8 categories with INSERT OR IGNORE
+Owner: Agent","","","must","P1 Domain model and database schema","impl agent day-1"
+"Task","E02-S02-T06","E02-S02","Write integration test SchemaIT (temp DB file): 12 tables exist; FK violation rejected; score 6, role 'GUEST', status...","Write integration test SchemaIT (temp DB file): 12 tables exist; FK violation rejected; score 6, role 'GUEST', status 'DONE' rejected; duplicate encounter same day rejected; 'sql' rejected when 'SQL' exists; second initialisation is idempotent
+Owner: Agent","","","must","P1 Domain model and database schema","test agent day-1"
+"Task","E02-S02-T07","E02-S02","Compare schema with the ER diagram column by column; inspect the DB file in a SQLite browser","Compare schema with the ER diagram column by column; inspect the DB file in a SQLite browser
+Owner: Human","","","must","P1 Domain model and database schema","human-review human day-1"
+"Task","E02-S02-T08","E02-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P1 Domain model and database schema","clean-code human day-1"
+"Task","E02-S02-T09","E02-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P1 Domain model and database schema","git human day-1"
+"Task","CC-P1","E02","Clean Code checkpoint P1","Ch 2 (Meaningful Names) and Ch 6 (Objects and Data Structures): domain names match the BRD vocabulary; entities hide data, DTOs expose it.
+Owner: Human; 10 minutes; Day 1","","","must","P1 Domain model and database schema","clean-code human day-1"
+"Epic","E03","","Persistence layer","Services reach storage only through repository interfaces, with SQLite and in-memory implementations and a transaction manager.
+BRD references: FR-17, FR-26, FR-34, BR-05, BRD Section 13 item 3","","13","must","P2 Persistence layer","epic p2"
+"Story","E03-S01","E03","Repository interfaces, transaction manager and in-memory implementations","As the developer building DevConnect, I want repository and transaction interfaces with in-memory implementations for tests, so that services depend only on abstractions and their rules can be unit-tested without SQLite.
+Agent implementation: Generate repository interfaces, in-memory implementations and their tests. (The transaction interface is in this story; JdbcTransactionManager itself is built in E03-S04.)
+Human review: Review interface names and method signatures (domain types only, intention-revealing names).
+Integration: Interfaces are shared by all services; signature changes later must update both implementations in the same story.
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E02-S01
+Scheduled: Day 1
+Traceability: BR-05, Class diagram 2, Section 13 item 3, DIP","1. Given a service class, when I read its imports, then it uses only `com.devconnect.repository` interfaces and no `java.sql` type.
+2. Given `InMemoryUserRepository` holding 'Alice', when `findByUsername(""ALICE"")` is called, then Alice is returned.
+3. Given `ImmediateTransactionManager`, when `inTransaction(work)` is called, then the work runs and its result is returned (used by unit tests).","2","must","P2 Persistence layer","must day-1 e03"
+"Task","E03-S01-T01","E03-S01","Create branch feature/e03-s01-repository-interfaces-transaction from main","Create branch feature/e03-s01-repository-interfaces-transaction from main
+Owner: Agent","","","must","P2 Persistence layer","git agent day-1"
+"Task","E03-S01-T02","E03-S01","Define interfaces UserRepository, CategoryRepository, TagRepository, ArticleRepository, ArticleVersionRepository, Con...","Define interfaces UserRepository, CategoryRepository, TagRepository, ArticleRepository, ArticleVersionRepository, ContributorRepository, VerificationRepository, SearchRepository
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-1"
+"Task","E03-S01-T03","E03-S01","Define interfaces RatingRepository (saveOrUpdate, summaryFor) and EncounterRepository (addIfAbsent, countFor, frequen...","Define interfaces RatingRepository (saveOrUpdate, summaryFor) and EncounterRepository (addIfAbsent, countFor, frequentProblems)
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-1"
+"Task","E03-S01-T04","E03-S01","Define TransactionManager with <T> T inTransaction(Supplier<T> work) and void inTransaction(Runnable work)","Define TransactionManager with <T> T inTransaction(Supplier<T> work) and void inTransaction(Runnable work)
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-1"
+"Task","E03-S01-T05","E03-S01","Create in-memory implementations under src/test/java/.../repository/memory and ImmediateTransactionManager","Create in-memory implementations under src/test/java/.../repository/memory and ImmediateTransactionManager
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-1"
+"Task","E03-S01-T06","E03-S01","Write unit tests for in-memory repositories: case-insensitive username/email lookup, id generation, composite-uniquen...","Write unit tests for in-memory repositories: case-insensitive username/email lookup, id generation, composite-uniqueness behaviour
+Owner: Agent","","","must","P2 Persistence layer","test agent day-1"
+"Task","E03-S01-T07","E03-S01","Review: interfaces expose only domain types; no java.sql leakage; names describe intent","Review: interfaces expose only domain types; no java.sql leakage; names describe intent
+Owner: Human","","","must","P2 Persistence layer","human-review human day-1"
+"Task","E03-S01-T08","E03-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P2 Persistence layer","clean-code human day-1"
+"Task","E03-S01-T09","E03-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P2 Persistence layer","git human day-1"
+"Story","E03-S02","E03","SQLite user, category and tag repositories","As the developer building DevConnect, I want JDBC implementations for users, categories and tags using prepared statements only, so that authentication and article classification can persist data safely (category rename is added later in E10-S05).
+Agent implementation: Generate SqlExecutor helper, three repositories and integration tests.
+Human review: Review row mapping, NOCASE use, exception wrapping; grep for SQL concatenation.
+Integration: Depends on frozen schema from E02-S02.
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E03-S01, E02-S02
+Scheduled: Day 2
+Traceability: FR-02, FR-16, BR-09, Clean Code Ch 8","1. Given a saved user 'Alice', when `findByUsername(""alice"")` runs against SQLite, then Alice is returned with her role and active flag.
+2. Given tag 'deadlock' exists, when `findOrCreate(""deadlock"")` runs, then the existing id is returned and no row is added.
+3. Given any SQLException, when it occurs in a repository, then it is wrapped in `DataAccessException` without exposing SQL text to the user.
+4. Given the source code, when searched for SQL built with `+` or `String.format`, then none is found.","3","must","P2 Persistence layer","must day-2 e03"
+"Task","E03-S02-T01","E03-S02","Create branch feature/e03-s02-sqlite-user-category-and-tag from main","Create branch feature/e03-s02-sqlite-user-category-and-tag from main
+Owner: Agent","","","must","P2 Persistence layer","git agent day-2"
+"Task","E03-S02-T02","E03-S02","Create SqlExecutor helper (query, queryOne, update, insertReturningId) using PreparedStatement and wrapping SQLExcept...","Create SqlExecutor helper (query, queryOne, update, insertReturningId) using PreparedStatement and wrapping SQLException in DataAccessException
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S02-T03","E03-S02","Write SqliteUserRepository: save, findById, findByUsername, existsByUsername, existsByEmail, findAll, updateRole, upd...","Write SqliteUserRepository: save, findById, findByUsername, existsByUsername, existsByEmail, findAll, updateRole, updateActive
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S02-T04","E03-S02","Write SqliteCategoryRepository: findAll (ordered by name), findById, findByName (NOCASE), save","Write SqliteCategoryRepository: findAll (ordered by name), findById, findByName (NOCASE), save
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S02-T05","E03-S02","Write SqliteTagRepository.findOrCreate(normalizedName) with INSERT INTO tags(name) VALUES (?) ON CONFLICT(name) DO NO...","Write SqliteTagRepository.findOrCreate(normalizedName) with INSERT INTO tags(name) VALUES (?) ON CONFLICT(name) DO NOTHING then SELECT
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S02-T06","E03-S02","Write integration tests SqliteUserRepositoryIT, SqliteCategoryRepositoryIT, SqliteTagRepositoryIT on a temp DB","Write integration tests SqliteUserRepositoryIT, SqliteCategoryRepositoryIT, SqliteTagRepositoryIT on a temp DB
+Owner: Agent","","","must","P2 Persistence layer","test agent day-2"
+"Task","E03-S02-T07","E03-S02","Grep for SQL string concatenation; review mapping code and exception messages","Grep for SQL string concatenation; review mapping code and exception messages
+Owner: Human","","","must","P2 Persistence layer","human-review human day-2"
+"Task","E03-S02-T08","E03-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P2 Persistence layer","clean-code human day-2"
+"Task","E03-S02-T09","E03-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P2 Persistence layer","git human day-2"
+"Story","E03-S03","E03","SQLite article aggregate repository","As the developer building DevConnect, I want to save and load an article with its solutions, snippets, tags and contributors, so that create, view and edit stories can persist the whole aggregate.
+Agent implementation: Generate SqliteArticleRepository and round-trip integration tests.
+Human review: Review aggregate mapping, query count per load, update statement columns.
+Integration: Used by E05, E07, E08. Owns `SqliteArticleRepository`; later stories add methods here one at a time.
+Human effort: 1.25 h; agent execution: 0.7 h
+Depends on: E03-S02
+Scheduled: Day 2
+Traceability: FR-08, FR-09, BR-02","1. Given an article with 2 solutions, 1 snippet and 2 tags, when inserted and loaded by id, then all parts come back equal.
+2. Given an article id that does not exist, when `findById` runs, then an empty Optional is returned.
+3. Given an article insert with an unknown category id, when executed, then the foreign key rejects it and nothing is kept (caller runs it inside a transaction).","5","must","P2 Persistence layer","must day-2 e03"
+"Task","E03-S03-T01","E03-S03","Create branch feature/e03-s03-sqlite-article-aggregate-repository from main","Create branch feature/e03-s03-sqlite-article-aggregate-repository from main
+Owner: Agent","","","must","P2 Persistence layer","git agent day-2"
+"Task","E03-S03-T02","E03-S03","Write SqliteArticleRepository.insert: articles row, then solutions, code_snippets, article_tags; returns new id","Write SqliteArticleRepository.insert: articles row, then solutions, code_snippets, article_tags; returns new id
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S03-T03","E03-S03","Write SqliteArticleRepository.findById loading category, author, solutions with snippets, tags, contributors","Write SqliteArticleRepository.findById loading category, author, solutions with snippets, tags, contributors
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S03-T04","E03-S03","Write updateContent (title, problem, environment, root cause, steps, status, current_version, updated_at) and addSolu...","Write updateContent (title, problem, environment, root cause, steps, status, current_version, updated_at) and addSolution / addSnippet / updateSolution
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S03-T05","E03-S03","Write findByAuthor, findAll, findUnverified returning ArticleSummary rows","Write findByAuthor, findAll, findUnverified returning ArticleSummary rows
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S03-T06","E03-S03","Write integration test SqliteArticleRepositoryIT: full round-trip; missing id; FK failure on unknown category","Write integration test SqliteArticleRepositoryIT: full round-trip; missing id; FK failure on unknown category
+Owner: Agent","","","must","P2 Persistence layer","test agent day-2"
+"Task","E03-S03-T07","E03-S03","Review mapping correctness and that author_id is never part of any UPDATE statement","Review mapping correctness and that author_id is never part of any UPDATE statement
+Owner: Human","","","must","P2 Persistence layer","human-review human day-2"
+"Task","E03-S03-T08","E03-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P2 Persistence layer","clean-code human day-2"
+"Task","E03-S03-T09","E03-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P2 Persistence layer","git human day-2"
+"Story","E03-S04","E03","Version, contributor and verification repositories and JDBC transactions","As the developer building DevConnect, I want repositories for history, contributors and verifications plus a JDBC transaction manager, so that multi-step writes commit or roll back together (BR-05).
+Agent implementation: Generate JdbcTransactionManager, three repositories and rollback integration test.
+Human review: Walk through commit/rollback/autoCommit restore paths line by line.
+Integration: Risk-reduction story for E07-S01 (transactional edit).
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E03-S02
+Scheduled: Day 2
+Traceability: FR-17, FR-26, BR-05, BR-06","1. Given `JdbcTransactionManager`, when work inserts two rows and then throws, then neither row is in the database.
+2. Given a nested `inTransaction` call, when it runs inside an outer one, then it joins the outer transaction instead of committing early.
+3. Given `ArticleVersionRepository`, when I inspect it, then it has insert and read methods only (history rows are immutable).
+4. Given contributor (article 1, user 2) exists, when `addIfAbsent(1, 2)` runs, then no second row is created.","3","must","P2 Persistence layer","must day-2 e03"
+"Task","E03-S04-T01","E03-S04","Create branch feature/e03-s04-version-contributor-and-verification from main","Create branch feature/e03-s04-version-contributor-and-verification from main
+Owner: Agent","","","must","P2 Persistence layer","git agent day-2"
+"Task","E03-S04-T02","E03-S04","Write JdbcTransactionManager: set autoCommit false, commit on success, rollback on RuntimeException, restore autoComm...","Write JdbcTransactionManager: set autoCommit false, commit on success, rollback on RuntimeException, restore autoCommit in finally; nested calls join the outer transaction
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S04-T03","E03-S04","Write SqliteArticleVersionRepository: insert, findByArticle (ordered by version_number), find(articleId, versionNumbe...","Write SqliteArticleVersionRepository: insert, findByArticle (ordered by version_number), find(articleId, versionNumber); no update or delete
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S04-T04","E03-S04","Write SqliteContributorRepository.addIfAbsent with INSERT ... ON CONFLICT(article_id, user_id) DO NOTHING; findByArticle","Write SqliteContributorRepository.addIfAbsent with INSERT ... ON CONFLICT(article_id, user_id) DO NOTHING; findByArticle
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S04-T05","E03-S04","Write SqliteVerificationRepository: insert, findLatest(articleId)","Write SqliteVerificationRepository: insert, findLatest(articleId)
+Owner: Agent","","","must","P2 Persistence layer","impl agent day-2"
+"Task","E03-S04-T06","E03-S04","Write integration test JdbcTransactionManagerIT: rollback of two inserts when the second throws; nested join behaviour","Write integration test JdbcTransactionManagerIT: rollback of two inserts when the second throws; nested join behaviour
+Owner: Agent","","","must","P2 Persistence layer","test agent day-2"
+"Task","E03-S04-T07","E03-S04","Review rollback path and connection state after failure","Review rollback path and connection state after failure
+Owner: Human","","","must","P2 Persistence layer","human-review human day-2"
+"Task","E03-S04-T08","E03-S04","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P2 Persistence layer","clean-code human day-2"
+"Task","E03-S04-T09","E03-S04","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P2 Persistence layer","git human day-2"
+"Task","CC-P2","E03","Clean Code checkpoint P2","Ch 8 (Boundaries) and Ch 7 (Error Handling): JDBC hidden behind interfaces; SQLException wrapped, never returned as null.
+Owner: Human; 10 minutes; Day 2","","","must","P2 Persistence layer","clean-code human day-2"
+"Epic","E04","","Authentication and roles","Only known, active users get in, passwords are hashed, and each role sees and can do only what it is allowed.
+BRD references: FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, BR-10, UC-01, UC-02, UC-03, UC-04, UC-05, UC-06, UC-08, IC-1, IC-3","","8","must","P3 Authentication and roles","epic p3"
+"Story","E04-S01","E04","Register a developer account","As a new engineer, I want to register with my name, username, email and password, so that I can sign in and use the hub.
+Agent implementation: Generate PasswordHasher, Pbkdf2PasswordHasher, AuthService.register, Register flow and tests.
+Human review: Verify hashing parameters, check the users row in SQLite, confirm no password echo.
+Integration: Needs SqliteUserRepository (E03-S02).
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E03-S02
+Scheduled: Day 2
+Traceability: FR-01, FR-02, FR-03, BR-10, UC-02, UC-03, IC-1","1. Given valid details, when I register, then the account is saved with role DEVELOPER, `is_active = 1`, and only a password hash is stored.
+2. Given user 'alice' exists, when I register 'ALICE', then registration is refused with 'Username already taken' and I stay on the entry menu.
+3. Given email 'a@x.com' exists, when I register 'A@X.com', then registration is refused with 'Email already registered'.
+4. Given an empty full name, username, email or password, when I submit, then registration is refused naming the missing field and nothing is saved.
+5. Given any registration, when it completes, then the plain password never appears in the database, console output or logs.","3","must","P3 Authentication and roles","must day-2 e04"
+"Task","E04-S01-T01","E04-S01","Create branch feature/e04-s01-register-a-developer-account from main","Create branch feature/e04-s01-register-a-developer-account from main
+Owner: Agent","","","must","P3 Authentication and roles","git agent day-2"
+"Task","E04-S01-T02","E04-S01","Create PasswordHasher interface and Pbkdf2PasswordHasher (PBKDF2WithHmacSHA256, random 16-byte salt, ITERATIONS named...","Create PasswordHasher interface and Pbkdf2PasswordHasher (PBKDF2WithHmacSHA256, random 16-byte salt, ITERATIONS named constant, stored as iterations:salt:hash Base64, constant-time matches)
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S01-T03","E04-S01","Implement AuthService.register(RegistrationRequest): required fields, case-insensitive duplicate checks, role DEVELOP...","Implement AuthService.register(RegistrationRequest): required fields, case-insensitive duplicate checks, role DEVELOPER, store hash only
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S01-T04","E04-S01","Add Register option to AuthMenu (password read with readPassword, never echoed)","Add Register option to AuthMenu (password read with readPassword, never echoed)
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S01-T05","E04-S01","Write unit tests (AuthServiceTest, in-memory repo, fake hasher): new user is DEVELOPER; duplicate username in other c...","Write unit tests (AuthServiceTest, in-memory repo, fake hasher): new user is DEVELOPER; duplicate username in other case refused; duplicate email refused; each blank field refused
+Owner: Agent","","","must","P3 Authentication and roles","test agent day-2"
+"Task","E04-S01-T06","E04-S01","Write unit test Pbkdf2PasswordHasherTest: hash differs from input, same password gives different hashes, matches true...","Write unit test Pbkdf2PasswordHasherTest: hash differs from input, same password gives different hashes, matches true/false
+Owner: Agent","","","must","P3 Authentication and roles","test agent day-2"
+"Task","E04-S01-T07","E04-S01","Register through the console; inspect the users row; confirm no plain password anywhere","Register through the console; inspect the users row; confirm no plain password anywhere
+Owner: Human","","","must","P3 Authentication and roles","human-review human day-2"
+"Task","E04-S01-T08","E04-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P3 Authentication and roles","clean-code human day-2"
+"Task","E04-S01-T09","E04-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P3 Authentication and roles","git human day-2"
+"Story","E04-S02","E04","Sign in, sign out and session","As a registered user, I want to sign in and sign out, so that the hub knows who I am and what my role allows for the whole session.
+Agent implementation: Generate SessionContext, AuthService.login/logout, menu wiring and tests.
+Human review: Manual sign-in with good, bad and deactivated accounts.
+Integration: E10-S03 relies on the deactivated check here.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E04-S01
+Scheduled: Day 2
+Traceability: FR-04, FR-05, FR-06, UC-04, UC-05, UC-06, UC-08, IC-3","1. Given valid credentials of an active user, when I sign in, then the session holds my user and role and the main menu for my role is shown.
+2. Given an unknown username or a wrong password, when I sign in, then I see 'Invalid username or password' (same message for both) and stay on the entry menu.
+3. Given a deactivated user with the correct password, when they sign in, then sign-in is refused with 'This account is deactivated. Contact an administrator.'
+4. Given a signed-in user, when they choose Sign out, then the session is cleared and the entry menu is shown.","2","must","P3 Authentication and roles","must day-2 e04"
+"Task","E04-S02-T01","E04-S02","Create branch feature/e04-s02-sign-in-sign-out-and-session from main","Create branch feature/e04-s02-sign-in-sign-out-and-session from main
+Owner: Agent","","","must","P3 Authentication and roles","git agent day-2"
+"Task","E04-S02-T02","E04-S02","Create SessionContext (login, logout, getCurrentUser, isSignedIn) per class diagram 2","Create SessionContext (login, logout, getCurrentUser, isSignedIn) per class diagram 2
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S02-T03","E04-S02","Implement AuthService.login(username, password): generic failure message; is_active = 0 refused after password check","Implement AuthService.login(username, password): generic failure message; is_active = 0 refused after password check
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S02-T04","E04-S02","Wire Sign in and Sign out into AuthMenu and the main menus","Wire Sign in and Sign out into AuthMenu and the main menus
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-2"
+"Task","E04-S02-T05","E04-S02","Write unit tests: valid login; wrong password; unknown username; deactivated user refused; logout clears session","Write unit tests: valid login; wrong password; unknown username; deactivated user refused; logout clears session
+Owner: Agent","","","must","P3 Authentication and roles","test agent day-2"
+"Task","E04-S02-T06","E04-S02","Manual run: sign in, sign out, wrong password, deactivated user (set flag via SQL for now)","Manual run: sign in, sign out, wrong password, deactivated user (set flag via SQL for now)
+Owner: Human","","","must","P3 Authentication and roles","human-review human day-2"
+"Task","E04-S02-T07","E04-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P3 Authentication and roles","clean-code human day-2"
+"Task","E04-S02-T08","E04-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P3 Authentication and roles","git human day-2"
+"Story","E04-S03","E04","Role-based menus and access policy","As a signed-in user, I want a main menu that matches my role, so that I see only the actions I am allowed to perform, and the services refuse anything else.
+Agent implementation: Generate AccessPolicy, menus, MainMenuFactory, ConsoleApp loop, composition root and tests.
+Human review: Sign in as each demo role and compare menus with BRD Section 5, the use case diagram and the category decision.
+Integration: Composition root `AppContext` is edited by many later stories: only one branch edits it at a time.
+Human effort: 1 h; agent execution: 0.6 h
+Depends on: E04-S02, E01-S02, E11-S01
+Scheduled: Day 3
+Traceability: FR-07, FR-33, UC-01, UC-04, UC-05, IC-1, Q3, Q4, use case diagram","1. Given a DEVELOPER, when signed in, then the menu shows Search, Create article, Open article by id, Frequently encountered problems, My articles, Sign out, Exit (only implemented items are listed), and no category option.
+2. Given a REVIEWER, when signed in, then the menu shows the developer items plus Review unverified articles, Categories (view and add), Knowledge base summary.
+3. Given an ADMIN, when signed in, then the menu shows View all users, Change user role, Activate/deactivate user, View all articles, Manage categories (view, add, rename), Knowledge base summary, Sign out, Exit, and none of Create article, Edit, Rate, Log encounter, Review queue or Verify.
+4. Given a DEVELOPER, when a reviewer-only or admin-only service method is called directly, then `AuthorizationException` is thrown (rules enforced in services, not only hidden in menus).
+5. Given a REVIEWER, when `AccessPolicy.requireAdmin` is called, then `AuthorizationException` is thrown; given an ADMIN, when `requireAuthor` or `requireReviewer` is called, then `AuthorizationException` is thrown (Q3).
+6. Given the entry menu, when the app starts, then Sign in, Register, Load demo data and Exit are shown.
+7. Given a backlog menu option whose story is not yet delivered (Categories, Manage categories, and the backlog items above), when the menu is shown, then that option is absent; E10-S05 adds the category options.","3","must","P3 Authentication and roles","must day-3 e04"
+"Task","E04-S03-T01","E04-S03","Create branch feature/e04-s03-role-based-menus-and-access-policy from main","Create branch feature/e04-s03-role-based-menus-and-access-policy from main
+Owner: Agent","","","must","P3 Authentication and roles","git agent day-3"
+"Task","E04-S03-T02","E04-S03","Create AccessPolicy (requireAuthor = DEVELOPER or REVIEWER, requireReviewer, requireAdmin, requireReviewerOrAdmin for...","Create AccessPolicy (requireAuthor = DEVELOPER or REVIEWER, requireReviewer, requireAdmin, requireReviewerOrAdmin for viewing, adding and renaming categories) throwing AuthorizationException
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-3"
+"Task","E04-S03-T03","E04-S03","Create DeveloperMenu, ReviewerMenu (extends DeveloperMenu, adds reviewer options) and AdminMenu, all extending Abstra...","Create DeveloperMenu, ReviewerMenu (extends DeveloperMenu, adds reviewer options) and AdminMenu, all extending AbstractMenu
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-3"
+"Task","E04-S03-T04","E04-S03","Create MainMenuFactory.forUser(User) selecting the menu by role (polymorphism, no role switch in menus)","Create MainMenuFactory.forUser(User) selecting the menu by role (polymorphism, no role switch in menus)
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-3"
+"Task","E04-S03-T05","E04-S03","Create AppContext composition root wiring SQLite repositories, JdbcTransactionManager and services; ConsoleApp.run lo...","Create AppContext composition root wiring SQLite repositories, JdbcTransactionManager and services; ConsoleApp.run loop (init DB, entry menu, role menu, Exit)
+Owner: Agent","","","must","P3 Authentication and roles","impl agent day-3"
+"Task","E04-S03-T06","E04-S03","Write unit tests: AccessPolicyTest matrix (3 roles x author, reviewer, admin, category-manager actions); MainMenuFact...","Write unit tests: AccessPolicyTest matrix (3 roles x author, reviewer, admin, category-manager actions); MainMenuFactoryTest option list per role, including no category option for DEVELOPER and no authoring options for ADMIN
+Owner: Agent","","","must","P3 Authentication and roles","test agent day-3"
+"Task","E04-S03-T07","E04-S03","Sign in as the demo DEVELOPER, REVIEWER and ADMIN (from E11-S01) and compare menus with BRD Section 5, the use case d...","Sign in as the demo DEVELOPER, REVIEWER and ADMIN (from E11-S01) and compare menus with BRD Section 5, the use case diagram and the Q3/Q4 decisions
+Owner: Human","","","must","P3 Authentication and roles","human-review human day-3"
+"Task","E04-S03-T08","E04-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P3 Authentication and roles","clean-code human day-3"
+"Task","E04-S03-T09","E04-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P3 Authentication and roles","git human day-3"
+"Task","CC-P3","E04","Clean Code checkpoint P3","Ch 3 (Functions) and Ch 7 (Error Handling): small single-purpose functions in AuthService; exceptions instead of error codes.
+Owner: Human; 10 minutes; Day 3","","","must","P3 Authentication and roles","clean-code human day-3"
+"Epic","E05","","Article creation and viewing","A developer records a solved problem once, completely, and anyone can read it.
+BRD references: FR-08, FR-09, FR-11, FR-12, FR-14, FR-16, BR-01, BR-02, BR-09, UC-12, UC-13, UC-14, UC-15, UC-16, UC-17, UC-18, UC-20","","9","must","P4 Article creation and viewing","epic p4"
+"Story","E05-S01","E05","Create a knowledge article","As a developer, I want to record a solved problem with its category, tags, at least one solution and optional code snippets, so that the next person who hits it can find the whole story.
+Agent implementation: Generate ArticleValidator, ArticleService.createArticle, CreateArticleFlow and tests.
+Human review: Create an article through the console; inspect rows in articles, solutions, code_snippets, tags, article_tags.
+Integration: First story that edits AppContext for articles; E06 and E07 build on it.
+Human effort: 1.5 h; agent execution: 0.8 h
+Depends on: E03-S03, E03-S04, E04-S03
+Scheduled: Day 3
+Traceability: FR-08, FR-12, FR-14, FR-16, BR-01, BR-02, BR-09, BR-10, UC-12, UC-13, UC-14","1. Given all required fields and at least one solution, when I save, then the article is stored as version 1, UNVERIFIED, with me as author, and its id is printed.
+2. Given a solution and no code snippets, when I save, then the article is saved (snippets are optional at creation).
+3. Given a solution with two snippets that each have a language and code, when I save, then both snippets are stored under that solution.
+4. Given a missing title, category, problem description, troubleshooting steps or solution, when I save, then the save is refused naming the missing item and no row is written in any table.
+5. Given a solution without title or explanation, or a snippet without language or code, when I save, then the save is refused.
+6. Given tag 'deadlock' exists, when I enter ' Deadlock ', then the article links to the existing tag and its spelling stays 'deadlock'.
+7. Given an ADMIN, when they call `createArticle`, then `AuthorizationException` is thrown (Q3).
+8. Given a failure while inserting snippets, when the save runs, then the article, solutions and tags are rolled back together.","5","must","P4 Article creation and viewing","must day-3 e05"
+"Task","E05-S01-T01","E05-S01","Create branch feature/e05-s01-create-a-knowledge-article from main","Create branch feature/e05-s01-create-a-knowledge-article from main
+Owner: Agent","","","must","P4 Article creation and viewing","git agent day-3"
+"Task","E05-S01-T02","E05-S01","Create ArticleValidator for ArticleDraft: title, category, problem, steps, at least one solution; delegates solution/...","Create ArticleValidator for ArticleDraft: title, category, problem, steps, at least one solution; delegates solution/snippet checks to domain constructors
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S01-T03","E05-S01","Implement ArticleService.createArticle(ArticleDraft, User author): access check, validate, resolve category, normalis...","Implement ArticleService.createArticle(ArticleDraft, User author): access check, validate, resolve category, normalise and reuse tags, set UNVERIFIED and version 1, insert inside TransactionManager
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S01-T04","E05-S01","Create CreateArticleFlow (cli): prompts a-i from BRD Section 5, numbered category list, repeat loops for tags, soluti...","Create CreateArticleFlow (cli): prompts a-i from BRD Section 5, numbered category list, repeat loops for tags, solutions and snippets
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S01-T05","E05-S01","Write unit tests: each missing required field refused and repository untouched; new article is UNVERIFIED v1 with aut...","Write unit tests: each missing required field refused and repository untouched; new article is UNVERIFIED v1 with author; article saved with one solution and no snippets; article saved with two snippets; ' Deadlock ' reuses 'deadlock'; ADMIN refused
+Owner: Agent","","","must","P4 Article creation and viewing","test agent day-3"
+"Task","E05-S01-T06","E05-S01","Write integration test CreateArticleIT: forced snippet insert failure rolls back the whole article","Write integration test CreateArticleIT: forced snippet insert failure rolls back the whole article
+Owner: Agent","","","must","P4 Article creation and viewing","test agent day-3"
+"Task","E05-S01-T07","E05-S01","Create an article in the console; inspect the five tables; check prompts are clear","Create an article in the console; inspect the five tables; check prompts are clear
+Owner: Human","","","must","P4 Article creation and viewing","human-review human day-3"
+"Task","E05-S01-T08","E05-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P4 Article creation and viewing","clean-code human day-3"
+"Task","E05-S01-T09","E05-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P4 Article creation and viewing","git human day-3"
+"Story","E05-S02","E05","Open an article by id","As a developer, I want to open an article by its id and see everything about it, so that I can judge and apply the fix.
+Agent implementation: Generate ArticleDetails read model, service method, ArticleView renderer, OpenArticleFlow and tests.
+Human review: Open several articles; check layout readability and messages.
+Integration: OpenArticleFlow action submenu is extended by E07, E08, E09 (one branch at a time).
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E05-S01
+Scheduled: Day 3
+Traceability: FR-09, UC-16, UC-17, UC-18","1. Given an existing id, when I open it, then I see title, technology, tags, problem, environment, root cause, steps, solutions with snippets, author, contributors, verification status (and reviewer, time, note when present) and the version list. Rating and encounter values are not shown yet; E09-S01 and E09-S02 add them.
+2. Given an id that does not exist, when I open it, then 'Article 999 was not found' is shown and I return to the menu.
+3. Given an UNVERIFIED article, when I read it, then its status is still UNVERIFIED afterwards.
+4. Given a non-number id, when entered, then I am asked again.","3","must","P4 Article creation and viewing","must day-3 e05"
+"Task","E05-S02-T01","E05-S02","Create branch feature/e05-s02-open-an-article-by-id from main","Create branch feature/e05-s02-open-an-article-by-id from main
+Owner: Agent","","","must","P4 Article creation and viewing","git agent day-3"
+"Task","E05-S02-T02","E05-S02","Create ArticleDetails read model (article, author name, contributor names, latest verification, version list); rating...","Create ArticleDetails read model (article, author name, contributor names, latest verification, version list); rating and encounter fields are added in E09
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S02-T03","E05-S02","Implement ArticleService.getArticleDetails(id) throwing NotFoundException","Implement ArticleService.getArticleDetails(id) throwing NotFoundException
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S02-T04","E05-S02","Create ArticleView renderer and OpenArticleFlow with an action submenu (Back for now)","Create ArticleView renderer and OpenArticleFlow with an action submenu (Back for now)
+Owner: Agent","","","must","P4 Article creation and viewing","impl agent day-3"
+"Task","E05-S02-T05","E05-S02","Write unit tests: missing id throws NotFound; reading leaves status unchanged; details include tags, solutions, snipp...","Write unit tests: missing id throws NotFound; reading leaves status unchanged; details include tags, solutions, snippets, author, contributors
+Owner: Agent","","","must","P4 Article creation and viewing","test agent day-3"
+"Task","E05-S02-T06","E05-S02","Open articles in the console; check readability and messages","Open articles in the console; check readability and messages
+Owner: Human","","","must","P4 Article creation and viewing","human-review human day-3"
+"Task","E05-S02-T07","E05-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P4 Article creation and viewing","clean-code human day-3"
+"Task","E05-S02-T08","E05-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P4 Article creation and viewing","git human day-3"
+"Story","E05-S03","E05","List my articles","As a developer, I want to list the articles I authored, so that I can return to my own write-ups quickly.
+Agent implementation: Generate listByAuthor service method, flow and tests.
+Human review: Quick manual check.
+Integration: Adds one option to DeveloperMenu.
+Human effort: 0.25 h; agent execution: 0.2 h
+Depends on: E05-S02
+Scheduled: Future backlog (order 7)
+Traceability: FR-11, UC-15","1. Given I authored 2 articles and another user authored 1, when I choose My articles, then exactly my 2 are listed with id, title, technology, status, version.
+2. Given I authored none, when I choose My articles, then 'You have not written any articles yet' is shown.
+3. Given I am a contributor (not author) to an article, when I list My articles, then it is not included.","1","should","P4 Article creation and viewing","should backlog e05"
+"Task","E05-S03-T01","E05-S03","Create branch feature/e05-s03-list-my-articles from main","Create branch feature/e05-s03-list-my-articles from main
+Owner: Agent","","","should","P4 Article creation and viewing","git agent backlog"
+"Task","E05-S03-T02","E05-S03","Implement ArticleService.listByAuthor(User) using ArticleRepository.findByAuthor","Implement ArticleService.listByAuthor(User) using ArticleRepository.findByAuthor
+Owner: Agent","","","should","P4 Article creation and viewing","impl agent backlog"
+"Task","E05-S03-T03","E05-S03","Create MyArticlesFlow and add the option to DeveloperMenu","Create MyArticlesFlow and add the option to DeveloperMenu
+Owner: Agent","","","should","P4 Article creation and viewing","impl agent backlog"
+"Task","E05-S03-T04","E05-S03","Write unit tests: only authored articles; contributor articles excluded; empty message","Write unit tests: only authored articles; contributor articles excluded; empty message
+Owner: Agent","","","should","P4 Article creation and viewing","test agent backlog"
+"Task","E05-S03-T05","E05-S03","Manual check with two users","Manual check with two users
+Owner: Human","","","should","P4 Article creation and viewing","human-review human backlog"
+"Task","E05-S03-T06","E05-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P4 Article creation and viewing","clean-code human backlog"
+"Task","E05-S03-T07","E05-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P4 Article creation and viewing","git human backlog"
+"Task","CC-P4","E05","Clean Code checkpoint P4","Ch 3 (Functions) and Ch 4 (Comments): createArticle reads as steps; delete comments that restate code.
+Owner: Human; 10 minutes; Day 3","","","must","P4 Article creation and viewing","clean-code human day-3"
+"Epic","E06","","Search","An engineer finds an earlier fix by keyword and narrows it by technology, tag and status.
+BRD references: FR-21, FR-22, BR-11, UC-26, UC-27, UC-28, UC-29","","8","must","P5 Search","epic p5"
+"Story","E06-S01","E06","Search by keyword","As a developer, I want to search by keyword across articles, solutions and tags, so that I find an earlier fix before I start debugging.
+Agent implementation: Generate SearchService, SqliteSearchRepository query, LikePattern helper, SearchFlow, unit and integration tests.
+Human review: Review the SQL (joins, DISTINCT, parameters), run manual searches.
+Integration: Search SQL is extended by E06-S02; keep the query builder in one class.
+Human effort: 1 h; agent execution: 0.7 h
+Depends on: E05-S01
+Scheduled: Day 3
+Traceability: FR-21, BR-11, UC-26, UC-29, Rating and encounter columns of the BRD result row are delivered by E09","1. Given an article whose snippet explanation contains 'PopLocalFrame', when I search 'poplocalframe', then the article is returned (case ignored); the same holds for title, problem, environment, root cause, steps, solution text and tag name.
+2. Given a keyword found in two solutions of one article, when I search, then that article appears once.
+3. Given results, when shown, then each row has id, title, technology and status. Rating and encounter columns are not shown yet; E09 adds them.
+4. Given an empty keyword and no filter, when I search, then 'Enter a keyword or choose a filter' is shown and nothing is queried (BR-11).
+5. Given the keyword '100%', when I search, then '%' is matched literally, not as a wildcard.
+6. Given no match, when I search, then 'No articles found' is shown.","5","must","P5 Search","must day-3 e06"
+"Task","E06-S01-T01","E06-S01","Create branch feature/e06-s01-search-by-keyword from main","Create branch feature/e06-s01-search-by-keyword from main
+Owner: Agent","","","must","P5 Search","git agent day-3"
+"Task","E06-S01-T02","E06-S01","Implement SearchService.search(SearchCriteria): reject when !criteria.hasAnyCriterion() (BR-11)","Implement SearchService.search(SearchCriteria): reject when !criteria.hasAnyCriterion() (BR-11)
+Owner: Agent","","","must","P5 Search","impl agent day-3"
+"Task","E06-S01-T03","E06-S01","Write SqliteSearchRepository keyword query: LEFT JOIN solutions, code_snippets, article_tags, tags; LOWER(col) LIKE ?...","Write SqliteSearchRepository keyword query: LEFT JOIN solutions, code_snippets, article_tags, tags; LOWER(col) LIKE ? ESCAPE '\' on the 8 fields; SELECT DISTINCT article ids
+Owner: Agent","","","must","P5 Search","impl agent day-3"
+"Task","E06-S01-T04","E06-S01","Join the category name and map each result row to ArticleSummary (id, title, technology, status); rating and encounte...","Join the category name and map each result row to ArticleSummary (id, title, technology, status); rating and encounter aggregates are added in E09
+Owner: Agent","","","must","P5 Search","impl agent day-3"
+"Task","E06-S01-T05","E06-S01","Create LikePattern.contains(keyword) escaping \, %, _","Create LikePattern.contains(keyword) escaping \, %, _
+Owner: Agent","","","must","P5 Search","impl agent day-3"
+"Task","E06-S01-T06","E06-S01","Create SearchFlow (cli) printing the result table","Create SearchFlow (cli) printing the result table
+Owner: Agent","","","must","P5 Search","impl agent day-3"
+"Task","E06-S01-T07","E06-S01","Write unit tests (SearchServiceTest): empty criteria refused; keyword-only accepted; LikePatternTest","Write unit tests (SearchServiceTest): empty criteria refused; keyword-only accepted; LikePatternTest
+Owner: Agent","","","must","P5 Search","test agent day-3"
+"Task","E06-S01-T08","E06-S01","Write integration test SearchIT: case-insensitive match in each of the 8 fields; no duplicate rows; '100%' literal; n...","Write integration test SearchIT: case-insensitive match in each of the 8 fields; no duplicate rows; '100%' literal; no-match empty list
+Owner: Agent","","","must","P5 Search","test agent day-3"
+"Task","E06-S01-T09","E06-S01","Review the SQL and run manual searches on test data","Review the SQL and run manual searches on test data
+Owner: Human","","","must","P5 Search","human-review human day-3"
+"Task","E06-S01-T10","E06-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P5 Search","clean-code human day-3"
+"Task","E06-S01-T11","E06-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P5 Search","git human day-3"
+"Story","E06-S02","E06","Filter search by technology, tag and status","As a developer, I want to narrow search results by technology, tag and verification status, so that I see only the relevant, trusted results.
+Agent implementation: Extend query builder, flow prompts, tests.
+Human review: Review WHERE clause building and run combined searches.
+Integration: Edits SqliteSearchRepository and SearchFlow from E06-S01.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E06-S01
+Scheduled: Future backlog (order 1)
+Traceability: FR-22, BR-11, UC-27, UC-28","1. Given an empty keyword and technology 'Embedded', when I search, then only Embedded articles are returned.
+2. Given an empty keyword and tag ' CMake ', when I search, then articles tagged 'cmake' are returned (tag normalised).
+3. Given keyword 'deadlock', technology SQL, tag 'batch' and status Verified, when I search, then only articles matching all four are returned.
+4. Given status 'any', when combined with a keyword, then both verified and unverified articles are returned.","3","should","P5 Search","should backlog e06"
+"Task","E06-S02-T01","E06-S02","Create branch feature/e06-s02-filter-search-by-technology-tag-and from main","Create branch feature/e06-s02-filter-search-by-technology-tag-and from main
+Owner: Agent","","","should","P5 Search","git agent backlog"
+"Task","E06-S02-T02","E06-S02","Extend SearchCriteria with categoryId, tag, status; create SearchQueryBuilder that appends AND clauses and collects p...","Extend SearchCriteria with categoryId, tag, status; create SearchQueryBuilder that appends AND clauses and collects parameters
+Owner: Agent","","","should","P5 Search","impl agent backlog"
+"Task","E06-S02-T03","E06-S02","Extend SearchFlow with optional prompts: technology (numbered list), tag, status (any / verified / unverified)","Extend SearchFlow with optional prompts: technology (numbered list), tag, status (any / verified / unverified)
+Owner: Agent","","","should","P5 Search","impl agent backlog"
+"Task","E06-S02-T04","E06-S02","Write integration tests in SearchIT: each single filter; all filters combined; tag normalised; status any","Write integration tests in SearchIT: each single filter; all filters combined; tag normalised; status any
+Owner: Agent","","","should","P5 Search","test agent backlog"
+"Task","E06-S02-T05","E06-S02","Write unit test: filter-only criteria accepted by SearchService","Write unit test: filter-only criteria accepted by SearchService
+Owner: Agent","","","should","P5 Search","test agent backlog"
+"Task","E06-S02-T06","E06-S02","Run combined searches; review builder for parameter/clause order mistakes","Run combined searches; review builder for parameter/clause order mistakes
+Owner: Human","","","should","P5 Search","human-review human backlog"
+"Task","E06-S02-T07","E06-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P5 Search","clean-code human backlog"
+"Task","E06-S02-T08","E06-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P5 Search","git human backlog"
+"Task","CC-P5","E06","Clean Code checkpoint P5","Ch 3 (Functions) and Ch 2 (Names): query builder functions do one thing; clear names for SQL fragments.
+Owner: Human; 10 minutes; Day 3","","","must","P5 Search","clean-code human day-3"
+"Epic","E07","","Editing, versioning and contributors","Articles can be improved without losing earlier text, and everyone who contributed is recorded.
+BRD references: FR-10, FR-12, FR-13, FR-17, FR-18, FR-26, BR-04, BR-05, BR-06, UC-21, UC-22, UC-23, UC-24, UC-25","","15","must","P6 Editing, versioning and contributors","epic p6"
+"Story","E07-S01","E07","Edit an article with a transactional version snapshot","As a developer, I want to edit an article's text with a change note, so that the article improves while the earlier text stays readable.
+Agent implementation: Generate ArticleSnapshotFormatter, ArticleRevisionWriter, ArticleService.editArticle, EditArticleFlow, unit and rollback tests.
+Human review: Review transaction boundary line by line; edit a verified article in the console and inspect the DB.
+Integration: Highest-risk story. Start Day 4 with it. ArticleRevisionWriter is reused by E07-S02 and E07-S03.
+Human effort: 2 h; agent execution: 1 h
+Depends on: E05-S02, E03-S04
+Scheduled: Day 4
+Traceability: FR-10, FR-13, FR-17, BR-04, BR-05, BR-06, UC-21, UC-22, Q11 (no-change refusal)","1. Given article version 2, when I save an edit with a note, then a history row with version_number 2 holds the previous text and the article becomes version 3.
+2. Given a VERIFIED article, when any edit is saved, then its status becomes UNVERIFIED and the previous version remains readable.
+3. Given a blank change note, when I save, then the edit is refused and nothing changes.
+4. Given no field was changed, when I save, then 'No changes to save' is shown and no version is created (Q11).
+5. Given the version insert fails (e.g. a duplicate version row exists), when I save, then the article row, contributors and history are all unchanged (BR-05).
+6. Given any edit, when saved, then author_id is unchanged.","8","must","P6 Editing, versioning and contributors","must day-4 e07"
+"Task","E07-S01-T01","E07-S01","Create branch feature/e07-s01-edit-an-article-with-a-transactional from main","Create branch feature/e07-s01-edit-an-article-with-a-transactional from main
+Owner: Agent","","","must","P6 Editing, versioning and contributors","git agent day-4"
+"Task","E07-S01-T02","E07-S01","Create ArticleSnapshotFormatter: labelled plain text of title, problem, environment, root cause, steps, and every sol...","Create ArticleSnapshotFormatter: labelled plain text of title, problem, environment, root cause, steps, and every solution with its snippets
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S01-T03","E07-S01","Create ArticleRevisionWriter.saveRevision(article, editor, changeNote, change): inside TransactionManager insert Arti...","Create ArticleRevisionWriter.saveRevision(article, editor, changeNote, change): inside TransactionManager insert ArticleVersion(N, snapshot), apply change, set version N+1, resetToUnverified, update updated_at
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S01-T04","E07-S01","Implement ArticleService.editArticle(articleId, ArticleEdit, User editor, String changeNote): access check, note requ...","Implement ArticleService.editArticle(articleId, ArticleEdit, User editor, String changeNote): access check, note required, detect no-op, delegate to ArticleRevisionWriter
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S01-T05","E07-S01","Create EditArticleFlow (cli): shows each current value, Enter keeps it, prompts change note; add Edit to OpenArticleFlow","Create EditArticleFlow (cli): shows each current value, Enter keeps it, prompts change note; add Edit to OpenArticleFlow
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S01-T06","E07-S01","Write unit tests: version +1; history row holds previous text; VERIFIED becomes UNVERIFIED; blank note refused; no-op...","Write unit tests: version +1; history row holds previous text; VERIFIED becomes UNVERIFIED; blank note refused; no-op refused; author unchanged
+Owner: Agent","","","must","P6 Editing, versioning and contributors","test agent day-4"
+"Task","E07-S01-T07","E07-S01","Write integration test EditTransactionIT: pre-insert a conflicting version row, attempt edit, assert article row and...","Write integration test EditTransactionIT: pre-insert a conflicting version row, attempt edit, assert article row and contributors unchanged
+Owner: Agent","","","must","P6 Editing, versioning and contributors","test agent day-4"
+"Task","E07-S01-T08","E07-S01","Review transaction code; edit a verified article in the console and inspect articles and article_versions","Review transaction code; edit a verified article in the console and inspect articles and article_versions
+Owner: Human","","","must","P6 Editing, versioning and contributors","human-review human day-4"
+"Task","E07-S01-T09","E07-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P6 Editing, versioning and contributors","clean-code human day-4"
+"Task","E07-S01-T10","E07-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P6 Editing, versioning and contributors","git human day-4"
+"Story","E07-S02","E07","Add or edit solutions, snippets and tags during an edit","As a developer, I want to add a solution or snippet, correct a solution's text, or add tags on an existing article, so that better fixes can be added to the same article without losing the earlier ones (SHOULD: the initial delivery covers solutions and snippets only at creation, E05-S01).
+Agent implementation: Extend service and edit flow; tests.
+Human review: Manual add-solution run; check snapshot text.
+Integration: Reuses ArticleRevisionWriter; edits EditArticleFlow.
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E07-S01
+Scheduled: Future backlog (order 8)
+Traceability: FR-12, FR-13, FR-16, BR-04, BR-05, BR-06, UC-21, UC-24","1. Given an article, when I add a solution with title and explanation and a change note, then the version increases by one, status becomes UNVERIFIED and the snapshot holds the previous solution set.
+2. Given a solution, when I add a snippet with language and code, then the same version and verification rules apply.
+3. Given a new solution without explanation, when I save, then it is refused and nothing changes.
+4. Given I am not the author, when I add a solution, then I am added to contributors once.","3","should","P6 Editing, versioning and contributors","should backlog e07"
+"Task","E07-S02-T01","E07-S02","Create branch feature/e07-s02-add-or-edit-solutions-snippets-and-tags from main","Create branch feature/e07-s02-add-or-edit-solutions-snippets-and-tags from main
+Owner: Agent","","","should","P6 Editing, versioning and contributors","git agent backlog"
+"Task","E07-S02-T02","E07-S02","Implement ArticleService.addSolution, addSnippet, editSolution, addTags through ArticleRevisionWriter","Implement ArticleService.addSolution, addSnippet, editSolution, addTags through ArticleRevisionWriter
+Owner: Agent","","","should","P6 Editing, versioning and contributors","impl agent backlog"
+"Task","E07-S02-T03","E07-S02","Extend EditArticleFlow with a submenu: Edit text, Add solution, Add snippet, Edit solution text, Add tags","Extend EditArticleFlow with a submenu: Edit text, Add solution, Add snippet, Edit solution text, Add tags
+Owner: Agent","","","should","P6 Editing, versioning and contributors","impl agent backlog"
+"Task","E07-S02-T04","E07-S02","Write unit tests: add solution increments version and resets status; snapshot contains old solutions; invalid solutio...","Write unit tests: add solution increments version and resets status; snapshot contains old solutions; invalid solution refused; non-author added as contributor
+Owner: Agent","","","should","P6 Editing, versioning and contributors","test agent backlog"
+"Task","E07-S02-T05","E07-S02","Manual run; read snapshot text in article_versions","Manual run; read snapshot text in article_versions
+Owner: Human","","","should","P6 Editing, versioning and contributors","human-review human backlog"
+"Task","E07-S02-T06","E07-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P6 Editing, versioning and contributors","clean-code human backlog"
+"Task","E07-S02-T07","E07-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P6 Editing, versioning and contributors","git human backlog"
+"Story","E07-S03","E07","Record contributors","As a reader, I want to see the original author and everyone who later edited the article, so that I know whom to ask.
+Agent implementation: Add contributor step to ArticleRevisionWriter; render contributors; tests.
+Human review: Two-user manual check.
+Integration: Edits ArticleRevisionWriter right after E07-S01 merges.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E07-S01
+Scheduled: Day 4
+Traceability: FR-26, BR-06, BR-05, UC-24, UC-25","1. Given Bob edits Alice's article twice, when I open it, then Alice is the author and Bob is listed once as a contributor.
+2. Given Alice edits her own article, when saved, then Alice is not added to contributors.
+3. Given the contributor insert fails, when the edit is saved, then the whole edit rolls back (same transaction).","2","must","P6 Editing, versioning and contributors","must day-4 e07"
+"Task","E07-S03-T01","E07-S03","Create branch feature/e07-s03-record-contributors from main","Create branch feature/e07-s03-record-contributors from main
+Owner: Agent","","","must","P6 Editing, versioning and contributors","git agent day-4"
+"Task","E07-S03-T02","E07-S03","Add ContributorRepository.addIfAbsent call to ArticleRevisionWriter when editor is not the author","Add ContributorRepository.addIfAbsent call to ArticleRevisionWriter when editor is not the author
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S03-T03","E07-S03","Render contributor full names in ArticleView","Render contributor full names in ArticleView
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S03-T04","E07-S03","Write unit tests: other editor added once after two edits; author not added; author id unchanged","Write unit tests: other editor added once after two edits; author not added; author id unchanged
+Owner: Agent","","","must","P6 Editing, versioning and contributors","test agent day-4"
+"Task","E07-S03-T05","E07-S03","Edit as a second user; open the article and check author and contributors","Edit as a second user; open the article and check author and contributors
+Owner: Human","","","must","P6 Editing, versioning and contributors","human-review human day-4"
+"Task","E07-S03-T06","E07-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P6 Editing, versioning and contributors","clean-code human day-4"
+"Task","E07-S03-T07","E07-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P6 Editing, versioning and contributors","git human day-4"
+"Story","E07-S04","E07","List and read version history","As a developer, I want to list an article's versions and open an earlier one, so that I can see how the fix changed and recover earlier steps.
+Agent implementation: Generate listVersions/getVersion, VersionHistoryFlow and tests.
+Human review: After two edits, compare v1 with the original.
+Integration: Adds Versions to OpenArticleFlow.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E07-S01
+Scheduled: Day 4
+Traceability: FR-18, FR-17, UC-23","1. Given an article at version 3, when I list versions, then I see versions 1, 2 (history: editor, saved at, change note) and 3 (current), with no gaps.
+2. Given version 1, when I open it, then the original title, body and solutions are shown exactly as first saved.
+3. Given version 7 does not exist, when I open it, then 'Version 7 was not found' is shown.
+4. Given the version screen, when I look for edit options, then none exist (history is read-only).","2","must","P6 Editing, versioning and contributors","must day-4 e07"
+"Task","E07-S04-T01","E07-S04","Create branch feature/e07-s04-list-and-read-version-history from main","Create branch feature/e07-s04-list-and-read-version-history from main
+Owner: Agent","","","must","P6 Editing, versioning and contributors","git agent day-4"
+"Task","E07-S04-T02","E07-S04","Implement ArticleService.listVersions(articleId) and getVersion(articleId, versionNumber) (NotFound for missing)","Implement ArticleService.listVersions(articleId) and getVersion(articleId, versionNumber) (NotFound for missing)
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S04-T03","E07-S04","Create VersionHistoryFlow: table of version, editor, saved at, change note plus current row; open one to print its sn...","Create VersionHistoryFlow: table of version, editor, saved at, change note plus current row; open one to print its snapshot
+Owner: Agent","","","must","P6 Editing, versioning and contributors","impl agent day-4"
+"Task","E07-S04-T04","E07-S04","Write unit tests: versions run 1..N with no gaps after several edits; missing version throws NotFound; snapshot of v1...","Write unit tests: versions run 1..N with no gaps after several edits; missing version throws NotFound; snapshot of v1 equals original text
+Owner: Agent","","","must","P6 Editing, versioning and contributors","test agent day-4"
+"Task","E07-S04-T05","E07-S04","Edit twice in the console and compare version 1 with the original text","Edit twice in the console and compare version 1 with the original text
+Owner: Human","","","must","P6 Editing, versioning and contributors","human-review human day-4"
+"Task","E07-S04-T06","E07-S04","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P6 Editing, versioning and contributors","clean-code human day-4"
+"Task","E07-S04-T07","E07-S04","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P6 Editing, versioning and contributors","git human day-4"
+"Task","CC-P6","E07","Clean Code checkpoint P6","Ch 10 (Classes) and Ch 7 (Error Handling): ArticleRevisionWriter has one reason to change; rollback path explicit.
+Owner: Human; 10 minutes; Day 4","","","must","P6 Editing, versioning and contributors","clean-code human day-4"
+"Epic","E08","","Verification","Readers can tell whether a non-author reviewer has checked the current text.
+BRD references: FR-19, FR-20, BR-03, UC-19, UC-30, UC-31, UC-32, UC-33, UC-34, IC-1","","5","must","P7 Verification","epic p7"
+"Story","E08-S01","E08","Review queue of unverified articles","As a reviewer, I want a queue of unverified articles, so that I know what needs checking.
+Agent implementation: Generate VerificationService.getUnverifiedQueue, ReviewQueueFlow and tests.
+Human review: Manual queue check as reviewer, using articles a developer created.
+Integration: Adds option to ReviewerMenu. Test data is created by signing in as a Developer first; demo articles are not loaded in the initial delivery.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E05-S02, E04-S03
+Scheduled: Day 4
+Traceability: FR-19, UC-30, IC-1, Q3","1. Given a DEVELOPER created 2 articles and a REVIEWER created and verified 1, when the reviewer opens the queue, then the 2 developer articles are listed with id, title, technology, author, version and last updated time.
+2. Given every article is verified, when I open the queue, then 'No articles are waiting for review' is shown.
+3. Given a DEVELOPER or ADMIN, when the queue service is called, then `AuthorizationException` is thrown.","2","must","P7 Verification","must day-4 e08"
+"Task","E08-S01-T01","E08-S01","Create branch feature/e08-s01-review-queue-of-unverified-articles from main","Create branch feature/e08-s01-review-queue-of-unverified-articles from main
+Owner: Agent","","","must","P7 Verification","git agent day-4"
+"Task","E08-S01-T02","E08-S01","Implement VerificationService.getUnverifiedQueue(User reviewer) with AccessPolicy.requireReviewer","Implement VerificationService.getUnverifiedQueue(User reviewer) with AccessPolicy.requireReviewer
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S01-T03","E08-S01","Use SqliteArticleRepository.findUnverified (author name, version, updated_at; ordered oldest first)","Use SqliteArticleRepository.findUnverified (author name, version, updated_at; ordered oldest first)
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S01-T04","E08-S01","Create ReviewQueueFlow and add it to ReviewerMenu","Create ReviewQueueFlow and add it to ReviewerMenu
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S01-T05","E08-S01","Write unit tests: only UNVERIFIED listed; empty queue; DEVELOPER and ADMIN refused","Write unit tests: only UNVERIFIED listed; empty queue; DEVELOPER and ADMIN refused
+Owner: Agent","","","must","P7 Verification","test agent day-4"
+"Task","E08-S01-T06","E08-S01","Manual: sign in as alice (DEVELOPER) and create two articles; sign in as rita (REVIEWER) and open the queue","Manual: sign in as alice (DEVELOPER) and create two articles; sign in as rita (REVIEWER) and open the queue
+Owner: Human","","","must","P7 Verification","human-review human day-4"
+"Task","E08-S01-T07","E08-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P7 Verification","clean-code human day-4"
+"Task","E08-S01-T08","E08-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P7 Verification","git human day-4"
+"Story","E08-S02","E08","Verify or return an article to unverified","As a reviewer, I want to mark someone else's article Verified, or return it to Unverified, with a note, so that readers know whether the current text has been checked.
+Agent implementation: Generate VerificationService.setStatus, VerifyArticleFlow, view changes and tests.
+Human review: Run MVP demo steps 4-6 manually, in the same order as VerificationFlowIT.
+Integration: Uses TransactionManager; edits ArticleView and ReviewerMenu. Verification testing always starts from an article created by a Developer.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E08-S01
+Scheduled: Day 4
+Traceability: FR-20, BR-03, UC-19, UC-31, UC-32, UC-33, UC-34","1. Given an article authored by Alice, when reviewer Rita sets Verified with note 'Checked on 3.2', then a verification row (Rita, time, note, VERIFIED) is stored and the article status is VERIFIED.
+2. Given a verified article Rita did not author, when she sets Unverified with a note, then status becomes UNVERIFIED and the note is kept.
+3. Given an article authored by Rita, when Rita tries to change its status, then it is refused with 'You cannot verify your own article' and nothing changes.
+4. Given an empty note, when a status change is submitted, then it is refused with 'A note is required'.
+5. Given a DEVELOPER, when calling `setStatus`, then `AuthorizationException` is thrown.
+6. Given an ADMIN, when calling `setStatus` or the review queue, then `AuthorizationException` is thrown (Q3).
+7. Given a verified article, when anyone opens it, then status, reviewer name, time and note are shown.","3","must","P7 Verification","must day-4 e08"
+"Task","E08-S02-T01","E08-S02","Create branch feature/e08-s02-verify-or-return-an-article-to from main","Create branch feature/e08-s02-verify-or-return-an-article-to from main
+Owner: Agent","","","must","P7 Verification","git agent day-4"
+"Task","E08-S02-T02","E08-S02","Implement VerificationService.setStatus(articleId, reviewer, status, note): require reviewer, refuse author, require...","Implement VerificationService.setStatus(articleId, reviewer, status, note): require reviewer, refuse author, require note; in one transaction insert into verifications and update articles.verification_status
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S02-T03","E08-S02","Show latest verification (reviewer name, reviewed_at, note) in ArticleView","Show latest verification (reviewer name, reviewed_at, note) in ArticleView
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S02-T04","E08-S02","Create VerifyArticleFlow (from the queue or by id): choose Verified / Unverified, prompt note","Create VerifyArticleFlow (from the queue or by id): choose Verified / Unverified, prompt note
+Owner: Agent","","","must","P7 Verification","impl agent day-4"
+"Task","E08-S02-T05","E08-S02","Write unit tests: other reviewer verifies; author-reviewer refused; blank note refused; developer refused; admin refu...","Write unit tests: other reviewer verifies; author-reviewer refused; blank note refused; developer refused; admin refused; return to unverified with note
+Owner: Agent","","","must","P7 Verification","test agent day-4"
+"Task","E08-S02-T06","E08-S02","Write integration test VerificationFlowIT on a temp DB: load demo users; alice (DEVELOPER) creates an article; rita (...","Write integration test VerificationFlowIT on a temp DB: load demo users; alice (DEVELOPER) creates an article; rita (REVIEWER) sees it in the review queue, verifies it with a note, and the second developer bob opens it and sees Verified with reviewer, time and note
+Owner: Agent","","","must","P7 Verification","test agent day-4"
+"Task","E08-S02-T07","E08-S02","Manual, same sequence: alice creates, rita verifies, rita refused on her own article, bob sees Verified","Manual, same sequence: alice creates, rita verifies, rita refused on her own article, bob sees Verified
+Owner: Human","","","must","P7 Verification","human-review human day-4"
+"Task","E08-S02-T08","E08-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P7 Verification","clean-code human day-4"
+"Task","E08-S02-T09","E08-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P7 Verification","git human day-4"
+"Task","CC-P7","E08","Clean Code checkpoint P7","Ch 9 (Unit Tests): one concept per test, F.I.R.S.T., readable Given/When/Then test names.
+Owner: Human; 10 minutes; Day 4","","","must","P7 Verification","clean-code human day-4"
+"Epic","E09","","Ratings, encounters and frequent problems","Usefulness and recurrence become visible so the team can see which fixes help and which problems keep returning.
+BRD references: FR-23, FR-24, FR-25, BR-07, BR-08, BR-12, UC-20, UC-35, UC-36, UC-37, UC-38, UC-39, UC-40, UC-41","","7","should","P8 Ratings, encounters and frequent problems","epic p8"
+"Story","E09-S01","E09","Rate an article","As a developer, I want to rate someone else's article from 1 to 5 and change my rating later, so that readers see which write-ups actually help.
+Agent implementation: Generate RatingService, SqliteRatingRepository.saveOrUpdate, RatingSummary, flow, display updates, tests.
+Human review: Manual rating run; review upsert SQL.
+Integration: Adds Rate action to OpenArticleFlow and the rating columns to ArticleView and search results (deferred from E05-S02 and E06-S01).
+Human effort: 1 h; agent execution: 0.5 h
+Depends on: E05-S02, E06-S01
+Scheduled: Future backlog (order 3)
+Traceability: FR-23, FR-09, FR-21, BR-07, UC-20, UC-35, UC-36, UC-37, UC-38, Q3","1. Given Bob opens Alice's article, when he rates 4, then one rating is stored and the article shows '4.0 (1 rating)'.
+2. Given Bob rated 4, when he rates 2, then his row is updated (still one row) and the average is recalculated.
+3. Given Alice opens her own article, when she rates it, then 'You cannot rate your own article' is shown.
+4. Given a score of 0, 6 or 'abc', when submitted, then it is refused with 'Score must be a whole number from 1 to 5'.
+5. Given ratings 4 and 5, when shown, then the average is '4.5'.
+6. Given an article with no ratings, when I open it or see it in search results, then the article view says 'No ratings yet' and the result row shows a blank average, never '0.0' (UC-20).
+7. Given an ADMIN, when `rate` is called, then `AuthorizationException` is thrown (Q3).","3","should","P8 Ratings, encounters and frequent problems","should backlog e09"
+"Task","E09-S01-T01","E09-S01","Create branch feature/e09-s01-rate-an-article from main","Create branch feature/e09-s01-rate-an-article from main
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","git agent backlog"
+"Task","E09-S01-T02","E09-S01","Implement RatingService.rate(articleId, User, int score): AccessPolicy.requireAuthor, score checked by Rating; author...","Implement RatingService.rate(articleId, User, int score): AccessPolicy.requireAuthor, score checked by Rating; author refused via Article.canBeRatedBy
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S01-T03","E09-S01","Write SqliteRatingRepository.saveOrUpdate using INSERT ... ON CONFLICT(article_id, user_id) DO UPDATE SET score = exc...","Write SqliteRatingRepository.saveOrUpdate using INSERT ... ON CONFLICT(article_id, user_id) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at, and summaryFor(articleId)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S01-T04","E09-S01","Create RatingSummary value object (average rounded to one decimal, count, Optional average when count is 0)","Create RatingSummary value object (average rounded to one decimal, count, Optional average when count is 0)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S01-T05","E09-S01","Add the rating line to ArticleView and the average and rating count columns to search results (SqliteSearchRepository...","Add the rating line to ArticleView and the average and rating count columns to search results (SqliteSearchRepository correlated subquery) and ArticleDetails
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S01-T06","E09-S01","Add Rate action to OpenArticleFlow; non-number input refused","Add Rate action to OpenArticleFlow; non-number input refused
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S01-T07","E09-S01","Write unit tests: score 0 and 6 refused; author cannot rate own article; second rating replaces first; average 4.5; u...","Write unit tests: score 0 and 6 refused; author cannot rate own article; second rating replaces first; average 4.5; unrated shows no average; ADMIN refused
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","test agent backlog"
+"Task","E09-S01-T08","E09-S01","Rate, re-rate and self-rate in the console; check the article view and a search result row","Rate, re-rate and self-rate in the console; check the article view and a search result row
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","human-review human backlog"
+"Task","E09-S01-T09","E09-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","clean-code human backlog"
+"Task","E09-S01-T10","E09-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","git human backlog"
+"Story","E09-S02","E09","Log 'I encountered this'","As a developer, I want to log that I hit a documented problem, so that recurring problems become visible.
+Agent implementation: Generate EncounterService.logEncounter with Clock, SqliteEncounterRepository.addIfAbsent, action, tests.
+Human review: Manual double-log run; check date handling.
+Integration: Adds action to OpenArticleFlow.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E05-S02, E06-S01
+Scheduled: Future backlog (order 4)
+Traceability: FR-24, FR-09, FR-21, BR-08, UC-39, UC-40, Q3","1. Given I open an article, when I choose 'I encountered this', then an encounter for today is stored and the count rises by one.
+2. Given I already logged it today, when I log again, then 'Already logged today' is shown and the count is unchanged.
+3. Given I logged it yesterday, when I log today, then the count rises by one.
+4. Given I am the author, when I log an encounter, then it is accepted.
+5. Given an article with encounters, when I open it or see it in search results, then the encounter count is shown.
+6. Given an ADMIN, when `logEncounter` is called, then `AuthorizationException` is thrown (Q3).","2","should","P8 Ratings, encounters and frequent problems","should backlog e09"
+"Task","E09-S02-T01","E09-S02","Create branch feature/e09-s02-log-i-encountered-this from main","Create branch feature/e09-s02-log-i-encountered-this from main
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","git agent backlog"
+"Task","E09-S02-T02","E09-S02","Implement EncounterService.logEncounter(articleId, User) using an injected java.time.Clock; returns whether a new row...","Implement EncounterService.logEncounter(articleId, User) using an injected java.time.Clock; returns whether a new row was stored
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S02-T03","E09-S02","Write SqliteEncounterRepository.addIfAbsent with INSERT ... ON CONFLICT(article_id, user_id, encountered_on) DO NOTHI...","Write SqliteEncounterRepository.addIfAbsent with INSERT ... ON CONFLICT(article_id, user_id, encountered_on) DO NOTHING, using the update count; and countFor(articleId)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S02-T04","E09-S02","Add the encounter count to ArticleView, ArticleDetails and search results (SqliteSearchRepository correlated subquery)","Add the encounter count to ArticleView, ArticleDetails and search results (SqliteSearchRepository correlated subquery)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S02-T05","E09-S02","Add 'I encountered this' action to OpenArticleFlow with distinct messages for logged / already logged","Add 'I encountered this' action to OpenArticleFlow with distinct messages for logged / already logged
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S02-T06","E09-S02","Write unit tests with a fixed Clock: second log same day ignored; next day counted; author allowed; ADMIN refused","Write unit tests with a fixed Clock: second log same day ignored; next day counted; author allowed; ADMIN refused
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","test agent backlog"
+"Task","E09-S02-T07","E09-S02","Log twice in the console; check the count","Log twice in the console; check the count
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","human-review human backlog"
+"Task","E09-S02-T08","E09-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","clean-code human backlog"
+"Task","E09-S02-T09","E09-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","git human backlog"
+"Story","E09-S03","E09","Frequently encountered problems","As a developer, I want a ranked list of articles by encounter count, optionally for one technology, so that the team can see which failures deserve a permanent fix.
+Agent implementation: Generate query, service method, flow and tests.
+Human review: Manual check with demo data.
+Integration: Adds option to DeveloperMenu.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E09-S02
+Scheduled: Future backlog (order 5)
+Traceability: FR-25, BR-12, UC-41","1. Given articles with 3, 1 and 0 encounters, when I open the list, then the first two appear in order 3, 1 and the third is absent.
+2. Given two articles with the same count, when listed, then they are ordered by title.
+3. Given technology filter SQL, when applied, then only SQL articles appear.
+4. Given each row, when shown, then it has title, technology, encounter count, average rating and status.","2","should","P8 Ratings, encounters and frequent problems","should backlog e09"
+"Task","E09-S03-T01","E09-S03","Create branch feature/e09-s03-frequently-encountered-problems from main","Create branch feature/e09-s03-frequently-encountered-problems from main
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","git agent backlog"
+"Task","E09-S03-T02","E09-S03","Implement EncounterService.getFrequentProblems(Optional<Integer> categoryId)","Implement EncounterService.getFrequentProblems(Optional<Integer> categoryId)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S03-T03","E09-S03","Write SqliteEncounterRepository.frequentProblems: GROUP BY article HAVING COUNT(*) >= 1 ORDER BY count DESC, title AS...","Write SqliteEncounterRepository.frequentProblems: GROUP BY article HAVING COUNT(*) >= 1 ORDER BY count DESC, title ASC, optional category parameter
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S03-T04","E09-S03","Create FrequentProblemsFlow and add it to DeveloperMenu","Create FrequentProblemsFlow and add it to DeveloperMenu
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","impl agent backlog"
+"Task","E09-S03-T05","E09-S03","Write tests: zero-count article absent; tie ordered by title; technology filter (unit + FrequentProblemsIT)","Write tests: zero-count article absent; tie ordered by title; technology filter (unit + FrequentProblemsIT)
+Owner: Agent","","","should","P8 Ratings, encounters and frequent problems","test agent backlog"
+"Task","E09-S03-T06","E09-S03","Check the list against seeded encounters","Check the list against seeded encounters
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","human-review human backlog"
+"Task","E09-S03-T07","E09-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","clean-code human backlog"
+"Task","E09-S03-T08","E09-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P8 Ratings, encounters and frequent problems","git human backlog"
+"Task","CC-P8","E09","Clean Code checkpoint P8","Ch 6 (Objects and Data Structures) and Ch 9 (Unit Tests): RatingSummary as a value object; Clock-based tests are fast and repeatable.
+Owner: Human; 10 minutes; Future backlog","","","should","P8 Ratings, encounters and frequent problems","clean-code human backlog"
+"Epic","E10","","Admin features and reports","An administrator controls who can sign in and with which role; reviewers and admins maintain categories and see a summary.
+BRD references: FR-15, FR-27, FR-30, FR-31, FR-32, FR-33, BR-09, UC-10, UC-11, IC-2, IC-3, IC-4","","12","must","P9 Admin features and reports","epic p9"
+"Story","E10-S01","E10","Admin views all users","As an admin, I want to list all users with role and status, so that I can manage access.
+Agent implementation: Generate UserAdminService.listUsers, flow, tests.
+Human review: Manual list check.
+Integration: Adds option to AdminMenu.
+Human effort: 0.5 h; agent execution: 0.2 h
+Depends on: E04-S03
+Scheduled: Day 5
+Traceability: FR-30, IC-2","1. Given 4 users, when I choose View all users, then all 4 are listed with id, full name, username, email, role and Active/Deactivated (never the password hash).
+2. Given a REVIEWER or DEVELOPER, when `listUsers` is called, then `AuthorizationException` is thrown.","1","must","P9 Admin features and reports","must day-5 e10"
+"Task","E10-S01-T01","E10-S01","Create branch feature/e10-s01-admin-views-all-users from main","Create branch feature/e10-s01-admin-views-all-users from main
+Owner: Agent","","","must","P9 Admin features and reports","git agent day-5"
+"Task","E10-S01-T02","E10-S01","Implement UserAdminService.listUsers(User admin) with AccessPolicy.requireAdmin","Implement UserAdminService.listUsers(User admin) with AccessPolicy.requireAdmin
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S01-T03","E10-S01","Create UserListFlow in AdminMenu (table without password hash)","Create UserListFlow in AdminMenu (table without password hash)
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S01-T04","E10-S01","Write unit tests: admin sees all users; reviewer and developer refused","Write unit tests: admin sees all users; reviewer and developer refused
+Owner: Agent","","","must","P9 Admin features and reports","test agent day-5"
+"Task","E10-S01-T05","E10-S01","Manual check as admin","Manual check as admin
+Owner: Human","","","must","P9 Admin features and reports","human-review human day-5"
+"Task","E10-S01-T06","E10-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P9 Admin features and reports","clean-code human day-5"
+"Task","E10-S01-T07","E10-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P9 Admin features and reports","git human day-5"
+"Story","E10-S02","E10","Admin changes a user's role","As an admin, I want to change a user's role between DEVELOPER, REVIEWER and ADMIN, so that the right people can review or administer.
+Agent implementation: Generate changeRole, last-active-admin check, flow, tests.
+Human review: Promote a developer and sign in as them; try own-role change and last-admin demotion.
+Integration: Uses SqliteUserRepository.updateRole. Last-active-admin check shared with E10-S03 in one private method.
+Human effort: 0.5 h; agent execution: 0.2 h
+Depends on: E10-S01
+Scheduled: Day 5
+Traceability: FR-31, IC-2, Q7","1. Given developer Bob, when I set his role to REVIEWER, then his next sign-in shows the reviewer menu.
+2. Given reviewer Rita, when I set her role to DEVELOPER, then she can no longer open the review queue.
+3. Given an unknown user id, when I change a role, then 'User 99 was not found' is shown.
+4. Given a non-admin, when `changeRole` is called, then `AuthorizationException` is thrown.
+5. Given I am the signed-in admin, when I try to change my own role, then it is refused with 'You cannot change your own role' (Q7).
+6. Given admin Ann is the only active ADMIN, when any admin tries to change Ann's role to REVIEWER or DEVELOPER, then it is refused with 'The last active administrator cannot be demoted' (Q7).
+7. Given two active ADMINs, when one demotes the other to DEVELOPER, then the change succeeds.","2","must","P9 Admin features and reports","must day-5 e10"
+"Task","E10-S02-T01","E10-S02","Create branch feature/e10-s02-admin-changes-a-user-s-role from main","Create branch feature/e10-s02-admin-changes-a-user-s-role from main
+Owner: Agent","","","must","P9 Admin features and reports","git agent day-5"
+"Task","E10-S02-T02","E10-S02","Implement UserAdminService.changeRole(User admin, int userId, Role role): require admin, user exists, own role change...","Implement UserAdminService.changeRole(User admin, int userId, Role role): require admin, user exists, own role change refused, demotion of the last active ADMIN refused (Q7); add UserRepository.countActiveAdmins (SQLite and in-memory)
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S02-T03","E10-S02","Create ChangeRoleFlow in AdminMenu: pick user id, show current role, choose new role","Create ChangeRoleFlow in AdminMenu: pick user id, show current role, choose new role
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S02-T04","E10-S02","Write unit tests: developer to reviewer; reviewer to developer; unknown user; non-admin refused; own role refused; la...","Write unit tests: developer to reviewer; reviewer to developer; unknown user; non-admin refused; own role refused; last active admin demotion refused; second admin demoted successfully; deactivated admin does not count as active
+Owner: Agent","","","must","P9 Admin features and reports","test agent day-5"
+"Task","E10-S02-T05","E10-S02","Promote a developer and sign in as them to see the reviewer menu; try changing own role and demoting the only admin","Promote a developer and sign in as them to see the reviewer menu; try changing own role and demoting the only admin
+Owner: Human","","","must","P9 Admin features and reports","human-review human day-5"
+"Task","E10-S02-T06","E10-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P9 Admin features and reports","clean-code human day-5"
+"Task","E10-S02-T07","E10-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P9 Admin features and reports","git human day-5"
+"Story","E10-S03","E10","Admin activates or deactivates an account","As an admin, I want to deactivate and reactivate user accounts, so that people who should no longer have access cannot sign in, without deleting their articles.
+Agent implementation: Generate setActive, flow, tests; reuse the last-active-admin check from E10-S02.
+Human review: Deactivate a user, try their sign-in, reactivate; try self-deactivation.
+Integration: Relies on the login check from E04-S02 and the last-active-admin check from E10-S02.
+Human effort: 0.5 h; agent execution: 0.2 h
+Depends on: E10-S01, E04-S02
+Scheduled: Day 5
+Traceability: FR-32, FR-05, IC-2, IC-3, Q7","1. Given active developer Bob, when I deactivate him, then his sign-in is refused with the deactivated message and his articles are still visible with his name.
+2. Given deactivated Bob, when I activate him, then he can sign in again.
+3. Given a non-admin, when `setActive` is called, then `AuthorizationException` is thrown.
+4. Given I am the signed-in admin, when I try to deactivate myself, then it is refused with 'You cannot deactivate your own account' (Q7).
+5. Given admin Ann is the only active ADMIN, when any admin tries to deactivate Ann, then it is refused with 'The last active administrator cannot be deactivated' (Q7).
+6. Given two active ADMINs, when one deactivates the other, then the change succeeds and the deactivated admin cannot sign in.","2","must","P9 Admin features and reports","must day-5 e10"
+"Task","E10-S03-T01","E10-S03","Create branch feature/e10-s03-admin-activates-or-deactivates-an from main","Create branch feature/e10-s03-admin-activates-or-deactivates-an from main
+Owner: Agent","","","must","P9 Admin features and reports","git agent day-5"
+"Task","E10-S03-T02","E10-S03","Implement UserAdminService.setActive(User admin, int userId, boolean active): require admin, user exists, own deactiv...","Implement UserAdminService.setActive(User admin, int userId, boolean active): require admin, user exists, own deactivation refused, deactivation of the last active ADMIN refused (Q7)
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S03-T03","E10-S03","Create ActivationFlow in AdminMenu showing current status and asking for confirmation","Create ActivationFlow in AdminMenu showing current status and asking for confirmation
+Owner: Agent","","","must","P9 Admin features and reports","impl agent day-5"
+"Task","E10-S03-T04","E10-S03","Write unit tests: deactivate then login refused; reactivate then login works; non-admin refused; self-deactivation re...","Write unit tests: deactivate then login refused; reactivate then login works; non-admin refused; self-deactivation refused; last active admin deactivation refused; second admin deactivated successfully
+Owner: Agent","","","must","P9 Admin features and reports","test agent day-5"
+"Task","E10-S03-T05","E10-S03","Manual: deactivate, attempt sign-in, reactivate, sign in; attempt to deactivate own account","Manual: deactivate, attempt sign-in, reactivate, sign in; attempt to deactivate own account
+Owner: Human","","","must","P9 Admin features and reports","human-review human day-5"
+"Task","E10-S03-T06","E10-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P9 Admin features and reports","clean-code human day-5"
+"Task","E10-S03-T07","E10-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P9 Admin features and reports","git human day-5"
+"Story","E10-S04","E10","Admin views all articles","As an admin, I want to list every article with status and author, so that I have an overview of the knowledge base content.
+Agent implementation: Generate listAll, flow, tests.
+Human review: Manual check.
+Integration: Adds option to AdminMenu.
+Human effort: 0.25 h; agent execution: 0.2 h
+Depends on: E04-S03, E05-S02
+Scheduled: Future backlog (order 6)
+Traceability: FR-33, IC-2","1. Given 5 articles in mixed status, when I choose View all articles, then all 5 are listed with id, title, technology, status, author and version.
+2. Given a non-admin, when `listAll` is called, then `AuthorizationException` is thrown.","1","should","P9 Admin features and reports","should backlog e10"
+"Task","E10-S04-T01","E10-S04","Create branch feature/e10-s04-admin-views-all-articles from main","Create branch feature/e10-s04-admin-views-all-articles from main
+Owner: Agent","","","should","P9 Admin features and reports","git agent backlog"
+"Task","E10-S04-T02","E10-S04","Implement ArticleService.listAll(User admin) with AccessPolicy.requireAdmin","Implement ArticleService.listAll(User admin) with AccessPolicy.requireAdmin
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S04-T03","E10-S04","Create AllArticlesFlow in AdminMenu","Create AllArticlesFlow in AdminMenu
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S04-T04","E10-S04","Write unit tests: admin gets all; developer and reviewer refused","Write unit tests: admin gets all; developer and reviewer refused
+Owner: Agent","","","should","P9 Admin features and reports","test agent backlog"
+"Task","E10-S04-T05","E10-S04","Manual check as admin","Manual check as admin
+Owner: Human","","","should","P9 Admin features and reports","human-review human backlog"
+"Task","E10-S04-T06","E10-S04","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P9 Admin features and reports","clean-code human backlog"
+"Task","E10-S04-T07","E10-S04","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P9 Admin features and reports","git human backlog"
+"Story","E10-S05","E10","View, add and rename technology categories","As a reviewer or admin, I want to view and add categories, and as an admin to rename them, so that articles on a new stack can be classified and category names stay correct (Q4).
+Agent implementation: Generate CategoryService (list, add, rename), repository rename, flows, tests.
+Human review: Add a category as reviewer, rename it as admin, use it in a new article.
+Integration: Adds Categories to ReviewerMenu and Manage categories to AdminMenu. AccessPolicy.requireReviewerOrAdmin comes from E04-S03.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E04-S03, E03-S02
+Scheduled: Future backlog (order 2)
+Traceability: FR-15, BR-09, UC-10, IC-2, IC-4, Q4","1. Given a REVIEWER or ADMIN, when I open Categories, then all categories are listed alphabetically.
+2. Given 'Rust' does not exist, when a REVIEWER or ADMIN adds ' Rust ', then category 'Rust' is saved and appears in the create-article list.
+3. Given 'SQL' exists, when I add 'sql', then it is refused with 'Category already exists' and 'SQL' keeps its spelling.
+4. Given a blank name, when I add or rename, then it is refused.
+5. Given an ADMIN, when I rename 'Build & Tooling' to 'Build and Tooling', then existing articles show the new name and the old name no longer appears.
+6. Given an ADMIN, when I rename 'SQL' to 'java', then it is refused with 'Category already exists'; when I rename 'SQL' to 'Sql', then only the spelling changes.
+7. Given a REVIEWER, when `renameCategory` is called, then `AuthorizationException` is thrown.
+8. Given a DEVELOPER, when `listCategories` for management, `addCategory` or `renameCategory` is called, then `AuthorizationException` is thrown.
+9. Given any role, when I look at the category menus, then there is no delete option (deletion is outside the MVP).","3","should","P9 Admin features and reports","should backlog e10"
+"Task","E10-S05-T01","E10-S05","Create branch feature/e10-s05-view-add-and-rename-technology from main","Create branch feature/e10-s05-view-add-and-rename-technology from main
+Owner: Agent","","","should","P9 Admin features and reports","git agent backlog"
+"Task","E10-S05-T02","E10-S05","Implement CategoryService.listCategories(User) and addCategory(User, String name): AccessPolicy.requireReviewerOrAdmi...","Implement CategoryService.listCategories(User) and addCategory(User, String name): AccessPolicy.requireReviewerOrAdmin; trim; blank and case-insensitive duplicate refused
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S05-T03","E10-S05","Implement CategoryService.renameCategory(User admin, int categoryId, String newName): requireAdmin; unknown id throws...","Implement CategoryService.renameCategory(User admin, int categoryId, String newName): requireAdmin; unknown id throws NotFound; duplicate refused unless it is the same category differing only in case
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S05-T04","E10-S05","Add CategoryRepository.rename(id, newName) to SqliteCategoryRepository (UPDATE categories SET name = ? WHERE id = ?)...","Add CategoryRepository.rename(id, newName) to SqliteCategoryRepository (UPDATE categories SET name = ? WHERE id = ?) and the in-memory repository
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S05-T05","E10-S05","Create CategoriesFlow (list + add) in ReviewerMenu and ManageCategoriesFlow (list + add + rename) in AdminMenu; no de...","Create CategoriesFlow (list + add) in ReviewerMenu and ManageCategoriesFlow (list + add + rename) in AdminMenu; no delete option
+Owner: Agent","","","should","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S05-T06","E10-S05","Write unit tests: reviewer lists and adds; admin lists, adds and renames; reviewer rename refused; developer list/add...","Write unit tests: reviewer lists and adds; admin lists, adds and renames; reviewer rename refused; developer list/add/rename refused; 'sql' refused when 'SQL' exists; 'SQL' to 'Sql' allowed; blank refused; article shows renamed category
+Owner: Agent","","","should","P9 Admin features and reports","test agent backlog"
+"Task","E10-S05-T07","E10-S05","Write integration test SqliteCategoryRepositoryIT rename case: rename keeps the same id, so articles stay linked","Write integration test SqliteCategoryRepositoryIT rename case: rename keeps the same id, so articles stay linked
+Owner: Agent","","","should","P9 Admin features and reports","test agent backlog"
+"Task","E10-S05-T08","E10-S05","Add a category as reviewer, rename as admin, create an article with it; confirm reviewer has no rename option and nob...","Add a category as reviewer, rename as admin, create an article with it; confirm reviewer has no rename option and nobody has delete
+Owner: Human","","","should","P9 Admin features and reports","human-review human backlog"
+"Task","E10-S05-T09","E10-S05","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P9 Admin features and reports","clean-code human backlog"
+"Task","E10-S05-T10","E10-S05","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P9 Admin features and reports","git human backlog"
+"Story","E10-S06","E10","Knowledge-base summary","As a reviewer or admin, I want a short summary of the knowledge base, so that I can see coverage, verification backlog and hotspots at a glance.
+Agent implementation: Generate ReportService, SqliteReportRepository, SummaryFlow, tests.
+Human review: Compare numbers with demo data.
+Integration: Adds option to ReviewerMenu and AdminMenu.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E09-S03, E08-S02
+Scheduled: Future backlog (order 10)
+Traceability: FR-27, UC-11, IC-4","1. Given seeded data, when I open the summary, then I see total articles, verified count, unverified count, count per technology and the top five articles by encounter count.
+2. Given an empty database, when I open the summary, then zeros are shown and the top-five list says 'No encounters logged'.
+3. Given a DEVELOPER, when `knowledgeBaseSummary` is called, then `AuthorizationException` is thrown.","3","could","P9 Admin features and reports","could backlog e10"
+"Task","E10-S06-T01","E10-S06","Create branch feature/e10-s06-knowledge-base-summary from main","Create branch feature/e10-s06-knowledge-base-summary from main
+Owner: Agent","","","could","P9 Admin features and reports","git agent backlog"
+"Task","E10-S06-T02","E10-S06","Create ReportRepository interface and SqliteReportRepository (counts, count by technology, top 5 by encounters)","Create ReportRepository interface and SqliteReportRepository (counts, count by technology, top 5 by encounters)
+Owner: Agent","","","could","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S06-T03","E10-S06","Implement ReportService.knowledgeBaseSummary(User) returning a KnowledgeBaseSummary value object","Implement ReportService.knowledgeBaseSummary(User) returning a KnowledgeBaseSummary value object
+Owner: Agent","","","could","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S06-T04","E10-S06","Create SummaryFlow in ReviewerMenu and AdminMenu","Create SummaryFlow in ReviewerMenu and AdminMenu
+Owner: Agent","","","could","P9 Admin features and reports","impl agent backlog"
+"Task","E10-S06-T05","E10-S06","Write tests: counts correct; empty database; developer refused (unit + ReportIT)","Write tests: counts correct; empty database; developer refused (unit + ReportIT)
+Owner: Agent","","","could","P9 Admin features and reports","test agent backlog"
+"Task","E10-S06-T06","E10-S06","Compare the summary with demo data by hand","Compare the summary with demo data by hand
+Owner: Human","","","could","P9 Admin features and reports","human-review human backlog"
+"Task","E10-S06-T07","E10-S06","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","could","P9 Admin features and reports","clean-code human backlog"
+"Task","E10-S06-T08","E10-S06","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","could","P9 Admin features and reports","git human backlog"
+"Task","CC-P9","E10","Clean Code checkpoint P9","Ch 10 (Classes) and Ch 2 (Names): UserAdminService small and cohesive; no flag arguments where a named method reads better.
+Owner: Human; 10 minutes; Day 5","","","must","P9 Admin features and reports","clean-code human day-5"
+"Epic","E11","","Demo data, hardening and error handling","The application can be demonstrated from an empty database and survives bad input, exit and restart.
+BRD references: FR-28, FR-29, FR-35, BR-05, BR-10, UC-07, UC-09, UC-17, UC-42","","8","must","P10 Demo data, hardening and error handling","epic p10"
+"Story","E11-S01","E11","Load demo users","As a presenter, I want Load demo data to create an admin, a reviewer and two developers, so that the role-based workflow can be demonstrated on an empty database.
+Agent implementation: Generate DemoDataService (users part), entry-menu option, tests.
+Human review: Document credentials in README; sign in as each user.
+Integration: Pulled forward to Day 2 so later stories can sign in as reviewer and admin.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E04-S01
+Scheduled: Day 2
+Traceability: FR-28, BR-10, UC-07, IC-1 (first ADMIN, see Q6)","1. Given an empty users table, when I choose Load demo data, then users admin (ADMIN), rita (REVIEWER), alice and bob (DEVELOPER) are created with hashed passwords documented in the README.
+2. Given demo users already exist, when I choose Load demo data again, then 'Demo data is already loaded' is shown and nothing is duplicated (Q13).
+3. Given the load fails half-way, when it runs, then no demo user is kept (one transaction).","2","must","P10 Demo data, hardening and error handling","must day-2 e11"
+"Task","E11-S01-T01","E11-S01","Create branch feature/e11-s01-load-demo-users from main","Create branch feature/e11-s01-load-demo-users from main
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","git agent day-2"
+"Task","E11-S01-T02","E11-S01","Create DemoDataService.load() (users part): insert admin, rita, alice, bob via AuthService/PasswordHasher in one tran...","Create DemoDataService.load() (users part): insert admin, rita, alice, bob via AuthService/PasswordHasher in one transaction; refuse when already loaded
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","impl agent day-2"
+"Task","E11-S01-T03","E11-S01","Add Load demo data to AuthMenu","Add Load demo data to AuthMenu
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","impl agent day-2"
+"Task","E11-S01-T04","E11-S01","Write unit tests: 4 users with correct roles; second load refused with 'Demo data is already loaded' and no duplicate...","Write unit tests: 4 users with correct roles; second load refused with 'Demo data is already loaded' and no duplicates; passwords stored hashed
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","test agent day-2"
+"Task","E11-S01-T05","E11-S01","Add demo credentials table to README; sign in as each demo user","Add demo credentials table to README; sign in as each demo user
+Owner: Human","","","must","P10 Demo data, hardening and error handling","human-review human day-2"
+"Task","E11-S01-T06","E11-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P10 Demo data, hardening and error handling","clean-code human day-2"
+"Task","E11-S01-T07","E11-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P10 Demo data, hardening and error handling","git human day-2"
+"Story","E11-S02","E11","Load demo articles, ratings and encounters","As a presenter, I want demo data to include fictional articles with solutions, snippets, verification, ratings and encounters, so that search, verification and frequent-problem views are populated immediately.
+Agent implementation: Generate DemoArticles fixture and loader using real services; tests.
+Human review: Read every fixture text for secrets or real data.
+Integration: Depends on rating and encounter stories; uses services so versions and contributors are real.
+Human effort: 0.75 h; agent execution: 0.5 h
+Depends on: E11-S01, E07-S03, E08-S02, E09-S01, E09-S02
+Scheduled: Future backlog (order 9)
+Traceability: FR-28, BR-10, UC-07","1. Given Load demo data, when it completes, then the 4 BRD sample articles exist (SQL deadlock verified with several encounters; C++ link order unverified with a snippet and one contributor; Java JNI verified and rated; Git detached HEAD for tag search).
+2. Given loaded data, when I open Frequently encountered problems, then the list is not empty; encounter dates are relative to the load date.
+3. Given the demo text, when scanned, then it contains no passwords, tokens, keys or company data.
+4. Given demo data is loaded, when I choose Load demo data again, then 'Demo data is already loaded' is shown and no article, rating or encounter is duplicated (Q13).","3","should","P10 Demo data, hardening and error handling","should backlog e11"
+"Task","E11-S02-T01","E11-S02","Create branch feature/e11-s02-load-demo-articles-ratings-and from main","Create branch feature/e11-s02-load-demo-articles-ratings-and from main
+Owner: Agent","","","should","P10 Demo data, hardening and error handling","git agent backlog"
+"Task","E11-S02-T02","E11-S02","Create DemoArticles fixture: 4 fictional articles from BRD Module 12 with solutions, snippets and tags","Create DemoArticles fixture: 4 fictional articles from BRD Module 12 with solutions, snippets and tags
+Owner: Agent","","","should","P10 Demo data, hardening and error handling","impl agent backlog"
+"Task","E11-S02-T03","E11-S02","Extend DemoDataService.load(): create via ArticleService, edit C++ article as bob (contributor), verify SQL and Java...","Extend DemoDataService.load(): create via ArticleService, edit C++ article as bob (contributor), verify SQL and Java as rita, add ratings and encounters with dates from Clock minus N days
+Owner: Agent","","","should","P10 Demo data, hardening and error handling","impl agent backlog"
+"Task","E11-S02-T04","E11-S02","Write tests: frequent problems non-empty after load; contributor present on C++ article; second load refused with no...","Write tests: frequent problems non-empty after load; contributor present on C++ article; second load refused with no duplicates; fixture text has no 'password=', 'token', 'secret', 'key=' strings
+Owner: Agent","","","should","P10 Demo data, hardening and error handling","test agent backlog"
+"Task","E11-S02-T05","E11-S02","Read all fixture text for secrets or real company data","Read all fixture text for secrets or real company data
+Owner: Human","","","should","P10 Demo data, hardening and error handling","human-review human backlog"
+"Task","E11-S02-T06","E11-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","should","P10 Demo data, hardening and error handling","clean-code human backlog"
+"Task","E11-S02-T07","E11-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","should","P10 Demo data, hardening and error handling","git human backlog"
+"Story","E11-S03","E11","Error handling, clean exit and restart persistence","As a user, I want clear messages on any error, a clean exit and my data still there after a restart, so that the hub is trustworthy and never leaves half-written records.
+Agent implementation: Generate top-level handler, EOF handling, shutdown hook, RestartPersistenceIT.
+Human review: 20-minute exploratory test with bad inputs.
+Integration: Touches ConsoleApp and AbstractMenu: run after all MUST feature stories are merged.
+Human effort: 0.75 h; agent execution: 0.4 h
+Depends on: E04-S03, E05-S01
+Scheduled: Day 5
+Traceability: FR-29, FR-35, BR-05, BR-10, UC-09, UC-17, UC-42, Clean Code Ch 7","1. Given any `DevConnectException`, when it reaches the menu loop, then its message is shown and the menu continues; no stack trace is printed.
+2. Given an unexpected exception, when it reaches `ConsoleApp`, then 'Something went wrong. Your last action was not saved.' is shown and the app keeps running.
+3. Given I am halfway through Create article, when I choose Exit or input ends (EOF), then nothing is saved and the app closes cleanly.
+4. Given I created a user and an article, when I exit and start again, then both are still there.
+5. Given console output and any log, when inspected, then no password or SQL text appears.","3","must","P10 Demo data, hardening and error handling","must day-5 e11"
+"Task","E11-S03-T01","E11-S03","Create branch feature/e11-s03-error-handling-clean-exit-and-restart from main","Create branch feature/e11-s03-error-handling-clean-exit-and-restart from main
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","git agent day-5"
+"Task","E11-S03-T02","E11-S03","Add exception handling in AbstractMenu (DevConnectException -> message) and ConsoleApp (unexpected -> generic message)","Add exception handling in AbstractMenu (DevConnectException -> message) and ConsoleApp (unexpected -> generic message)
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","impl agent day-5"
+"Task","E11-S03-T03","E11-S03","Handle EOF / no-more-input in StdConsoleIO as an exit signal; close ConnectionProvider on Exit and in a shutdown hook","Handle EOF / no-more-input in StdConsoleIO as an exit signal; close ConnectionProvider on Exit and in a shutdown hook
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","impl agent day-5"
+"Task","E11-S03-T04","E11-S03","Write integration test RestartPersistenceIT: create user and article on a file DB, close, reopen, assert present","Write integration test RestartPersistenceIT: create user and article on a file DB, close, reopen, assert present
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","test agent day-5"
+"Task","E11-S03-T05","E11-S03","Write unit test: abandoned CreateArticleFlow (EOF mid-way) writes nothing","Write unit test: abandoned CreateArticleFlow (EOF mid-way) writes nothing
+Owner: Agent","","","must","P10 Demo data, hardening and error handling","test agent day-5"
+"Task","E11-S03-T06","E11-S03","Exploratory test: letters for numbers, blanks, huge ids, Ctrl+Z/Ctrl+D; confirm no stack trace or SQL shown","Exploratory test: letters for numbers, blanks, huge ids, Ctrl+Z/Ctrl+D; confirm no stack trace or SQL shown
+Owner: Human","","","must","P10 Demo data, hardening and error handling","human-review human day-5"
+"Task","E11-S03-T07","E11-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P10 Demo data, hardening and error handling","clean-code human day-5"
+"Task","E11-S03-T08","E11-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P10 Demo data, hardening and error handling","git human day-5"
+"Task","CC-P10","E11","Clean Code checkpoint P10","Ch 7 (Error Handling) and Ch 8 (Boundaries): one top-level handler; console and JDBC boundaries wrapped.
+Owner: Human; 10 minutes; Day 5","","","must","P10 Demo data, hardening and error handling","clean-code human day-5"
+"Epic","E12","","Documentation and final demo","Anyone can build, run and test the hub from the README, and the MVP workflow is proven end to end.
+BRD references: BRD Section 14 (Level 1 acceptance), Section 13 item 13","","4","must","P11 Documentation and final demo","epic p11"
+"Story","E12-S01","E12","README and architecture notes","As a reviewer of this project, I want a README that explains how to build, run, test and demo the hub, so that I can evaluate it without asking the author.
+Agent implementation: Draft README sections from the code.
+Human review: Follow the README from a fresh clone; correct anything wrong.
+Integration: Written after features are merged so it matches the code.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E11-S03
+Scheduled: Day 5
+Traceability: BRD Section 13 item 13","1. Given a clean clone and JDK 21 + Maven, when I follow the README, then I can build, run the tests and start the app.
+2. Given the README, when I read it, then it lists demo accounts, the menu per role, the layer structure, where each business rule BR-01 to BR-12 is enforced, and the backlog of unfinished stories.","1","must","P11 Documentation and final demo","must day-5 e12"
+"Task","E12-S01-T01","E12-S01","Create branch feature/e12-s01-readme-and-architecture-notes from main","Create branch feature/e12-s01-readme-and-architecture-notes from main
+Owner: Agent","","","must","P11 Documentation and final demo","git agent day-5"
+"Task","E12-S01-T02","E12-S01","Write README: purpose, prerequisites, build/run/test, demo accounts, menu map per role, layer diagram (text), BR-to-c...","Write README: purpose, prerequisites, build/run/test, demo accounts, menu map per role, layer diagram (text), BR-to-class table, known limitations and backlog
+Owner: Agent","","","must","P11 Documentation and final demo","impl agent day-5"
+"Task","E12-S01-T03","E12-S01","Follow the README from a fresh local clone and fix every gap","Follow the README from a fresh local clone and fix every gap
+Owner: Human","","","must","P11 Documentation and final demo","human-review human day-5"
+"Task","E12-S01-T04","E12-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P11 Documentation and final demo","clean-code human day-5"
+"Task","E12-S01-T05","E12-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P11 Documentation and final demo","git human day-5"
+"Story","E12-S02","E12","End-to-end MVP acceptance and demo rehearsal","As the project owner, I want the 8-step MVP workflow proven automatically and rehearsed manually, so that the demo works first time and regressions are caught.
+Agent implementation: Generate DemoWorkflowIT with ScriptedConsoleIO; fix defects found.
+Human review: Manual rehearsal twice; triage and verify fixes.
+Integration: Final integration point; no feature work after this starts. Reuses the developer-creates, reviewer-verifies sequence from VerificationFlowIT (E08-S02).
+Human effort: 1.5 h; agent execution: 0.6 h
+Depends on: E12-S01, E10-S03, E08-S02, E07-S04, E11-S01
+Scheduled: Day 5
+Traceability: FR-29, UC-42, UC-07, BRD Section 14 (subset), Q3, Q7","1. Given a fresh database, when `DemoWorkflowIT` runs, then it first loads the demo users and then the 8 MVP steps pass in order: (1) register and sign in a developer; (2) the developer creates an article with at least one solution and a snippet; (3) search for and open it; (4) the demo REVIEWER (rita) signs in, is refused when verifying her own article, and verifies the developer's article with a note; (5) a second developer signs in and sees Verified; (6) the article is edited and version 1 is still readable; (7) the demo ADMIN changes a role and deactivates and reactivates a user; (8) the last active admin cannot be deactivated.
+2. Given the verification step, when it runs, then the article being reviewed was created by a Developer in an earlier step, not by the reviewer and not by demo data.
+3. Given `mvn clean verify`, when run, then all unit and integration tests pass.
+4. Given the manual rehearsal, when repeated after a restart, then the data is still there (UC-42).","3","must","P11 Documentation and final demo","must day-5 e12"
+"Task","E12-S02-T01","E12-S02","Create branch feature/e12-s02-end-to-end-mvp-acceptance-and-demo from main","Create branch feature/e12-s02-end-to-end-mvp-acceptance-and-demo from main
+Owner: Agent","","","must","P11 Documentation and final demo","git agent day-5"
+"Task","E12-S02-T02","E12-S02","Write DemoWorkflowIT: scripted console session on a temp DB; load demo users first, then the 8 MVP steps in order, wi...","Write DemoWorkflowIT: scripted console session on a temp DB; load demo users first, then the 8 MVP steps in order, with the developer's article (step 2) as the one rita verifies (step 4)
+Owner: Agent","","","must","P11 Documentation and final demo","test agent day-5"
+"Task","E12-S02-T03","E12-S02","Run mvn clean verify; fix defects found (each fix on a fix/ branch with a test)","Run mvn clean verify; fix defects found (each fix on a fix/ branch with a test)
+Owner: Agent + Human","","","must","P11 Documentation and final demo","impl agent-human day-5"
+"Task","E12-S02-T04","E12-S02","Manual rehearsal of the 8 steps on a fresh DB, then again after restart","Manual rehearsal of the 8 steps on a fresh DB, then again after restart
+Owner: Human","","","must","P11 Documentation and final demo","human-review human day-5"
+"Task","E12-S02-T05","E12-S02","Add 'Demo walkthrough' section to README with the exact steps and accounts","Add 'Demo walkthrough' section to README with the exact steps and accounts
+Owner: Agent","","","must","P11 Documentation and final demo","impl agent day-5"
+"Task","E12-S02-T06","E12-S02","Tag v1.0-mvp on main locally","Tag v1.0-mvp on main locally
+Owner: Human","","","must","P11 Documentation and final demo","git human day-5"
+"Task","E12-S02-T07","E12-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","must","P11 Documentation and final demo","clean-code human day-5"
+"Task","E12-S02-T08","E12-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","must","P11 Documentation and final demo","git human day-5"
+"Task","CC-P11","E12","Clean Code checkpoint P11","Ch 4 (Comments) and Ch 1: final pass over the whole codebase; README replaces explanatory comments.
+Owner: Human; 10 minutes; Day 5","","","must","P11 Documentation and final demo","clean-code human day-5"
+"Epic","E13","","Level 2 aids (future backlog)","After Level 1 is accepted: warn about duplicates, surface stale verified articles, export one article.
+BRD references: FR-L2-01, FR-L2-02, FR-L2-03, BRD Sections 12 and 14 (Level 2)","","8","could","P12 Level 2 (future backlog)","epic p12"
+"Story","E13-S01","E13","Similar-article warning on create","As a developer, I want to be warned when my new article looks like an existing one, so that duplicate articles are avoided without blocking me.
+Agent implementation: Generate SimilarArticleFinder and tests.
+Human review: Review matching rule; manual create.
+Integration: Only after Level 1 acceptance.
+Human effort: 1 h; agent execution: 0.5 h
+Depends on: E12-S02
+Scheduled: Level 2 (after Level 1 acceptance)
+Traceability: FR-L2-01, BRD Section 12.1","1. Given existing title 'Nightly batch deadlock on two table locks', when I create 'Deadlock in nightly batch job', then that article is shown (id, title, technology, status) before I confirm.
+2. Given the warning, when I confirm, then my article is still saved.
+3. Given more than five matches, when shown, then only five are listed.
+4. Given the code, when reviewed, then the word threshold and minimum word length are named constants.","3","could","P12 Level 2 (future backlog)","could level-2 e13"
+"Task","E13-S01-T01","E13-S01","Create branch feature/e13-s01-similar-article-warning-on-create from main","Create branch feature/e13-s01-similar-article-warning-on-create from main
+Owner: Agent","","","could","P12 Level 2 (future backlog)","git agent level-2"
+"Task","E13-S01-T02","E13-S01","Create TitleWords.significant(title) (trim, case fold, split, drop words shorter than MIN_WORD_LENGTH)","Create TitleWords.significant(title) (trim, case fold, split, drop words shorter than MIN_WORD_LENGTH)
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S01-T03","E13-S01","Create SimilarArticleFinder.find(title, tags) (>= MIN_SHARED_WORDS title words, or 1 word + shared tag; max 5)","Create SimilarArticleFinder.find(title, tags) (>= MIN_SHARED_WORDS title words, or 1 word + shared tag; max 5)
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S01-T04","E13-S01","Show matches in CreateArticleFlow before confirmation","Show matches in CreateArticleFlow before confirmation
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S01-T05","E13-S01","Write unit tests: two shared words match; one word + shared tag match; short words ignored; save still allowed","Write unit tests: two shared words match; one word + shared tag match; short words ignored; save still allowed
+Owner: Agent","","","could","P12 Level 2 (future backlog)","test agent level-2"
+"Task","E13-S01-T06","E13-S01","Manual create with a near-duplicate title","Manual create with a near-duplicate title
+Owner: Human","","","could","P12 Level 2 (future backlog)","human-review human level-2"
+"Task","E13-S01-T07","E13-S01","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","could","P12 Level 2 (future backlog)","clean-code human level-2"
+"Task","E13-S01-T08","E13-S01","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","could","P12 Level 2 (future backlog)","git human level-2"
+"Story","E13-S02","E13","Stale verified articles list","As a reviewer, I want a list of verified articles that are old or encountered again since verification, so that I re-read write-ups that may be out of date.
+Agent implementation: Generate StaleArticleService, query, flow, tests.
+Human review: Review date logic.
+Integration: Only after Level 1 acceptance.
+Human effort: 1 h; agent execution: 0.5 h
+Depends on: E12-S02
+Scheduled: Level 2 (after Level 1 acceptance)
+Traceability: FR-L2-02, BRD Section 12.2","1. Given an article verified 91 days ago, when I open Stale verified articles, then it is listed (STALE_AFTER_DAYS = 90).
+2. Given an article verified 10 days ago with an encounter 2 days ago, when I open the list, then it is listed.
+3. Given opening the list, when it completes, then no verification status has changed.","3","could","P12 Level 2 (future backlog)","could level-2 e13"
+"Task","E13-S02-T01","E13-S02","Create branch feature/e13-s02-stale-verified-articles-list from main","Create branch feature/e13-s02-stale-verified-articles-list from main
+Owner: Agent","","","could","P12 Level 2 (future backlog)","git agent level-2"
+"Task","E13-S02-T02","E13-S02","Create StaleArticleService.findStale(User reviewer) with STALE_AFTER_DAYS constant and injected Clock","Create StaleArticleService.findStale(User reviewer) with STALE_AFTER_DAYS constant and injected Clock
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S02-T03","E13-S02","Write SQL: latest VERIFIED verification per article older than cutoff, or any encounter after it","Write SQL: latest VERIFIED verification per article older than cutoff, or any encounter after it
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S02-T04","E13-S02","Create StaleArticlesFlow in ReviewerMenu","Create StaleArticlesFlow in ReviewerMenu
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S02-T05","E13-S02","Write tests: 91-day-old verified listed; recent with later encounter listed; status unchanged","Write tests: 91-day-old verified listed; recent with later encounter listed; status unchanged
+Owner: Agent","","","could","P12 Level 2 (future backlog)","test agent level-2"
+"Task","E13-S02-T06","E13-S02","Review date boundary handling","Review date boundary handling
+Owner: Human","","","could","P12 Level 2 (future backlog)","human-review human level-2"
+"Task","E13-S02-T07","E13-S02","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","could","P12 Level 2 (future backlog)","clean-code human level-2"
+"Task","E13-S02-T08","E13-S02","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","could","P12 Level 2 (future backlog)","git human level-2"
+"Story","E13-S03","E13","Export one article to a text file","As a developer, I want to export an open article to a UTF-8 text file, so that I can hand it to a colleague.
+Agent implementation: Generate ArticleTextExporter, action, tests.
+Human review: Open the exported file and check content.
+Integration: Only after Level 1 acceptance.
+Human effort: 0.5 h; agent execution: 0.3 h
+Depends on: E12-S02
+Scheduled: Level 2 (after Level 1 acceptance)
+Traceability: FR-L2-03, BRD Section 12.3","1. Given an open article, when I choose Export and leave the path blank, then `article-<id>.txt` is written in the working directory.
+2. Given the file, when opened, then it contains title, technology, tags, status, author, contributors, problem, environment, root cause, steps, solutions with snippets and current version.
+3. Given an unwritable path, when I export, then a friendly error is shown.","2","could","P12 Level 2 (future backlog)","could level-2 e13"
+"Task","E13-S03-T01","E13-S03","Create branch feature/e13-s03-export-one-article-to-a-text-file from main","Create branch feature/e13-s03-export-one-article-to-a-text-file from main
+Owner: Agent","","","could","P12 Level 2 (future backlog)","git agent level-2"
+"Task","E13-S03-T02","E13-S03","Create ArticleTextExporter.export(ArticleDetails, Path) writing UTF-8","Create ArticleTextExporter.export(ArticleDetails, Path) writing UTF-8
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S03-T03","E13-S03","Add Export action to OpenArticleFlow (blank path -> article-<id>.txt)","Add Export action to OpenArticleFlow (blank path -> article-<id>.txt)
+Owner: Agent","","","could","P12 Level 2 (future backlog)","impl agent level-2"
+"Task","E13-S03-T04","E13-S03","Write tests: file contains required sections; default file name; IOException becomes friendly message","Write tests: file contains required sections; default file name; IOException becomes friendly message
+Owner: Agent","","","could","P12 Level 2 (future backlog)","test agent level-2"
+"Task","E13-S03-T05","E13-S03","Export and read the file","Export and read the file
+Owner: Human","","","could","P12 Level 2 (future backlog)","human-review human level-2"
+"Task","E13-S03-T06","E13-S03","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments,...","Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus)
+Owner: Human","","","could","P12 Level 2 (future backlog)","clean-code human level-2"
+"Task","E13-S03-T07","E13-S03","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of...","Run mvn clean verify; confirm small commits with meaningful messages; merge --no-ff into main when the Definition of Done is met; delete the branch
+Owner: Human","","","could","P12 Level 2 (future backlog)","git human level-2"
+"Task","CC-P12","E13","Clean Code checkpoint P12","Ch 2, Ch 3 and Ch 10 review of Level 2 additions.
+Owner: Human; 10 minutes; Level 2 (after Level 1 acceptance)","","","could","P12 Level 2 (future backlog)","clean-code human level-2"
