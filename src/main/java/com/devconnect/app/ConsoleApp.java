@@ -2,7 +2,10 @@ package com.devconnect.app;
 
 import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.StdConsoleIO;
+import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.EndOfInputException;
+import com.devconnect.infra.ConnectionProvider;
+import com.devconnect.infra.DatabaseInitializer;
 import java.util.Objects;
 
 public final class ConsoleApp {
@@ -17,7 +20,18 @@ public final class ConsoleApp {
   }
 
   public static void main(String[] args) {
-    new ConsoleApp(new StdConsoleIO()).run();
+    try (ConnectionProvider connectionProvider = new ConnectionProvider()) {
+      new DatabaseInitializer(connectionProvider).initialize();
+      new ConsoleApp(new StdConsoleIO()).run();
+    } catch (DataAccessException exception) {
+      reportStartupFailure(exception);
+      System.exit(1);
+    }
+  }
+
+  private static void reportStartupFailure(DataAccessException exception) {
+    System.err.println("DevConnect could not start because the database is unavailable.");
+    System.err.println(exception.getMessage());
   }
 
   void run() {
