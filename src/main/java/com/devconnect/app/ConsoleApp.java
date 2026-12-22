@@ -1,57 +1,58 @@
 package com.devconnect.app;
 
-import java.io.InputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Scanner;
+import com.devconnect.cli.ConsoleIO;
+import com.devconnect.cli.StdConsoleIO;
+import com.devconnect.exception.EndOfInputException;
+import java.util.Objects;
 
 public final class ConsoleApp {
-    private static final String APPLICATION_TITLE = "DevConnect";
-    private static final String EXIT_CHOICE = "Exit";
+  private static final String APPLICATION_TITLE = "DevConnect";
+  private static final String EXIT_CHOICE = "Exit";
+  private static final String SELECTION_PROMPT = "Select an option: ";
 
-    private final Scanner input;
-    private final PrintStream output;
+  private final ConsoleIO console;
 
-    ConsoleApp(InputStream inputStream, PrintStream output) {
-        this.input = new Scanner(inputStream, StandardCharsets.UTF_8);
-        this.output = output;
+  ConsoleApp(ConsoleIO console) {
+    this.console = Objects.requireNonNull(console, "console");
+  }
+
+  public static void main(String[] args) {
+    new ConsoleApp(new StdConsoleIO()).run();
+  }
+
+  void run() {
+    try {
+      boolean running = true;
+      while (running) {
+        printEntryMenuStub();
+        running = shouldContinueAfter(readChoice());
+      }
+    } catch (EndOfInputException endOfInput) {
+      printGoodbye();
     }
+  }
 
-    public static void main(String[] args) {
-        new ConsoleApp(System.in, System.out).run();
-    }
+  private void printEntryMenuStub() {
+    console.print(APPLICATION_TITLE);
+    console.print("Internal Engineering Knowledge & Troubleshooting Platform");
+    console.print("");
+    console.print("Entry menu stub");
+    console.print(EXIT_CHOICE);
+  }
 
-    void run() {
-        boolean running = true;
-        while (running) {
-            printEntryMenuStub();
-            running = shouldContinueAfter(readChoice());
-        }
-    }
+  private String readChoice() {
+    return console.readLine(SELECTION_PROMPT).trim();
+  }
 
-    private void printEntryMenuStub() {
-        output.println(APPLICATION_TITLE);
-        output.println("Internal Engineering Knowledge & Troubleshooting Platform");
-        output.println();
-        output.println("Entry menu stub");
-        output.println(EXIT_CHOICE);
-        output.print("Select an option: ");
+  private boolean shouldContinueAfter(String choice) {
+    if (EXIT_CHOICE.equals(choice)) {
+      printGoodbye();
+      return false;
     }
+    console.print("Unknown option. Type Exit to leave.");
+    console.print("");
+    return true;
+  }
 
-    private String readChoice() {
-        if (!input.hasNextLine()) {
-            return EXIT_CHOICE;
-        }
-        return input.nextLine().trim();
-    }
-
-    private boolean shouldContinueAfter(String choice) {
-        if (EXIT_CHOICE.equals(choice)) {
-            output.println("Goodbye.");
-            return false;
-        }
-        output.println("Unknown option. Type Exit to leave.");
-        output.println();
-        return true;
-    }
+  private void printGoodbye() { console.print("Goodbye."); }
 }

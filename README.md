@@ -40,4 +40,4 @@ Use `mvn clean verify` to run both unit tests (`*Test`) and integration tests (`
 - `Docs/Architecture/` — Class and DB diagrams
 
 ## Status
-Maven skeleton is in place. Feature menus, persistence, and authentication will be added in later stories.
+Maven skeleton, console I/O boundary, and exception hierarchy are in place. Feature menus, persistence, and authentication will be added in later stories.
