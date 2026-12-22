@@ -8,6 +8,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-001 | Build as Java 21 OOP CLI without frameworks | Accepted | Architecture |
 | D-002 | Use embedded SQLite (JDBC) behind repository interfaces | Accepted | Persistence |
 | D-003 | Keep Cursor setup lean (`clean-code.mdc` + `git-workflow.mdc` only) | Accepted | Workflow |
+| D-004 | Keep SQLite default `ON DELETE NO ACTION` until a deletion story defines cascade or restrict rules | Approved | Persistence |
 
 ---
 
@@ -38,6 +39,15 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** Easier to maintain and audit; keeps focus on writing and understanding the module first.
 - **Trade-offs / Consequences:** SQLite safety, role checks, and CLI consistency rely more on disciplined review and this log until specific recurring gaps warrant a new rule.
 
+## D-004: Default SQLite foreign-key delete behaviour
+- **Status:** Approved
+- **Date:** 2026-12
+- **Context:** The ER diagram defines foreign-key relationships but does not specify cascade-delete behaviour. Hard deletion is outside the current MVP scope.
+- **Decision:** Keep SQLite's default `ON DELETE NO ACTION` behaviour until a deletion-related story explicitly defines cascade or restrict rules.
+- **Alternatives Considered:** `ON DELETE CASCADE` for child rows; `ON DELETE RESTRICT` declared explicitly on every foreign key.
+- **Why This Option:** The current ER diagram does not specify cascade-delete behaviour. Hard deletion is outside the current MVP scope. Introducing cascade rules without an established business requirement could cause unintended data loss. Future deletion stories should define the required behaviour explicitly.
+- **Trade-offs / Consequences:** Parent rows cannot be removed while child rows still reference them. A later deletion story must choose cascade, restrict, or soft-delete rules before any hard-delete feature is added.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
@@ -50,7 +60,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-004: Short Decision Title
+## D-005: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.
