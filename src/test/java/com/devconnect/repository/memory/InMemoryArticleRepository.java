@@ -1,0 +1,208 @@
+package com.devconnect.repository.memory;
+
+import com.devconnect.domain.Article;
+import com.devconnect.domain.CodeSnippet;
+import com.devconnect.domain.Solution;
+import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.exception.DuplicateException;
+import com.devconnect.exception.NotFoundException;
+import com.devconnect.exception.ValidationException;
+import com.devconnect.repository.ArticleRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+public final class InMemoryArticleRepository implements ArticleRepository {
+
+    private final InMemoryStore store;
+
+    public InMemoryArticleRepository() {
+        this(new InMemoryStore());
+    }
+
+    public InMemoryArticleRepository(InMemoryStore store) {
+        this.store = Objects.requireNonNull(store, "store");
+    }
+
+    @Override
+    public int insert(Article article) {
+        Article incoming = requireArticle(article);
+        if (incoming.id() > 0 && store.articles.containsKey(incoming.id())) {
+            throw new DuplicateException("Article id " + incoming.id() + " is already in use.");
+        }
+        int articleId = store.articleIds.assign(incoming.id());
+        Article stored = MemoryArticles.identifiedCopy(incoming, store, articleId);
+        store.articles.put(articleId, stored);
+        recordContributors(articleId, incoming);
+        return articleId;
+    }
+
+    @Override
+    public Optional<Article> findById(int articleId) {
+        Article stored = store.articles.get(articleId);
+        if (stored == null) {
+            return Optional.empty();
+        }
+        return Optional.of(MemoryArticles.loadedCopy(stored, store));
+    }
+
+    @Override
+    public void updateContent(Article article) {
+        Article incoming = requireArticle(article);
+        Article stored = requireExisting(incoming.id());
+        Article updated = new Article(
+                stored.id(),
+                incoming.title(),
+                stored.category(),
+                incoming.problemDescription(),
+                incoming.environment(),
+                incoming.rootCause(),
+                incoming.troubleshootingSteps(),
+                incoming.status(),
+                stored.author(),
+                incoming.currentVersion(),
+                stored.createdAt(),
+                incoming.updatedAt(),
+                stored.solutions(),
+                stored.tags(),
+                MemoryArticles.contributorsOf(stored.id(), store));
+        store.articles.put(stored.id(), updated);
+    }
+
+    @Override
+    public Solution addSolution(int articleId, Solution solution) {
+        Article stored = requireExisting(articleId);
+        Solution saved = MemoryArticles.identifiedSolution(requireSolution(solution), store);
+        List<Solution> solutions = new ArrayList<>(stored.solutions());
+        solutions.add(saved);
+        store.articles.put(articleId, MemoryArticles.copy(
+                stored, stored.id(), solutions, stored.tags(), MemoryArticles.contributorsOf(articleId, store)));
+        return saved;
+    }
+
+    @Override
+    public CodeSnippet addSnippet(int solutionId, CodeSnippet snippet) {
+        Article stored = requireArticleOwning(solutionId);
+        CodeSnippet saved = MemoryArticles.identifiedSnippet(requireSnippet(snippet), store);
+        List<Solution> solutions = new ArrayList<>();
+        for (Solution solution : stored.solutions()) {
+            if (solution.id() == solutionId) {
+                List<CodeSnippet> snippets = new ArrayList<>(solution.snippets());
+                snippets.add(saved);
+                solutions.add(new Solution(
+                        solution.id(),
+                        solution.title(),
+                        solution.explanation(),
+                        solution.createdBy(),
+                        solution.createdAt(),
+                        snippets));
+            } else {
+                solutions.add(solution);
+            }
+        }
+        store.articles.put(stored.id(), MemoryArticles.copy(
+                stored, stored.id(), solutions, stored.tags(), MemoryArticles.contributorsOf(stored.id(), store)));
+        return saved;
+    }
+
+    @Override
+    public void updateSolution(Solution solution) {
+        Solution incoming = requireSolution(solution);
+        Article stored = requireArticleOwning(incoming.id());
+        List<Solution> solutions = new ArrayList<>();
+        for (Solution existing : stored.solutions()) {
+            if (existing.id() == incoming.id()) {
+                solutions.add(new Solution(
+                        existing.id(),
+                        incoming.title(),
+                        incoming.explanation(),
+                        existing.createdBy(),
+                        existing.createdAt(),
+                        existing.snippets()));
+            } else {
+                solutions.add(existing);
+            }
+        }
+        store.articles.put(stored.id(), MemoryArticles.copy(
+                stored, stored.id(), solutions, stored.tags(), MemoryArticles.contributorsOf(stored.id(), store)));
+    }
+
+    @Override
+    public List<ArticleSummary> findByAuthor(int authorId) {
+        return summariesMatching(article -> article.author().id() == authorId);
+    }
+
+    @Override
+    public List<ArticleSummary> findAll() {
+        return summariesMatching(article -> true);
+    }
+
+    @Override
+    public List<ArticleSummary> findUnverified() {
+        return store.articles.values().stream()
+                .filter(article -> article.status() == VerificationStatus.UNVERIFIED)
+                .sorted(Comparator.comparing(Article::updatedAt).thenComparingInt(Article::id))
+                .map(article -> MemoryArticles.summaryOf(article, store))
+                .toList();
+    }
+
+    private List<ArticleSummary> summariesMatching(Predicate<Article> match) {
+        return store.articles.values().stream()
+                .filter(match)
+                .sorted(Comparator.comparingInt(Article::id))
+                .map(article -> MemoryArticles.summaryOf(article, store))
+                .toList();
+    }
+
+    private void recordContributors(int articleId, Article article) {
+        LinkedHashSet<Integer> contributorIds = store.contributorIdsByArticle
+                .computeIfAbsent(articleId, ignored -> new LinkedHashSet<>());
+        for (User contributor : article.contributors()) {
+            if (contributor.id() > 0) {
+                contributorIds.add(contributor.id());
+            }
+        }
+    }
+
+    private Article requireExisting(int articleId) {
+        Article stored = store.articles.get(articleId);
+        if (stored == null) {
+            throw new NotFoundException("Article " + articleId + " was not found.");
+        }
+        return stored;
+    }
+
+    private Article requireArticleOwning(int solutionId) {
+        return store.articles.values().stream()
+                .filter(article -> article.solutions().stream().anyMatch(solution -> solution.id() == solutionId))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Solution " + solutionId + " was not found."));
+    }
+
+    private static Article requireArticle(Article article) {
+        if (article == null) {
+            throw new ValidationException("Article is required.");
+        }
+        return article;
+    }
+
+    private static Solution requireSolution(Solution solution) {
+        if (solution == null) {
+            throw new ValidationException("Solution is required.");
+        }
+        return solution;
+    }
+
+    private static CodeSnippet requireSnippet(CodeSnippet snippet) {
+        if (snippet == null) {
+            throw new ValidationException("Code snippet is required.");
+        }
+        return snippet;
+    }
+}

@@ -1,0 +1,29 @@
+package com.devconnect.repository;
+
+import com.devconnect.domain.Article;
+import com.devconnect.domain.CodeSnippet;
+import com.devconnect.domain.Solution;
+import com.devconnect.dto.ArticleSummary;
+import java.util.List;
+import java.util.Optional;
+
+public interface ArticleRepository {
+
+    int insert(Article article);
+
+    Optional<Article> findById(int articleId);
+
+    void updateContent(Article article);
+
+    Solution addSolution(int articleId, Solution solution);
+
+    CodeSnippet addSnippet(int solutionId, CodeSnippet snippet);
+
+    void updateSolution(Solution solution);
+
+    List<ArticleSummary> findByAuthor(int authorId);
+
+    List<ArticleSummary> findAll();
+
+    List<ArticleSummary> findUnverified();
+}
