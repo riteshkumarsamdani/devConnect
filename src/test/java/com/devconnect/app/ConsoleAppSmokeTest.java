@@ -4,34 +4,45 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.domain.User;
+import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
-
+import com.devconnect.service.SessionContext;
 import org.junit.jupiter.api.Test;
 
 class ConsoleAppSmokeTest {
 
+    private static final String PASSWORD = "correct-horse";
+    private static final String EXIT_OPTION = "3";
+    private static final String SIGN_IN_OPTION = "1";
+    private static final String SIGN_OUT_OPTION = "1";
+
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("2");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(EXIT_OPTION);
+        SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService()).run();
+        new ConsoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("DevConnect"));
         assertTrue(printed.contains("Entry menu"));
+        assertTrue(printed.contains("Sign in"));
         assertTrue(printed.contains("Register"));
         assertTrue(printed.contains("Exit"));
         assertTrue(printed.contains("Goodbye."));
         assertFalse(printed.contains("Invalid option"));
+        assertFalse(session.isSignedIn());
     }
 
     @Test
     void runRepromptsWhenUserEntersAnUnknownOption() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("9", "2");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("9", EXIT_OPTION);
+        SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService()).run();
+        new ConsoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Invalid option"));
@@ -41,8 +52,9 @@ class ConsoleAppSmokeTest {
     @Test
     void runPrintsGoodbyeWhenConsoleInputEnds() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
+        SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService()).run();
+        new ConsoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("DevConnect"));
@@ -50,8 +62,107 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Invalid option"));
     }
 
-    private static AuthService authService() {
-        return new AuthService(new InMemoryUserRepository(), new SmokePasswordHasher());
+    @Test
+    void successfulSignInShowsTheRoleMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+
+        new ConsoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Developer menu"));
+        assertTrue(printed.contains("Sign out"));
+        assertFalse(printed.contains(PASSWORD));
+        assertTrue(printed.contains("Goodbye."));
+    }
+
+    @Test
+    void invalidCredentialsLeaveTheUserOnTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", "wrong-password", EXIT_OPTION);
+
+        new ConsoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Invalid username or password"));
+        assertTrue(printed.contains("Entry menu"));
+        assertFalse(printed.contains("Developer menu"));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void deactivatedAccountLeavesTheUserOnTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        User registered = registerAda(authService);
+        users.updateActive(registered.id(), false);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD, EXIT_OPTION);
+
+        new ConsoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("This account is deactivated. Contact an administrator."));
+        assertFalse(printed.contains("Developer menu"));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void signOutClearsTheSessionAndReturnsToTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+
+        new ConsoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Developer menu"));
+        assertEqualsEntryMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+        assertTrue(printed.contains("Goodbye."));
+    }
+
+    @Test
+    void signInDoesNotPrintThePassword() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+
+        new ConsoleApp(console, authService, session).run();
+
+        assertFalse(console.capturedOutput().contains(PASSWORD));
+    }
+
+    private static void assertEqualsEntryMenuShownTwice(String printed) {
+        int first = printed.indexOf("Entry menu");
+        int second = printed.indexOf("Entry menu", first + "Entry menu".length());
+        assertTrue(first >= 0);
+        assertTrue(second > first);
+    }
+
+    private static User registerAda(AuthService authService) {
+        return authService.register(new RegistrationRequest(
+                "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD.toCharArray()));
+    }
+
+    private static AuthService authService(SessionContext session) {
+        return new AuthService(new InMemoryUserRepository(), new SmokePasswordHasher(), session);
     }
 
     private static final class SmokePasswordHasher implements PasswordHasher {
@@ -63,7 +174,9 @@ class ConsoleAppSmokeTest {
 
         @Override
         public boolean matches(char[] password, String encodedHash) {
-            return "hashed-password-value".equals(encodedHash);
+            return password != null
+                    && PASSWORD.equals(new String(password))
+                    && "hashed-password-value".equals(encodedHash);
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.devconnect.cli;
 
 import com.devconnect.dto.RegistrationRequest;
+import com.devconnect.exception.AuthenticationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.ValidationException;
@@ -10,11 +11,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Entry menu for unauthenticated users. Sign-in is added in a later story.
+ * Entry menu for unauthenticated users.
  */
 public final class AuthMenu extends AbstractMenu {
 
     static final String TITLE = "Entry menu";
+    static final String SIGN_IN_LABEL = "Sign in";
     static final String REGISTER_LABEL = "Register";
     static final String EXIT_LABEL = "Exit";
     static final String REGISTRATION_SUCCESS = "Registration successful.";
@@ -38,8 +40,25 @@ public final class AuthMenu extends AbstractMenu {
     @Override
     protected List<MenuOption> options() {
         return List.of(
+                new MenuOption(SIGN_IN_LABEL, this::signIn),
                 new MenuOption(REGISTER_LABEL, this::register),
                 new MenuOption(EXIT_LABEL, this::exit));
+    }
+
+    private boolean signIn() {
+        String username = console().readLine(USERNAME_PROMPT);
+        char[] password = console().readPassword(PASSWORD_PROMPT).toCharArray();
+        try {
+            authService.login(username, password);
+            console().print("");
+            return false;
+        } catch (ValidationException | AuthenticationException | DataAccessException failure) {
+            console().print(failure.getMessage());
+            console().print("");
+            return true;
+        } finally {
+            Arrays.fill(password, '\0');
+        }
     }
 
     private boolean register() {

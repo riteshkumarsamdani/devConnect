@@ -3,20 +3,24 @@ package com.devconnect.service;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
+import com.devconnect.exception.AuthenticationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.UserRepository;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * Registers developer accounts. Sign-in and session handling belong to later stories.
+ * Registers developer accounts and authenticates sign-in against stored password hashes.
  */
 public final class AuthService {
 
     static final String USERNAME_ALREADY_TAKEN = "Username already taken";
     static final String EMAIL_ALREADY_REGISTERED = "Email already registered";
+    static final String INVALID_CREDENTIALS = "Invalid username or password";
+    static final String ACCOUNT_DEACTIVATED = "This account is deactivated. Contact an administrator.";
     private static final String FULL_NAME_REQUIRED = "Full name is required.";
     private static final String USERNAME_REQUIRED = "Username is required.";
     private static final String EMAIL_REQUIRED = "Email is required.";
@@ -24,10 +28,12 @@ public final class AuthService {
 
     private final UserRepository users;
     private final PasswordHasher passwordHasher;
+    private final SessionContext session;
 
-    public AuthService(UserRepository users, PasswordHasher passwordHasher) {
+    public AuthService(UserRepository users, PasswordHasher passwordHasher, SessionContext session) {
         this.users = Objects.requireNonNull(users, "users");
         this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
+        this.session = Objects.requireNonNull(session, "session");
     }
 
     /**
@@ -41,6 +47,24 @@ public final class AuthService {
         } finally {
             incoming.clearPassword();
         }
+    }
+
+    /**
+     * Verifies credentials and, for an active account, establishes the session.
+     * Unknown usernames and wrong passwords share {@link #INVALID_CREDENTIALS}.
+     * The caller retains ownership of {@code password}.
+     */
+    public User login(String username, char[] password) {
+        String usernameValue = requireText(username, USERNAME_REQUIRED);
+        requirePassword(password);
+        User authenticated = authenticate(usernameValue, password);
+        requireActiveAccount(authenticated);
+        session.login(authenticated);
+        return authenticated;
+    }
+
+    public void logout() {
+        session.logout();
     }
 
     private User registerValidated(RegistrationRequest request) {
@@ -57,6 +81,24 @@ public final class AuthService {
             return saveNewUser(unsavedUser, username, email);
         } finally {
             Arrays.fill(password, '\0');
+        }
+    }
+
+    private User authenticate(String username, char[] password) {
+        Optional<User> found = users.findByUsername(username);
+        if (found.isEmpty()) {
+            throw new AuthenticationException(INVALID_CREDENTIALS);
+        }
+        User user = found.get();
+        if (!passwordHasher.matches(password, user.passwordHash())) {
+            throw new AuthenticationException(INVALID_CREDENTIALS);
+        }
+        return user;
+    }
+
+    private static void requireActiveAccount(User user) {
+        if (!user.active()) {
+            throw new AuthenticationException(ACCOUNT_DEACTIVATED);
         }
     }
 

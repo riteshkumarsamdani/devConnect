@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.repository.UserRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.SessionContext;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -19,26 +21,31 @@ import org.junit.jupiter.api.Test;
 class AuthMenuTest {
 
     private static final String PASSWORD = "correct-horse";
+    private static final String EXIT_OPTION = "3";
+    private static final String SIGN_IN_OPTION = "1";
+    private static final String REGISTER_OPTION = "2";
 
     @Test
-    void showDisplaysTheRegisterOption() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("2");
-        AuthMenu menu = new AuthMenu(console, authService());
+    void showDisplaysTheSignInRegisterAndExitOptions() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
 
         menu.show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AuthMenu.TITLE));
-        assertTrue(printed.contains("1. " + AuthMenu.REGISTER_LABEL));
-        assertTrue(printed.contains("2. " + AuthMenu.EXIT_LABEL));
+        assertTrue(printed.contains("1. " + AuthMenu.SIGN_IN_LABEL));
+        assertTrue(printed.contains("2. " + AuthMenu.REGISTER_LABEL));
+        assertTrue(printed.contains("3. " + AuthMenu.EXIT_LABEL));
     }
 
     @Test
     void registerReadsThePasswordThroughReadPasswordAndNeverPrintsIt() {
         PasswordRecordingConsoleIO console = new PasswordRecordingConsoleIO(
-                "1", "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, "2");
+                REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
         InMemoryUserRepository users = new InMemoryUserRepository();
-        AuthMenu menu = new AuthMenu(console, new AuthService(users, new StubPasswordHasher()));
+        SessionContext session = new SessionContext();
+        AuthMenu menu = new AuthMenu(console, new AuthService(users, new StubPasswordHasher(), session));
 
         menu.show();
 
@@ -49,13 +56,14 @@ class AuthMenuTest {
         assertEquals("hashed-password-value", users.findByUsername("ada").orElseThrow().passwordHash());
         assertTrue(printed.contains(AuthMenu.TITLE));
         assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
     }
 
     @Test
     void successfulRegistrationReturnsToTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                "1", "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, "2");
-        AuthMenu menu = new AuthMenu(console, authService());
+                REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
 
         menu.show();
 
@@ -67,9 +75,11 @@ class AuthMenuTest {
 
     @Test
     void validationFailureKeepsTheApplicationOnTheEntryMenu() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("1", "  ", "ada", "ada@devconnect.local", PASSWORD, "2");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                REGISTER_OPTION, "  ", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
         InMemoryUserRepository users = new InMemoryUserRepository();
-        AuthMenu menu = new AuthMenu(console, new AuthService(users, new StubPasswordHasher()));
+        AuthMenu menu = new AuthMenu(
+                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()));
 
         menu.show();
 
@@ -83,18 +93,18 @@ class AuthMenuTest {
     @Test
     void duplicateUsernameKeepsTheApplicationOnTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                "1",
+                REGISTER_OPTION,
                 "Ada Lovelace",
                 "ada",
                 "ada@devconnect.local",
                 PASSWORD,
-                "1",
+                REGISTER_OPTION,
                 "Ada Clone",
                 "ADA",
                 "clone@devconnect.local",
                 PASSWORD,
-                "2");
-        AuthMenu menu = new AuthMenu(console, authService());
+                EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
 
         menu.show();
 
@@ -107,9 +117,9 @@ class AuthMenuTest {
     @Test
     void passwordIsNotPrintedWhenRegistrationFails() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                "1", "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, "2");
-        AuthService failingAuthService =
-                new AuthService(new FailingSaveUserRepository(), new StubPasswordHasher());
+                REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
+        AuthService failingAuthService = new AuthService(
+                new FailingSaveUserRepository(), new StubPasswordHasher(), new SessionContext());
         AuthMenu menu = new AuthMenu(console, failingAuthService);
 
         menu.show();
@@ -121,8 +131,104 @@ class AuthMenuTest {
         assertFalse(printed.contains(AuthMenu.REGISTRATION_SUCCESS));
     }
 
-    private static AuthService authService() {
-        return new AuthService(new InMemoryUserRepository(), new StubPasswordHasher());
+    @Test
+    void successfulSignInLeavesTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        authService.register(registrationRequest());
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD);
+        AuthMenu menu = new AuthMenu(console, authService);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(session.isSignedIn());
+        assertEquals("ada", session.getCurrentUser().orElseThrow().username());
+        assertEquals(1, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void invalidCredentialsLeaveTheUserOnTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        authService.register(registrationRequest());
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", "wrong-password", EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Invalid username or password"));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains("wrong-password"));
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void unknownUsernameLeavesTheUserOnTheEntryMenuWithTheSameFailureMessage() {
+        SessionContext session = new SessionContext();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "unknown", PASSWORD, EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService(session));
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Invalid username or password"));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void deactivatedAccountLeavesTheUserOnTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        User registered = authService.register(registrationRequest());
+        users.updateActive(registered.id(), false);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD, EXIT_OPTION);
+        AuthMenu menu = new AuthMenu(console, authService);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("This account is deactivated. Contact an administrator."));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void signInReadsThePasswordThroughReadPasswordAndNeverPrintsIt() {
+        PasswordRecordingConsoleIO console = new PasswordRecordingConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD);
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        authService.register(registrationRequest());
+        AuthMenu menu = new AuthMenu(console, authService);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(console.passwordWasRead());
+        assertFalse(printed.contains(PASSWORD));
+        assertTrue(session.isSignedIn());
+    }
+
+    private static AuthService authService(SessionContext session) {
+        return new AuthService(new InMemoryUserRepository(), new StubPasswordHasher(), session);
+    }
+
+    private static RegistrationRequest registrationRequest() {
+        return new RegistrationRequest(
+                "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD.toCharArray());
     }
 
     private static int countOccurrences(String text, String fragment) {
@@ -144,7 +250,9 @@ class AuthMenuTest {
 
         @Override
         public boolean matches(char[] password, String encodedHash) {
-            return "hashed-password-value".equals(encodedHash);
+            return password != null
+                    && PASSWORD.equals(new String(password))
+                    && "hashed-password-value".equals(encodedHash);
         }
     }
 

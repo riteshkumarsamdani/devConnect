@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
+import com.devconnect.exception.AuthenticationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.NotFoundException;
@@ -31,12 +32,14 @@ class AuthServiceTest {
     private static final String HASHED_PASSWORD = "hashed-password-value";
 
     private InMemoryUserRepository users;
+    private SessionContext session;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         users = new InMemoryUserRepository();
-        authService = new AuthService(users, new FakePasswordHasher());
+        session = new SessionContext();
+        authService = new AuthService(users, new FakePasswordHasher(), session);
     }
 
     @Test
@@ -106,7 +109,8 @@ class AuthServiceTest {
 
     @Test
     void registerDoesNotReportUnrelatedPersistenceFailuresAsDuplicateAccounts() {
-        AuthService failingAuthService = new AuthService(new FailingSaveUserRepository(), new FakePasswordHasher());
+        AuthService failingAuthService =
+                new AuthService(new FailingSaveUserRepository(), new FakePasswordHasher(), new SessionContext());
 
         DataAccessException exception = assertThrows(
                 DataAccessException.class, () -> failingAuthService.register(validRequest()));
@@ -119,7 +123,10 @@ class AuthServiceTest {
     @Test
     void registerTranslatesASaveTimeUsernameConflictAfterThePreliminaryCheck() {
         AuthService racingAuthService =
-                new AuthService(new SaveConflictUserRepository("username"), new FakePasswordHasher());
+                new AuthService(
+                        new SaveConflictUserRepository("username"),
+                        new FakePasswordHasher(),
+                        new SessionContext());
 
         DuplicateException exception = assertThrows(
                 DuplicateException.class, () -> racingAuthService.register(validRequest()));
@@ -130,7 +137,10 @@ class AuthServiceTest {
     @Test
     void registerTranslatesASaveTimeEmailConflictAfterThePreliminaryCheck() {
         AuthService racingAuthService =
-                new AuthService(new SaveConflictUserRepository("email"), new FakePasswordHasher());
+                new AuthService(
+                        new SaveConflictUserRepository("email"),
+                        new FakePasswordHasher(),
+                        new SessionContext());
 
         DuplicateException exception = assertThrows(
                 DuplicateException.class, () -> racingAuthService.register(validRequest()));
@@ -143,7 +153,9 @@ class AuthServiceTest {
         DataAccessException saveFailure = new DataAccessException("The user could not be saved.");
         DataAccessException lookupFailure = new DataAccessException("Username existence could not be checked.");
         AuthService failingAuthService = new AuthService(
-                new LookupFailingUserRepository(saveFailure, lookupFailure), new FakePasswordHasher());
+                new LookupFailingUserRepository(saveFailure, lookupFailure),
+                new FakePasswordHasher(),
+                new SessionContext());
 
         DataAccessException exception = assertThrows(
                 DataAccessException.class, () -> failingAuthService.register(validRequest()));
@@ -176,11 +188,136 @@ class AuthServiceTest {
     @Test
     void registerClearsTheRequestPasswordAfterPersistenceFailure() {
         RegistrationRequest request = validRequest();
-        AuthService failingAuthService = new AuthService(new FailingSaveUserRepository(), new FakePasswordHasher());
+        AuthService failingAuthService =
+                new AuthService(new FailingSaveUserRepository(), new FakePasswordHasher(), new SessionContext());
 
         assertThrows(DataAccessException.class, () -> failingAuthService.register(request));
 
         assertPasswordCleared(request);
+    }
+
+    @Test
+    void loginWithValidCredentialsOfAnActiveUserEstablishesASession() {
+        User registered = authService.register(validRequest());
+
+        User authenticated = authService.login(USERNAME, PASSWORD.toCharArray());
+
+        assertEquals(registered, authenticated);
+        assertTrue(session.isSignedIn());
+        assertEquals(registered, session.getCurrentUser().orElseThrow());
+        assertEquals(Role.DEVELOPER, session.getCurrentUser().orElseThrow().role());
+    }
+
+    @Test
+    void loginRetainsTheAuthenticatedUsersRole() {
+        users.save(new User(
+                0, "Rita Reviewer", "rita", "rita@devconnect.local", HASHED_PASSWORD, Role.REVIEWER, true));
+
+        authService.login("rita", PASSWORD.toCharArray());
+
+        assertEquals(Role.REVIEWER, session.getCurrentUser().orElseThrow().role());
+    }
+
+    @Test
+    void loginWithAnUnknownUsernameProducesTheGenericCredentialsMessage() {
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class, () -> authService.login("unknown", PASSWORD.toCharArray()));
+
+        assertEquals(AuthService.INVALID_CREDENTIALS, exception.getMessage());
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void loginWithAWrongPasswordProducesTheGenericCredentialsMessage() {
+        authService.register(validRequest());
+
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class, () -> authService.login(USERNAME, "wrong-password".toCharArray()));
+
+        assertEquals(AuthService.INVALID_CREDENTIALS, exception.getMessage());
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void loginUsesTheSameFailureMessageForUnknownUsernameAndWrongPassword() {
+        authService.register(validRequest());
+
+        AuthenticationException unknownUsername = assertThrows(
+                AuthenticationException.class, () -> authService.login("unknown", PASSWORD.toCharArray()));
+        AuthenticationException wrongPassword = assertThrows(
+                AuthenticationException.class, () -> authService.login(USERNAME, "wrong-password".toCharArray()));
+
+        assertEquals(unknownUsername.getMessage(), wrongPassword.getMessage());
+        assertEquals("Invalid username or password", unknownUsername.getMessage());
+    }
+
+    @Test
+    void loginWithAWrongPasswordForADeactivatedUserProducesTheGenericCredentialsMessage() {
+        User registered = authService.register(validRequest());
+        users.updateActive(registered.id(), false);
+
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class, () -> authService.login(USERNAME, "wrong-password".toCharArray()));
+
+        assertEquals(AuthService.INVALID_CREDENTIALS, exception.getMessage());
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void loginRefusesADeactivatedUserWithTheExactDeactivatedAccountMessage() {
+        User registered = authService.register(validRequest());
+        users.updateActive(registered.id(), false);
+
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class, () -> authService.login(USERNAME, PASSWORD.toCharArray()));
+
+        assertEquals("This account is deactivated. Contact an administrator.", exception.getMessage());
+    }
+
+    @Test
+    void loginDoesNotAddADeactivatedUserToTheSession() {
+        User registered = authService.register(validRequest());
+        users.updateActive(registered.id(), false);
+
+        assertThrows(AuthenticationException.class, () -> authService.login(USERNAME, PASSWORD.toCharArray()));
+
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void failedLoginDoesNotReplaceOrClearAnExistingSession() {
+        User registered = authService.register(validRequest());
+        authService.login(USERNAME, PASSWORD.toCharArray());
+
+        assertThrows(AuthenticationException.class, () -> authService.login(USERNAME, "wrong-password".toCharArray()));
+        assertThrows(AuthenticationException.class, () -> authService.login("unknown", PASSWORD.toCharArray()));
+
+        assertTrue(session.isSignedIn());
+        assertEquals(registered, session.getCurrentUser().orElseThrow());
+    }
+
+    @Test
+    void loginVerifiesThePasswordWithThePasswordHasher() {
+        RecordingPasswordHasher hasher = new RecordingPasswordHasher();
+        AuthService recordingAuthService = new AuthService(users, hasher, session);
+        recordingAuthService.register(validRequest());
+
+        recordingAuthService.login(USERNAME, PASSWORD.toCharArray());
+
+        assertTrue(hasher.matchesCalled());
+        assertEquals(HASHED_PASSWORD, hasher.lastEncodedHash());
+    }
+
+    @Test
+    void logoutClearsTheAuthenticatedSession() {
+        authService.register(validRequest());
+        authService.login(USERNAME, PASSWORD.toCharArray());
+
+        authService.logout();
+
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
     }
 
     private void assertRejectedBlankField(RegistrationRequest request, String expectedMessage) {
@@ -212,7 +349,37 @@ class AuthServiceTest {
 
         @Override
         public boolean matches(char[] password, String encodedHash) {
-            return HASHED_PASSWORD.equals(encodedHash);
+            return password != null
+                    && PASSWORD.equals(new String(password))
+                    && HASHED_PASSWORD.equals(encodedHash);
+        }
+    }
+
+    private static final class RecordingPasswordHasher implements PasswordHasher {
+
+        private boolean matchesCalled;
+        private String lastEncodedHash;
+
+        @Override
+        public String hash(char[] password) {
+            return HASHED_PASSWORD;
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            matchesCalled = true;
+            lastEncodedHash = encodedHash;
+            return password != null
+                    && PASSWORD.equals(new String(password))
+                    && HASHED_PASSWORD.equals(encodedHash);
+        }
+
+        private boolean matchesCalled() {
+            return matchesCalled;
+        }
+
+        private String lastEncodedHash() {
+            return lastEncodedHash;
         }
     }
 
