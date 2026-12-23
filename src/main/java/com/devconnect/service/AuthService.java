@@ -1,0 +1,122 @@
+package com.devconnect.service;
+
+import com.devconnect.domain.Role;
+import com.devconnect.domain.User;
+import com.devconnect.dto.RegistrationRequest;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.exception.DuplicateException;
+import com.devconnect.exception.ValidationException;
+import com.devconnect.repository.UserRepository;
+import java.util.Arrays;
+import java.util.Objects;
+
+/**
+ * Registers developer accounts. Sign-in and session handling belong to later stories.
+ */
+public final class AuthService {
+
+    static final String USERNAME_ALREADY_TAKEN = "Username already taken";
+    static final String EMAIL_ALREADY_REGISTERED = "Email already registered";
+    private static final String FULL_NAME_REQUIRED = "Full name is required.";
+    private static final String USERNAME_REQUIRED = "Username is required.";
+    private static final String EMAIL_REQUIRED = "Email is required.";
+    private static final String PASSWORD_REQUIRED = "Password is required.";
+
+    private final UserRepository users;
+    private final PasswordHasher passwordHasher;
+
+    public AuthService(UserRepository users, PasswordHasher passwordHasher) {
+        this.users = Objects.requireNonNull(users, "users");
+        this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
+    }
+
+    /**
+     * Creates an active {@link Role#DEVELOPER} account from {@code request}.
+     * The request password is cleared before this method returns.
+     */
+    public User register(RegistrationRequest request) {
+        RegistrationRequest incoming = Objects.requireNonNull(request, "request");
+        try {
+            return registerValidated(incoming);
+        } finally {
+            incoming.clearPassword();
+        }
+    }
+
+    private User registerValidated(RegistrationRequest request) {
+        String fullName = requireText(request.fullName(), FULL_NAME_REQUIRED);
+        String username = requireText(request.username(), USERNAME_REQUIRED);
+        String email = requireText(request.email(), EMAIL_REQUIRED);
+        char[] password = request.password();
+        try {
+            requirePassword(password);
+            rejectTakenUsername(username);
+            rejectTakenEmail(email);
+            String passwordHash = passwordHasher.hash(password);
+            User unsavedUser = new User(0, fullName, username, email, passwordHash, Role.DEVELOPER, true);
+            return saveNewUser(unsavedUser, username, email);
+        } finally {
+            Arrays.fill(password, '\0');
+        }
+    }
+
+    private User saveNewUser(User unsavedUser, String username, String email) {
+        try {
+            return users.save(unsavedUser);
+        } catch (DuplicateException | DataAccessException persistenceConflict) {
+            throw translatedConflictOrOriginal(persistenceConflict, username, email);
+        }
+    }
+
+    private RuntimeException translatedConflictOrOriginal(
+            RuntimeException persistenceConflict, String username, String email) {
+        try {
+            if (users.existsByUsername(username)) {
+                return new DuplicateException(USERNAME_ALREADY_TAKEN, persistenceConflict);
+            }
+            if (users.existsByEmail(email)) {
+                return new DuplicateException(EMAIL_ALREADY_REGISTERED, persistenceConflict);
+            }
+        } catch (DataAccessException lookupFailure) {
+            persistenceConflict.addSuppressed(lookupFailure);
+        }
+        return persistenceConflict;
+    }
+
+    private void rejectTakenUsername(String username) {
+        if (users.existsByUsername(username)) {
+            throw new DuplicateException(USERNAME_ALREADY_TAKEN);
+        }
+    }
+
+    private void rejectTakenEmail(String email) {
+        if (users.existsByEmail(email)) {
+            throw new DuplicateException(EMAIL_ALREADY_REGISTERED);
+        }
+    }
+
+    private static void requirePassword(char[] password) {
+        if (isBlank(password)) {
+            throw new ValidationException(PASSWORD_REQUIRED);
+        }
+    }
+
+    private static String requireText(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new ValidationException(message);
+        }
+        return value.trim();
+    }
+
+    private static boolean isBlank(char[] password) {
+        if (password == null || password.length == 0) {
+            return true;
+        }
+        for (char character : password) {
+            if (!Character.isWhitespace(character)) {
+                return false;
+            }
+        }
+        return true;
+    }
+}

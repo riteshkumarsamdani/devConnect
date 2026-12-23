@@ -9,6 +9,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-002 | Use embedded SQLite (JDBC) behind repository interfaces | Accepted | Persistence |
 | D-003 | Keep Cursor setup lean (`clean-code.mdc` + `git-workflow.mdc` only) | Accepted | Workflow |
 | D-004 | Keep SQLite default `ON DELETE NO ACTION` until a deletion story defines cascade or restrict rules | Approved | Persistence |
+| D-005 | Store passwords with PBKDF2-HMAC-SHA256 | Accepted | Security |
 
 ---
 
@@ -48,10 +49,19 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** The current ER diagram does not specify cascade-delete behaviour. Hard deletion is outside the current MVP scope. Introducing cascade rules without an established business requirement could cause unintended data loss. Future deletion stories should define the required behaviour explicitly.
 - **Trade-offs / Consequences:** Parent rows cannot be removed while child rows still reference them. A later deletion story must choose cascade, restrict, or soft-delete rules before any hard-delete feature is added.
 
+## D-005: PBKDF2-HMAC-SHA256 password storage
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Registration must persist a password verifier and never store, print, or log the plain password. Sign-in later needs a stored format that can be verified without recovering the original password.
+- **Decision:** Hash passwords with PBKDF2-HMAC-SHA256 using 600,000 iterations, a cryptographically secure random 16-byte salt per password, and a 256-bit derived key. Store the result as `iterations:salt:hash`, with salt and derived key encoded in Base64. Verify with constant-time comparison. Accept stored iteration counts from 1 through 10,000,000 so older hashes remain verifiable, and reject malformed or unsupported stored hashes without running PBKDF2. Never persist plain-text passwords.
+- **Alternatives Considered:** bcrypt, scrypt, or Argon2 through an extra library; unsalted hashes; accepting any positive stored iteration count.
+- **Why This Option:** PBKDF2-HMAC-SHA256 is available in the Java 21 standard library, needs no new dependency, and matches the required `iterations:salt:hash` format. 600,000 iterations follows the current OWASP recommendation for this algorithm. The 10,000,000 verification cap leaves room for a later cost increase while bounding CPU work on a corrupted stored value.
+- **Trade-offs / Consequences:** PBKDF2 is easier to accelerate with specialized hardware than memory-hard algorithms. Raising the production iteration count later remains possible because verification reads the stored count, provided it stays within the 10,000,000 maximum. `ConsoleIO.readPassword()` still returns a `String`, so the CLI boundary cannot wipe every in-memory copy of the password.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
-- [ ] **Password storage:** Hashing algorithm and salt handling.
+- [x] **Password storage:** Hashing algorithm and salt handling.
 - [ ] **Article versioning:** Full content snapshot per revision vs storing deltas.
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
 - [ ] **Role enforcement:** Exact permission matrix enforced inside service methods.
@@ -60,7 +70,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-005: Short Decision Title
+## D-006: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.
