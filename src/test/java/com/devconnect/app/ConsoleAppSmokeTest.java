@@ -3,7 +3,9 @@ package com.devconnect.app;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.repository.memory.InMemoryUserRepository;
@@ -24,7 +26,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(EXIT_OPTION);
         SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService(session), session).run();
+        consoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("DevConnect"));
@@ -42,7 +44,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO("9", EXIT_OPTION);
         SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService(session), session).run();
+        consoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Invalid option"));
@@ -54,7 +56,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
         SessionContext session = new SessionContext();
 
-        new ConsoleApp(console, authService(session), session).run();
+        consoleApp(console, authService(session), session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("DevConnect"));
@@ -71,12 +73,51 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
 
-        new ConsoleApp(console, authService, session).run();
+        consoleApp(console, authService, session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer menu"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
+        assertTrue(printed.contains("Goodbye."));
+    }
+
+    @Test
+    void successfulReviewerSignInShowsTheReviewerMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        saveUser(users, "Rita Reviewer", "rita", "rita@devconnect.local", Role.REVIEWER);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "rita", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+
+        consoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Reviewer menu"));
+        assertTrue(printed.contains("Sign out"));
+        assertFalse(printed.contains("Admin menu"));
+        assertFalse(session.isSignedIn());
+        assertTrue(printed.contains("Goodbye."));
+    }
+
+    @Test
+    void successfulAdminSignInShowsTheAdminMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        saveUser(users, "Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "admin", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+
+        consoleApp(console, authService, session).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Admin menu"));
+        assertTrue(printed.contains("Sign out"));
+        assertFalse(printed.contains("Developer menu"));
+        assertFalse(printed.contains("Create article"));
+        assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -89,7 +130,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "ada", "wrong-password", EXIT_OPTION);
 
-        new ConsoleApp(console, authService, session).run();
+        consoleApp(console, authService, session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Invalid username or password"));
@@ -107,7 +148,7 @@ class ConsoleAppSmokeTest {
         users.updateActive(registered.id(), false);
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD, EXIT_OPTION);
 
-        new ConsoleApp(console, authService, session).run();
+        consoleApp(console, authService, session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("This account is deactivated. Contact an administrator."));
@@ -125,7 +166,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
 
-        new ConsoleApp(console, authService, session).run();
+        consoleApp(console, authService, session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer menu"));
@@ -144,7 +185,7 @@ class ConsoleAppSmokeTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "ada", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
 
-        new ConsoleApp(console, authService, session).run();
+        consoleApp(console, authService, session).run();
 
         assertFalse(console.capturedOutput().contains(PASSWORD));
     }
@@ -156,9 +197,18 @@ class ConsoleAppSmokeTest {
         assertTrue(second > first);
     }
 
+    private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
+        return new ConsoleApp(console, authService, session, new MainMenuFactory(console, authService));
+    }
+
     private static User registerAda(AuthService authService) {
         return authService.register(new RegistrationRequest(
                 "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD.toCharArray()));
+    }
+
+    private static void saveUser(
+            InMemoryUserRepository users, String fullName, String username, String email, Role role) {
+        users.save(new User(0, fullName, username, email, "hashed-password-value", role, true));
     }
 
     private static AuthService authService(SessionContext session) {

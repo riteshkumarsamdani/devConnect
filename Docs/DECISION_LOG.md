@@ -10,6 +10,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-003 | Keep Cursor setup lean (`clean-code.mdc` + `git-workflow.mdc` only) | Accepted | Workflow |
 | D-004 | Keep SQLite default `ON DELETE NO ACTION` until a deletion story defines cascade or restrict rules | Approved | Persistence |
 | D-005 | Store passwords with PBKDF2-HMAC-SHA256 | Accepted | Security |
+| D-006 | Centralize authorization in `AccessPolicy`; ADMIN is administration-only | Accepted | Security |
 
 ---
 
@@ -58,19 +59,28 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** PBKDF2-HMAC-SHA256 is available in the Java 21 standard library, needs no new dependency, and matches the required `iterations:salt:hash` format. 600,000 iterations follows the current OWASP recommendation for this algorithm. The 10,000,000 verification cap leaves room for a later cost increase while bounding CPU work on a corrupted stored value.
 - **Trade-offs / Consequences:** PBKDF2 is easier to accelerate with specialized hardware than memory-hard algorithms. Raising the production iteration count later remains possible because verification reads the stored count, provided it stays within the 10,000,000 maximum. `ConsoleIO.readPassword()` still returns a `String`, so the CLI boundary cannot wipe every in-memory copy of the password.
 
+## D-006: Central AccessPolicy and ADMIN Administration-Only Permissions
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Signed-in users must see and perform only the operations allowed for their role. Reviewer inherits Developer permissions. Admin is administration-only and must not create, edit, rate, encounter, or verify articles. Menu visibility alone is not a sufficient control.
+- **Decision:** Centralize authorization rules in the `AccessPolicy` service. Developer and Reviewer can perform authoring operations. Reviewer inherits Developer permissions and can perform review operations. Admin has administration-only permissions and does not inherit Developer or Reviewer permissions. Reviewer and Admin can access operations explicitly designated for both roles. Menus display only functionality delivered in the current implementation scope. Future business services must enforce authorization through `AccessPolicy`, independently of menu visibility.
+- **Alternatives Considered:** Duplicate role checks in each menu and service; hide forbidden options in the CLI without service-layer enforcement; let Admin inherit Developer or Reviewer permissions.
+- **Why This Option:** Centralized authorization avoids duplicated role checks and provides a consistent enforcement point as new business services are implemented. Separating Admin permissions prevents accidental access to article authoring and review functionality.
+- **Trade-offs / Consequences:** Later stories must call `AccessPolicy` from business services rather than relying on menu composition. Role menus currently list only delivered operations, so new features must be added to the matching menu and to the policy together.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
 - [x] **Password storage:** Hashing algorithm and salt handling.
 - [ ] **Article versioning:** Full content snapshot per revision vs storing deltas.
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
-- [ ] **Role enforcement:** Exact permission matrix enforced inside service methods.
+- [x] **Role enforcement:** Exact permission matrix enforced inside service methods.
 - [ ] **Transaction boundaries:** Which multi-table writes run atomically.
 - [ ] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-006: Short Decision Title
+## D-007: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.

@@ -1,0 +1,126 @@
+package com.devconnect.app;
+
+import com.devconnect.cli.ConsoleIO;
+import com.devconnect.cli.MainMenuFactory;
+import com.devconnect.infra.ConnectionProvider;
+import com.devconnect.infra.DatabaseInitializer;
+import com.devconnect.infra.JdbcTransactionManager;
+import com.devconnect.repository.ArticleRepository;
+import com.devconnect.repository.ArticleVersionRepository;
+import com.devconnect.repository.CategoryRepository;
+import com.devconnect.repository.ContributorRepository;
+import com.devconnect.repository.TagRepository;
+import com.devconnect.repository.TransactionManager;
+import com.devconnect.repository.UserRepository;
+import com.devconnect.repository.VerificationRepository;
+import com.devconnect.repository.sqlite.SqliteArticleRepository;
+import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
+import com.devconnect.repository.sqlite.SqliteCategoryRepository;
+import com.devconnect.repository.sqlite.SqliteContributorRepository;
+import com.devconnect.repository.sqlite.SqliteTagRepository;
+import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteVerificationRepository;
+import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.AuthService;
+import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.Pbkdf2PasswordHasher;
+import com.devconnect.service.SessionContext;
+import java.util.Objects;
+
+/**
+ * Composition root that builds shared persistence, session, authentication, and authorization collaborators.
+ */
+public final class AppContext implements AutoCloseable {
+
+    private final ConnectionProvider connectionProvider;
+    private final DatabaseInitializer databaseInitializer;
+    private final TransactionManager transactionManager;
+    private final UserRepository users;
+    private final CategoryRepository categories;
+    private final TagRepository tags;
+    private final ArticleRepository articles;
+    private final ArticleVersionRepository articleVersions;
+    private final ContributorRepository contributors;
+    private final VerificationRepository verifications;
+    private final SessionContext session;
+    private final AuthService authService;
+    private final AccessPolicy accessPolicy;
+
+    public AppContext() {
+        this(new ConnectionProvider());
+    }
+
+    AppContext(ConnectionProvider connectionProvider) {
+        this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
+        this.databaseInitializer = new DatabaseInitializer(connectionProvider);
+        this.transactionManager = new JdbcTransactionManager(connectionProvider);
+        this.users = new SqliteUserRepository(connectionProvider);
+        this.categories = new SqliteCategoryRepository(connectionProvider);
+        this.tags = new SqliteTagRepository(connectionProvider);
+        this.articles = new SqliteArticleRepository(connectionProvider);
+        this.articleVersions = new SqliteArticleVersionRepository(connectionProvider);
+        this.contributors = new SqliteContributorRepository(connectionProvider);
+        this.verifications = new SqliteVerificationRepository(connectionProvider);
+        this.session = new SessionContext();
+        PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
+        this.authService = new AuthService(users, passwordHasher, session);
+        this.accessPolicy = new AccessPolicy();
+    }
+
+    public void initialize() {
+        databaseInitializer.initialize();
+    }
+
+    public AuthService authService() {
+        return authService;
+    }
+
+    public SessionContext session() {
+        return session;
+    }
+
+    public AccessPolicy accessPolicy() {
+        return accessPolicy;
+    }
+
+    public MainMenuFactory mainMenuFactory(ConsoleIO console) {
+        return new MainMenuFactory(console, authService);
+    }
+
+    TransactionManager transactionManager() {
+        return transactionManager;
+    }
+
+    UserRepository users() {
+        return users;
+    }
+
+    CategoryRepository categories() {
+        return categories;
+    }
+
+    TagRepository tags() {
+        return tags;
+    }
+
+    ArticleRepository articles() {
+        return articles;
+    }
+
+    ArticleVersionRepository articleVersions() {
+        return articleVersions;
+    }
+
+    ContributorRepository contributors() {
+        return contributors;
+    }
+
+    VerificationRepository verifications() {
+        return verifications;
+    }
+
+    @Override
+    public void close() {
+        connectionProvider.close();
+    }
+}
