@@ -18,9 +18,11 @@ import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
 import com.devconnect.infra.JdbcTransactionManager;
 import com.devconnect.repository.sqlite.SqliteArticleRepository;
+import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -58,6 +60,8 @@ class CreateArticleIT {
                 articles,
                 tags,
                 categories,
+                new SqliteArticleVersionRepository(connectionProvider),
+                new SqliteVerificationRepository(connectionProvider),
                 new JdbcTransactionManager(connectionProvider));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class RoleMenuTest {
 
-    private static final String DEVELOPER_SIGN_OUT_OPTION = "2";
+    private static final String DEVELOPER_SIGN_OUT_OPTION = "3";
     private static final String ADMIN_SIGN_OUT_OPTION = "1";
 
     @Test
@@ -22,14 +22,19 @@ class RoleMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(DEVELOPER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.DEVELOPER);
         DeveloperMenu menu = new DeveloperMenu(
-                console, authService(session), signedInUser(Role.DEVELOPER), createArticleFlow(console));
+                console,
+                authService(session),
+                signedInUser(Role.DEVELOPER),
+                createArticleFlow(console),
+                openArticleFlow(console));
 
         menu.show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(DeveloperMenu.TITLE));
         assertTrue(printed.contains("1. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
-        assertTrue(printed.contains("2. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("2. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains("3. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("View all users"));
@@ -43,14 +48,19 @@ class RoleMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(DEVELOPER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.REVIEWER);
         ReviewerMenu menu = new ReviewerMenu(
-                console, authService(session), signedInUser(Role.REVIEWER), createArticleFlow(console));
+                console,
+                authService(session),
+                signedInUser(Role.REVIEWER),
+                createArticleFlow(console),
+                openArticleFlow(console));
 
         menu.show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ReviewerMenu.TITLE));
         assertTrue(printed.contains("1. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
-        assertTrue(printed.contains("2. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("2. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains("3. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains(AdminMenu.TITLE));
@@ -70,6 +80,7 @@ class RoleMenuTest {
         assertTrue(printed.contains("1. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Create article"));
+        assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("Edit article"));
         assertFalse(printed.contains("Verify"));
         assertFalse(printed.contains("Rate"));
@@ -107,8 +118,10 @@ class RoleMenuTest {
         AuthService authService = authService(session);
         User user = signedInUser(role);
         return switch (role) {
-            case DEVELOPER -> new DeveloperMenu(console, authService, user, createArticleFlow(console));
-            case REVIEWER -> new ReviewerMenu(console, authService, user, createArticleFlow(console));
+            case DEVELOPER -> new DeveloperMenu(
+                    console, authService, user, createArticleFlow(console), openArticleFlow(console));
+            case REVIEWER -> new ReviewerMenu(
+                    console, authService, user, createArticleFlow(console), openArticleFlow(console));
             case ADMIN -> new AdminMenu(console, authService, user);
         };
     }
@@ -126,6 +139,11 @@ class RoleMenuTest {
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new CreateArticleFlow(console, wired.service, wired.categories);
+    }
+
+    private static OpenArticleFlow openArticleFlow(ConsoleIO console) {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        return new OpenArticleFlow(console, wired.service, new ArticleView());
     }
 
     private static User signedInUser(Role role) {

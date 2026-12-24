@@ -8,9 +8,13 @@ import com.devconnect.dto.SnippetDraft;
 import com.devconnect.dto.SolutionDraft;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
 import com.devconnect.repository.memory.InMemoryArticleRepository;
+import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
+import com.devconnect.repository.memory.InMemoryContributorRepository;
 import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.repository.memory.InMemoryTagRepository;
+import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.repository.memory.InMemoryVerificationRepository;
 import java.util.List;
 
 public final class ArticleCreationFixtures {
@@ -70,9 +74,14 @@ public final class ArticleCreationFixtures {
     public static final class WiredArticles {
 
         private final InMemoryStore store = new InMemoryStore();
+        public final InMemoryUserRepository users = new InMemoryUserRepository(store);
         public final InMemoryCategoryRepository categories = new InMemoryCategoryRepository(store);
         public final InMemoryTagRepository tags = new InMemoryTagRepository(store);
         public final InMemoryArticleRepository articles = new InMemoryArticleRepository(store);
+        public final InMemoryArticleVersionRepository articleVersions =
+                new InMemoryArticleVersionRepository(store);
+        public final InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
+        public final InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
         public final ArticleValidator validator = new ArticleValidator(categories);
         public final ArticleService service = new ArticleService(
                 new AccessPolicy(),
@@ -80,6 +89,8 @@ public final class ArticleCreationFixtures {
                 articles,
                 tags,
                 categories,
+                articleVersions,
+                verifications,
                 new ImmediateTransactionManager());
         public final Category sql;
 

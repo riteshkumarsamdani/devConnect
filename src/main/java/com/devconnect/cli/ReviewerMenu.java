@@ -15,8 +15,9 @@ public final class ReviewerMenu extends DeveloperMenu {
             ConsoleIO console,
             AuthService authService,
             User signedInUser,
-            CreateArticleFlow createArticleFlow) {
-        super(console, authService, signedInUser, createArticleFlow);
+            CreateArticleFlow createArticleFlow,
+            OpenArticleFlow openArticleFlow) {
+        super(console, authService, signedInUser, createArticleFlow, openArticleFlow);
     }
 
     @Override

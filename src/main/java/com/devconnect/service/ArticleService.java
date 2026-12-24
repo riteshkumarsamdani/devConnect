@@ -1,29 +1,36 @@
 package com.devconnect.service;
 
 import com.devconnect.domain.Article;
+import com.devconnect.domain.ArticleVersion;
 import com.devconnect.domain.Category;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
 import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
+import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.SnippetDraft;
 import com.devconnect.dto.SolutionDraft;
 import com.devconnect.exception.DataAccessException;
+import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
+import com.devconnect.repository.ArticleVersionRepository;
 import com.devconnect.repository.CategoryRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
+import com.devconnect.repository.VerificationRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * Creates knowledge articles after authorization and validation.
+ * Creates and views knowledge articles after authorization.
  */
 public final class ArticleService {
 
@@ -38,6 +45,8 @@ public final class ArticleService {
     private final ArticleRepository articles;
     private final TagRepository tags;
     private final CategoryRepository categories;
+    private final ArticleVersionRepository articleVersions;
+    private final VerificationRepository verifications;
     private final TransactionManager transactionManager;
 
     public ArticleService(
@@ -46,12 +55,16 @@ public final class ArticleService {
             ArticleRepository articles,
             TagRepository tags,
             CategoryRepository categories,
+            ArticleVersionRepository articleVersions,
+            VerificationRepository verifications,
             TransactionManager transactionManager) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
         this.articleValidator = Objects.requireNonNull(articleValidator, "articleValidator");
         this.articles = Objects.requireNonNull(articles, "articles");
         this.tags = Objects.requireNonNull(tags, "tags");
         this.categories = Objects.requireNonNull(categories, "categories");
+        this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
+        this.verifications = Objects.requireNonNull(verifications, "verifications");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
     }
 
@@ -60,6 +73,17 @@ public final class ArticleService {
         ArticleDraft incoming = requireDraft(draft);
         articleValidator.validate(incoming);
         return transactionManager.inTransaction(() -> saveNewArticle(actor, incoming));
+    }
+
+    public ArticleDetails getArticleDetails(User actor, int articleId) {
+        accessPolicy.requireAuthor(actor);
+        Article article = articles.findById(articleId)
+                .orElseThrow(() -> new NotFoundException("Article " + articleId + " was not found."));
+        Optional<Verification> latestVerification = verifications.findLatest(articleId);
+        List<ArticleVersion> versions = articleVersions.findByArticle(articleId);
+        String authorName = article.author().fullName();
+        List<String> contributorNames = article.contributors().stream().map(User::fullName).toList();
+        return new ArticleDetails(article, authorName, contributorNames, latestVerification, versions);
     }
 
     private Article saveNewArticle(User actor, ArticleDraft draft) {

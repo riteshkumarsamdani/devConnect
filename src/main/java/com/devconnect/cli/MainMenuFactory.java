@@ -15,18 +15,26 @@ public final class MainMenuFactory {
     private final ConsoleIO console;
     private final AuthService authService;
     private final CreateArticleFlow createArticleFlow;
+    private final OpenArticleFlow openArticleFlow;
 
-    public MainMenuFactory(ConsoleIO console, AuthService authService, CreateArticleFlow createArticleFlow) {
+    public MainMenuFactory(
+            ConsoleIO console,
+            AuthService authService,
+            CreateArticleFlow createArticleFlow,
+            OpenArticleFlow openArticleFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.authService = Objects.requireNonNull(authService, "authService");
         this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
+        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
 
     public Menu forUser(User user) {
         User signedInUser = requireUser(user);
         return switch (signedInUser.role()) {
-            case DEVELOPER -> new DeveloperMenu(console, authService, signedInUser, createArticleFlow);
-            case REVIEWER -> new ReviewerMenu(console, authService, signedInUser, createArticleFlow);
+            case DEVELOPER -> new DeveloperMenu(
+                    console, authService, signedInUser, createArticleFlow, openArticleFlow);
+            case REVIEWER -> new ReviewerMenu(
+                    console, authService, signedInUser, createArticleFlow, openArticleFlow);
             case ADMIN -> new AdminMenu(console, authService, signedInUser);
         };
     }

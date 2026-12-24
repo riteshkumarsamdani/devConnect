@@ -23,14 +23,15 @@ import org.junit.jupiter.api.Test;
 
 class MainMenuFactoryTest {
 
-    private static final String SIGN_OUT_OPTION = "2";
+    private static final String SIGN_OUT_OPTION = "3";
 
     private MainMenuFactory factory;
 
     @BeforeEach
     void setUp() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        factory = new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
+        factory = new MainMenuFactory(
+                console, authService(new SessionContext()), createArticleFlow(console), openArticleFlow(console));
     }
 
     @Test
@@ -68,13 +69,18 @@ class MainMenuFactoryTest {
     void developerMenuOmitsCategoryAndAdministrationOptions() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         MainMenuFactory menuFactory =
-                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
+                new MainMenuFactory(
+                        console,
+                        authService(new SessionContext()),
+                        createArticleFlow(console),
+                        openArticleFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(DeveloperMenu.TITLE));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
+        assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
@@ -85,13 +91,18 @@ class MainMenuFactoryTest {
     void reviewerMenuIncludesCreateArticle() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         MainMenuFactory menuFactory =
-                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
+                new MainMenuFactory(
+                        console,
+                        authService(new SessionContext()),
+                        createArticleFlow(console),
+                        openArticleFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ReviewerMenu.TITLE));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
+        assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
     }
 
     @Test
@@ -100,7 +111,11 @@ class MainMenuFactoryTest {
         SessionContext session = signedInSession(user(Role.DEVELOPER));
         WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         MainMenuFactory menuFactory =
-                new MainMenuFactory(console, authService(session), createArticleFlow(console, wired));
+                new MainMenuFactory(
+                        console,
+                        authService(session),
+                        createArticleFlow(console, wired),
+                        openArticleFlow(console, wired));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -116,7 +131,11 @@ class MainMenuFactoryTest {
         SessionContext session = signedInSession(user(Role.REVIEWER));
         WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         MainMenuFactory menuFactory =
-                new MainMenuFactory(console, authService(session), createArticleFlow(console, wired));
+                new MainMenuFactory(
+                        console,
+                        authService(session),
+                        createArticleFlow(console, wired),
+                        openArticleFlow(console, wired));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -130,13 +149,18 @@ class MainMenuFactoryTest {
     void adminMenuOmitsAuthoringOptions() {
         ScriptedConsoleIO console = new ScriptedConsoleIO("1");
         MainMenuFactory menuFactory =
-                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
+                new MainMenuFactory(
+                        console,
+                        authService(new SessionContext()),
+                        createArticleFlow(console),
+                        openArticleFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
         assertFalse(printed.contains("Create article"));
+        assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("Edit"));
         assertFalse(printed.contains("Verify"));
         assertFalse(printed.contains("Rate"));
@@ -153,6 +177,14 @@ class MainMenuFactoryTest {
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console, WiredArticles wired) {
         return new CreateArticleFlow(console, wired.service, wired.categories);
+    }
+
+    private static OpenArticleFlow openArticleFlow(ConsoleIO console) {
+        return openArticleFlow(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static OpenArticleFlow openArticleFlow(ConsoleIO console, WiredArticles wired) {
+        return new OpenArticleFlow(console, wired.service, new ArticleView());
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

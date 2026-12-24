@@ -1,8 +1,10 @@
 package com.devconnect.app;
 
+import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
+import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
 import com.devconnect.infra.JdbcTransactionManager;
@@ -71,7 +73,14 @@ public final class AppContext implements AutoCloseable {
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
         this.articleService = new ArticleService(
-                accessPolicy, articleValidator, articles, tags, categories, transactionManager);
+                accessPolicy,
+                articleValidator,
+                articles,
+                tags,
+                categories,
+                articleVersions,
+                verifications,
+                transactionManager);
     }
 
     public void initialize() {
@@ -96,7 +105,8 @@ public final class AppContext implements AutoCloseable {
 
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
-        return new MainMenuFactory(console, authService, createArticleFlow);
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, articleService, new ArticleView());
+        return new MainMenuFactory(console, authService, createArticleFlow, openArticleFlow);
     }
 
     TransactionManager transactionManager() {

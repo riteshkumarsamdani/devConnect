@@ -3,8 +3,10 @@ package com.devconnect.app;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
+import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
@@ -21,7 +23,7 @@ class ConsoleAppSmokeTest {
     private static final String PASSWORD = "correct-horse";
     private static final String EXIT_OPTION = "3";
     private static final String SIGN_IN_OPTION = "1";
-    private static final String SIGN_OUT_OPTION = "2";
+    private static final String SIGN_OUT_OPTION = "3";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -204,8 +206,12 @@ class ConsoleAppSmokeTest {
     private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, wired.service, new ArticleView());
         return new ConsoleApp(
-                console, authService, session, new MainMenuFactory(console, authService, createArticleFlow));
+                console,
+                authService,
+                session,
+                new MainMenuFactory(console, authService, createArticleFlow, openArticleFlow));
     }
 
     private static User registerAda(AuthService authService) {

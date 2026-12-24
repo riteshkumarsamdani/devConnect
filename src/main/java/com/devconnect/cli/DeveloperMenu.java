@@ -12,21 +12,25 @@ public class DeveloperMenu extends AbstractMenu {
 
     static final String TITLE = "Developer menu";
     static final String CREATE_ARTICLE_LABEL = "Create article";
+    static final String OPEN_ARTICLE_LABEL = "Open article by id";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
     private final User signedInUser;
     private final CreateArticleFlow createArticleFlow;
+    private final OpenArticleFlow openArticleFlow;
 
     public DeveloperMenu(
             ConsoleIO console,
             AuthService authService,
             User signedInUser,
-            CreateArticleFlow createArticleFlow) {
+            CreateArticleFlow createArticleFlow,
+            OpenArticleFlow openArticleFlow) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
         this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
+        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
 
     @Override
@@ -36,7 +40,7 @@ public class DeveloperMenu extends AbstractMenu {
 
     @Override
     protected List<MenuOption> options() {
-        return List.of(createArticleOption(), signOutOption());
+        return List.of(createArticleOption(), openArticleOption(), signOutOption());
     }
 
     protected final MenuOption signOutOption() {
@@ -49,6 +53,15 @@ public class DeveloperMenu extends AbstractMenu {
 
     private boolean createArticle() {
         createArticleFlow.run(signedInUser);
+        return true;
+    }
+
+    private MenuOption openArticleOption() {
+        return new MenuOption(OPEN_ARTICLE_LABEL, this::openArticle);
+    }
+
+    private boolean openArticle() {
+        openArticleFlow.run(signedInUser);
         return true;
     }
 

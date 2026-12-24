@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Test;
 class DeveloperMenuTest {
 
     private static final String CREATE_ARTICLE_OPTION = "1";
-    private static final String SIGN_OUT_OPTION = "2";
+    private static final String OPEN_ARTICLE_OPTION = "2";
+    private static final String SIGN_OUT_OPTION = "3";
+    private static final String BACK_OPTION = "1";
 
     @Test
     void developerMenuDisplaysTheCreateArticleOption() {
@@ -33,7 +35,8 @@ class DeveloperMenuTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(DeveloperMenu.TITLE));
         assertTrue(printed.contains("1. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
-        assertTrue(printed.contains("2. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("2. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains("3. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains("View all users"));
     }
@@ -67,6 +70,24 @@ class DeveloperMenuTest {
     }
 
     @Test
+    void selectingOpenArticleByIdOpensTheArticleAndReturnsToTheMenu() {
+        WiredArticles wired = wiredArticles();
+        Article saved = wired.service.createArticle(
+                developer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                OPEN_ARTICLE_OPTION, String.valueOf(saved.id()), BACK_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(developer());
+        DeveloperMenu menu = developerMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article #" + saved.id() + ": " + saved.title()));
+        assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void developerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(developer());
@@ -85,7 +106,8 @@ class DeveloperMenuTest {
                 console,
                 authService(session),
                 signedInUser,
-                new CreateArticleFlow(console, wired.service, wired.categories));
+                new CreateArticleFlow(console, wired.service, wired.categories),
+                new OpenArticleFlow(console, wired.service, new ArticleView()));
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {
