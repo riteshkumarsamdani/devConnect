@@ -11,6 +11,7 @@ import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleDraft;
+import com.devconnect.dto.ArticleEdit;
 import com.devconnect.dto.SnippetDraft;
 import com.devconnect.dto.SolutionDraft;
 import com.devconnect.exception.DataAccessException;
@@ -30,11 +31,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Creates and views knowledge articles after authorization.
+ * Creates, views, and edits knowledge articles after authorization.
  */
 public final class ArticleService {
 
     static final String DRAFT_REQUIRED = "Article draft is required.";
+    static final String EDIT_REQUIRED = "Article edit is required.";
+    static final String CHANGE_NOTE_REQUIRED = "Change note is required.";
+    static final String NO_CHANGES_MESSAGE = "No changes to save";
     private static final int UNSAVED_ID = 0;
     private static final int FIRST_VERSION = 1;
     private static final String CATEGORY_INVALID = ArticleValidator.CATEGORY_INVALID;
@@ -48,6 +52,7 @@ public final class ArticleService {
     private final ArticleVersionRepository articleVersions;
     private final VerificationRepository verifications;
     private final TransactionManager transactionManager;
+    private final ArticleRevisionWriter revisionWriter;
 
     public ArticleService(
             AccessPolicy accessPolicy,
@@ -57,7 +62,8 @@ public final class ArticleService {
             CategoryRepository categories,
             ArticleVersionRepository articleVersions,
             VerificationRepository verifications,
-            TransactionManager transactionManager) {
+            TransactionManager transactionManager,
+            ArticleRevisionWriter revisionWriter) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
         this.articleValidator = Objects.requireNonNull(articleValidator, "articleValidator");
         this.articles = Objects.requireNonNull(articles, "articles");
@@ -66,6 +72,7 @@ public final class ArticleService {
         this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
         this.verifications = Objects.requireNonNull(verifications, "verifications");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
+        this.revisionWriter = Objects.requireNonNull(revisionWriter, "revisionWriter");
     }
 
     public Article createArticle(User actor, ArticleDraft draft) {
@@ -84,6 +91,18 @@ public final class ArticleService {
         String authorName = article.author().fullName();
         List<String> contributorNames = article.contributors().stream().map(User::fullName).toList();
         return new ArticleDetails(article, authorName, contributorNames, latestVerification, versions);
+    }
+
+    public Article editArticle(User actor, int articleId, ArticleEdit edit, String changeNote) {
+        accessPolicy.requireAuthor(actor);
+        ArticleEdit incoming = requireEdit(edit);
+        Article current = articles.findById(articleId)
+                .orElseThrow(() -> new NotFoundException("Article " + articleId + " was not found."));
+        if (!hasChanges(current, incoming)) {
+            throw new ValidationException(NO_CHANGES_MESSAGE);
+        }
+        String note = requireChangeNote(changeNote);
+        return revisionWriter.saveRevision(current, actor, note, incoming);
     }
 
     private Article saveNewArticle(User actor, ArticleDraft draft) {
@@ -160,5 +179,27 @@ public final class ArticleService {
             throw new ValidationException(DRAFT_REQUIRED);
         }
         return draft;
+    }
+
+    private static ArticleEdit requireEdit(ArticleEdit edit) {
+        if (edit == null) {
+            throw new ValidationException(EDIT_REQUIRED);
+        }
+        return edit;
+    }
+
+    private static String requireChangeNote(String changeNote) {
+        if (changeNote == null || changeNote.isBlank()) {
+            throw new ValidationException(CHANGE_NOTE_REQUIRED);
+        }
+        return changeNote.trim();
+    }
+
+    private static boolean hasChanges(Article current, ArticleEdit incoming) {
+        return !current.title().equals(incoming.title())
+                || !current.problemDescription().equals(incoming.problemDescription())
+                || !current.environment().equals(incoming.environment())
+                || !current.rootCause().equals(incoming.rootCause())
+                || !current.troubleshootingSteps().equals(incoming.troubleshootingSteps());
     }
 }

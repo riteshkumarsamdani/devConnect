@@ -205,7 +205,8 @@ class MainMenuFactoryTest {
     }
 
     private static OpenArticleFlow openArticleFlow(ConsoleIO console, WiredArticles wired) {
-        return new OpenArticleFlow(console, wired.service, new ArticleView());
+        return new OpenArticleFlow(
+                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

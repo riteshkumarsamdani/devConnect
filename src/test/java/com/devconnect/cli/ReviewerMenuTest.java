@@ -28,7 +28,7 @@ class ReviewerMenuTest {
     private static final String CREATE_ARTICLE_OPTION = "2";
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String SIGN_OUT_OPTION = "4";
-    private static final String BACK_OPTION = "1";
+    private static final String BACK_OPTION = "2";
 
     @Test
     void reviewerMenuDisplaysTheCreateArticleOption() {
@@ -154,7 +154,8 @@ class ReviewerMenuTest {
                 reviewer(),
                 searchFlow,
                 new CreateArticleFlow(console, wired.service, wired.categories),
-                new OpenArticleFlow(console, wired.service, new ArticleView()));
+                new OpenArticleFlow(
+                        console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service)));
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {

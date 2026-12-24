@@ -14,6 +14,7 @@ import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleDetails;
+import com.devconnect.dto.ArticleEdit;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.SnippetDraft;
@@ -232,6 +233,156 @@ class ArticleServiceTest {
     }
 
     @Test
+    void editingVersionTwoSavesPreviousTextAndAdvancesTheArticleToVersionThree() {
+        Article created = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        Article versionTwo = wired.service.editArticle(
+                developer, created.id(), editedTitle("First revision"), "Initial clarification");
+
+        Article versionThree = wired.service.editArticle(
+                reviewer, versionTwo.id(), editedTitle("Second revision"), "Second clarification");
+
+        ArticleVersion history = wired.articleVersions.find(created.id(), 2).orElseThrow();
+        assertEquals(3, versionThree.currentVersion());
+        assertEquals("Second revision", versionThree.title());
+        assertEquals(2, history.versionNumber());
+        assertTrue(history.snapshot().contains("Title: First revision"));
+        assertTrue(history.snapshot().contains("Two updates wait on each other."));
+        assertTrue(history.snapshot().contains("Lock tables in a fixed order"));
+        assertEquals(reviewer, history.editor());
+        assertEquals("Second clarification", history.changeNote());
+        assertEquals("Second revision", wired.articles.findById(created.id()).orElseThrow().title());
+    }
+
+    @Test
+    void editingAVerifiedArticleResetsStatusAndKeepsThePreviousSnapshot() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        markVerified(saved);
+
+        Article edited = wired.service.editArticle(
+                reviewer, saved.id(), editedTitle("Verified article edited"), "Needs another review");
+
+        ArticleVersion history = wired.articleVersions.find(saved.id(), 1).orElseThrow();
+        assertEquals(VerificationStatus.UNVERIFIED, edited.status());
+        assertEquals(2, edited.currentVersion());
+        assertTrue(history.snapshot().contains("Title: Nightly batch deadlock"));
+        assertEquals("Nightly batch deadlock", history.snapshot().lines()
+                .filter(line -> line.startsWith("Title: "))
+                .findFirst()
+                .orElseThrow()
+                .substring("Title: ".length()));
+    }
+
+    @Test
+    void blankChangeNoteIsRejectedWithoutWritingHistoryOrContent() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editArticle(developer, saved.id(), editedTitle("Changed title"), "  "));
+
+        assertEquals(ArticleService.CHANGE_NOTE_REQUIRED, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals("Nightly batch deadlock", wired.articles.findById(saved.id()).orElseThrow().title());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void unchangedEditIsRejectedEvenWhenTheChangeNoteIsBlank() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ArticleEdit padded = new ArticleEdit(
+                "  Nightly batch deadlock  ",
+                "  Two updates wait on each other.  ",
+                "  PostgreSQL 16  ",
+                "  Lock order differs between jobs.  ",
+                "  Lock the parent row first.  ");
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editArticle(developer, saved.id(), padded, ""));
+
+        assertEquals(ArticleService.NO_CHANGES_MESSAGE, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void authorStaysUnchangedWhenADifferentEditorSavesAnEdit() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        Article edited = wired.service.editArticle(
+                reviewer, saved.id(), editedTitle("Reviewer rewrite"), "Added reviewer wording");
+
+        assertEquals(developer, edited.author());
+        assertEquals(developer.id(), wired.articles.findById(saved.id()).orElseThrow().author().id());
+    }
+
+    @Test
+    void missingArticleIdCannotBeEdited() {
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> wired.service.editArticle(developer, 999, editedTitle("Missing"), "Note"));
+
+        assertEquals("Article 999 was not found.", exception.getMessage());
+    }
+
+    @Test
+    void adminCannotEditAnArticleBeforeAnyLookup() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> wired.service.editArticle(admin, 999, editedTitle("Admin rewrite"), "Note"));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void nullActorCannotEditAnArticle() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editArticle(null, saved.id(), editedTitle("Changed title"), "Note"));
+
+        assertEquals(AccessPolicy.USER_REQUIRED, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+    }
+
+    @Test
+    void nullEditCannotBeSaved() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editArticle(developer, saved.id(), null, "Note"));
+
+        assertEquals(ArticleService.EDIT_REQUIRED, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+    }
+
+    @Test
+    void blankTitleProblemOrStepsInArticleEditAreRejected() {
+        ValidationException blankTitle = assertThrows(
+                ValidationException.class,
+                () -> new ArticleEdit(" ", "Problem", "", "", "Steps"));
+        ValidationException blankProblem = assertThrows(
+                ValidationException.class,
+                () -> new ArticleEdit("Title", " ", "", "", "Steps"));
+        ValidationException blankSteps = assertThrows(
+                ValidationException.class,
+                () -> new ArticleEdit("Title", "Problem", "", "", " "));
+
+        assertEquals("Article title is required.", blankTitle.getMessage());
+        assertEquals("Problem description is required.", blankProblem.getMessage());
+        assertEquals("Troubleshooting steps are required.", blankSteps.getMessage());
+    }
+
+    @Test
     void missingTitleDoesNotWriteAnyArticle() {
         ArticleDraft draft = new ArticleDraft(
                 "",
@@ -250,6 +401,35 @@ class ArticleServiceTest {
         assertTrue(wired.articles.findAll().isEmpty());
     }
 
+    private static ArticleEdit editedTitle(String title) {
+        return new ArticleEdit(
+                title,
+                "Two updates wait on each other.",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
+                "Lock the parent row first.");
+    }
+
+    private void markVerified(Article saved) {
+        Article verified = new Article(
+                saved.id(),
+                saved.title(),
+                saved.category(),
+                saved.problemDescription(),
+                saved.environment(),
+                saved.rootCause(),
+                saved.troubleshootingSteps(),
+                VerificationStatus.VERIFIED,
+                saved.author(),
+                saved.currentVersion(),
+                saved.createdAt(),
+                saved.updatedAt(),
+                saved.solutions(),
+                saved.tags(),
+                saved.contributors());
+        wired.articles.updateContent(verified);
+    }
+
     private ArticleService serviceThatFailsIfInsertRuns() {
         return new ArticleService(
                 new AccessPolicy(),
@@ -259,7 +439,9 @@ class ArticleServiceTest {
                 wired.categories,
                 wired.articleVersions,
                 wired.verifications,
-                new ImmediateTransactionManager());
+                new ImmediateTransactionManager(),
+                new ArticleRevisionWriter(
+                        wired.articles, wired.articleVersions, new ImmediateTransactionManager()));
     }
 
     private static ArticleVersion historyRow(int articleId, User editor) {

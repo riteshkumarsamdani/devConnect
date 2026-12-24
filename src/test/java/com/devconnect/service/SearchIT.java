@@ -54,15 +54,18 @@ class SearchIT {
         SqliteCategoryRepository categories = new SqliteCategoryRepository(connectionProvider);
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
+        SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
+        JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
                 new AccessPolicy(),
                 new ArticleValidator(categories),
                 articles,
                 tags,
                 categories,
-                new SqliteArticleVersionRepository(connectionProvider),
+                articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
-                new JdbcTransactionManager(connectionProvider));
+                transactionManager,
+                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
         searchService = new SearchService(new AccessPolicy(), new SqliteSearchRepository(connectionProvider));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

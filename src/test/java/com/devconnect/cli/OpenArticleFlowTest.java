@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 
 class OpenArticleFlowTest {
 
-    private static final String BACK_OPTION = "1";
+    private static final String EDIT_OPTION = "1";
+    private static final String BACK_OPTION = "2";
 
     private WiredArticles wired;
     private User developer;
@@ -37,7 +38,8 @@ class OpenArticleFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Article #" + saved.id() + ": " + saved.title()));
         assertTrue(printed.contains("Article actions"));
-        assertTrue(printed.contains("1. Back"));
+        assertTrue(printed.contains("1. Edit article"));
+        assertTrue(printed.contains("2. Back"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -96,12 +98,40 @@ class OpenArticleFlowTest {
                 VerificationStatus.UNVERIFIED, wired.articles.findById(saved.id()).orElseThrow().status());
     }
 
+    @Test
+    void selectingEditArticleSavesVersionTwoAndRefreshesTheRenderedArticle() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()),
+                EDIT_OPTION,
+                "Updated deadlock title",
+                "",
+                "",
+                "",
+                "",
+                "Clarified the title",
+                BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        String printed = console.capturedOutput();
+        assertEquals(2, updated.currentVersion());
+        assertEquals("Updated deadlock title", updated.title());
+        assertTrue(printed.contains("Article updated. Version: 2"));
+        assertTrue(printed.contains("Article #" + saved.id() + ": Updated deadlock title"));
+        assertTrue(printed.contains("Version: 2"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
     private Article createArticle() {
         return wired.service.createArticle(developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
     }
 
     private OpenArticleFlow openArticleFlow(ScriptedConsoleIO console) {
-        return new OpenArticleFlow(console, wired.service, new ArticleView());
+        return new OpenArticleFlow(
+                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
     }
 
     private static int countOccurrences(String text, String fragment) {

@@ -13,6 +13,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-006 | Centralize authorization in `AccessPolicy`; ADMIN is administration-only | Accepted | Security |
 | D-007 | Create-article transaction boundary | Accepted | Persistence |
 | D-008 | Case-insensitive `LIKE` search instead of SQLite FTS5 | Accepted | Persistence |
+| D-009 | Transactional article edit with full-text plain snapshots | Accepted | Persistence |
 
 ---
 
@@ -88,19 +89,28 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** Zero extra schema tables or index-sync triggers for an internal single-user CLI knowledge base, exact substring matching (including punctuation like `100%` and `a\b`), and clean parameterization inside `SqliteSearchRepository`.
 - **Trade-offs / Consequences:** Leading `%` wildcards and `LOWER(...)` force full table scans and fold ASCII case only. A larger corpus or ranked relevance search would justify migrating `SqliteSearchRepository` to FTS5 without changing `SearchService` or `SearchFlow`.
 
+## D-009: Transactional article edit with full-text plain snapshots
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Editing an article must preserve earlier text, advance the version without gaps, reset status to `UNVERIFIED`, and keep history and live content atomic (BR-04, BR-05, BR-06, FR-17). The ER diagram defines a single `snapshot` column in `article_versions`.
+- **Decision:** Keep no synthetic `v1` row in `article_versions` at creation (Q9). Route every edit through `ArticleRevisionWriter.saveRevision` inside one `TransactionManager` boundary: format the previous article state with `ArticleSnapshotFormatter` using `\n` line breaks, insert `article_versions` for version `N` first, then update `articles` to version `N + 1` and `UNVERIFIED` via the immutable `Article.withRevisedContent` copy. Keep `author_id`, `category_id`, `created_at`, solutions, tags, and contributors unchanged during body edits; extend `ArticleRevisionWriter` inside the same transaction when adding contributor recording. Reject unchanged edits (`No changes to save`) and blank change notes before any write.
+- **Alternatives Considered:** Storing field-level diffs/deltas; inserting a `v1` history row at article creation; updating `articles` before inserting history; opening the transaction in `EditArticleFlow`.
+- **Why This Option:** Full snapshots match the ER diagram (Q8) and render older versions directly without reconstructing state across rows. Writing history before the update matches FR-17, and `ArticleRevisionWriter` centralizes the BR-05 rollback boundary for both unit tests and `EditTransactionIT`.
+- **Trade-offs / Consequences:** Snapshots duplicate solution and snippet text on each revision, and `ImmediateTransactionManager` unit tests cannot prove rollback on their own—SQLite integration tests (`EditTransactionIT`) carry that proof. Later solution/snippet/tag edits (E07-S02) and contributor writes (E07-S03) must go through `ArticleRevisionWriter` instead of bypassing it.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
 - [x] **Password storage:** Hashing algorithm and salt handling.
-- [ ] **Article versioning:** Full content snapshot per revision vs storing deltas.
+- [x] **Article versioning:** Full content snapshot per revision vs storing deltas.
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
 - [x] **Role enforcement:** Exact permission matrix enforced inside service methods.
-- [ ] **Transaction boundaries:** Create article is recorded in D-007; later multi-table writes still need entries.
+- [x] **Transaction boundaries:** Create article is recorded in D-007; article edit is recorded in D-009. Later multi-table writes still need entries.
 - [x] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-009: Short Decision Title
+## D-010: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.

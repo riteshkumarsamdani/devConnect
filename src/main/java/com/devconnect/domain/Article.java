@@ -162,6 +162,35 @@ public final class Article {
         return currentVersion + 1;
     }
 
+    /**
+     * Returns a copy with revised body text, the next version number, and {@code UNVERIFIED} status.
+     * Identity, authorship, category, solutions, tags, and contributors stay unchanged.
+     */
+    public Article withRevisedContent(
+            String title,
+            String problemDescription,
+            String environment,
+            String rootCause,
+            String troubleshootingSteps,
+            LocalDateTime updatedAt) {
+        return new Article(
+                id,
+                title,
+                category,
+                problemDescription,
+                environment,
+                rootCause,
+                troubleshootingSteps,
+                VerificationStatus.UNVERIFIED,
+                author,
+                nextVersionNumber(),
+                createdAt,
+                updatedAt,
+                solutions,
+                tags,
+                contributors);
+    }
+
     private static List<Solution> copySolutions(List<Solution> solutions) {
         if (solutions == null || solutions.isEmpty()) {
             throw new ValidationException("An article requires at least one solution.");

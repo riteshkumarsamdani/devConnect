@@ -64,6 +64,7 @@ class OpenArticleIT {
         articleVersions = new SqliteArticleVersionRepository(connectionProvider);
         contributors = new SqliteContributorRepository(connectionProvider);
         verifications = new SqliteVerificationRepository(connectionProvider);
+        JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
                 new AccessPolicy(),
                 new ArticleValidator(categories),
@@ -72,7 +73,8 @@ class OpenArticleIT {
                 categories,
                 articleVersions,
                 verifications,
-                new JdbcTransactionManager(connectionProvider));
+                transactionManager,
+                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

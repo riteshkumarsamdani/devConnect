@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CreateArticleFlow;
+import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.SearchFlow;
@@ -216,7 +217,8 @@ class ConsoleAppSmokeTest {
     private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
-        OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, wired.service, new ArticleView());
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(
+                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
         SearchFlow searchFlow = new SearchFlow(
                 console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
         return new ConsoleApp(

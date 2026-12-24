@@ -83,6 +83,9 @@ public final class ArticleCreationFixtures {
         public final InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
         public final InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
         public final ArticleValidator validator = new ArticleValidator(categories);
+        public final ImmediateTransactionManager transactions = new ImmediateTransactionManager();
+        public final ArticleRevisionWriter revisionWriter =
+                new ArticleRevisionWriter(articles, articleVersions, transactions);
         public final ArticleService service = new ArticleService(
                 new AccessPolicy(),
                 validator,
@@ -91,7 +94,8 @@ public final class ArticleCreationFixtures {
                 categories,
                 articleVersions,
                 verifications,
-                new ImmediateTransactionManager());
+                transactions,
+                revisionWriter);
         public final Category sql;
 
         private WiredArticles() {

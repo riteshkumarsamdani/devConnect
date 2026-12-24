@@ -3,6 +3,7 @@ package com.devconnect.app;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.CreateArticleFlow;
+import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.SearchFlow;
@@ -27,6 +28,7 @@ import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.ArticleRevisionWriter;
 import com.devconnect.service.ArticleService;
 import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
@@ -79,6 +81,8 @@ public final class AppContext implements AutoCloseable {
         this.authService = new AuthService(users, passwordHasher, session);
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
+        ArticleRevisionWriter revisionWriter =
+                new ArticleRevisionWriter(articles, articleVersions, transactionManager);
         this.articleService = new ArticleService(
                 accessPolicy,
                 articleValidator,
@@ -87,7 +91,8 @@ public final class AppContext implements AutoCloseable {
                 categories,
                 articleVersions,
                 verifications,
-                transactionManager);
+                transactionManager,
+                revisionWriter);
         this.searchService = new SearchService(accessPolicy, searches);
     }
 
@@ -117,7 +122,9 @@ public final class AppContext implements AutoCloseable {
 
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
-        OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, articleService, new ArticleView());
+        EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
+        OpenArticleFlow openArticleFlow =
+                new OpenArticleFlow(console, articleService, new ArticleView(), editArticleFlow);
         SearchFlow searchFlow = new SearchFlow(console, searchService);
         return new MainMenuFactory(console, authService, searchFlow, createArticleFlow, openArticleFlow);
     }
