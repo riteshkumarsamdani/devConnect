@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.exception.ValidationException;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -125,6 +126,24 @@ class ArticleTest {
         assertEquals(1, firstVersion.currentVersion());
         assertEquals(2, firstVersion.nextVersionNumber());
         assertEquals(4, laterVersion.nextVersionNumber());
+    }
+
+    @Test
+    void contributorsPreserveInsertionOrderEvenWhenALaterContributorHasASmallerId() {
+        User author = DomainFixtures.developer();
+        User earlierContributor = DomainFixtures.otherReviewer();
+        User laterContributorWithSmallerId = DomainFixtures.reviewer();
+        LinkedHashSet<User> contributors = new LinkedHashSet<>();
+        contributors.add(earlierContributor);
+        contributors.add(laterContributorWithSmallerId);
+        Article article = articleWithContributors(author, contributors);
+
+        List<User> snapshot = List.copyOf(article.contributors());
+
+        assertEquals(List.of(earlierContributor, laterContributorWithSmallerId), snapshot);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> article.contributors().add(DomainFixtures.admin()));
     }
 
     @Test

@@ -322,6 +322,74 @@ class ArticleServiceTest {
     }
 
     @Test
+    void nonAuthorEditingTwiceIsRecordedOnceAndAuthorStaysUnchanged() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        wired.service.editArticle(
+                savedReviewer, saved.id(), editedTitle("First reviewer rewrite"), "First clarification");
+        wired.service.editArticle(
+                savedReviewer, saved.id(), editedTitle("Second reviewer rewrite"), "Second clarification");
+        ArticleDetails details = wired.service.getArticleDetails(savedDeveloper, saved.id());
+
+        assertEquals(savedDeveloper.id(), details.article().author().id());
+        assertEquals(List.of(savedReviewer.fullName()), details.contributorNames());
+        assertEquals(1, wired.contributors.findByArticle(saved.id()).size());
+    }
+
+    @Test
+    void authorEditingOwnArticleIsNotAddedToContributors() {
+        User savedDeveloper = wired.users.save(developer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        wired.service.editArticle(
+                savedDeveloper, saved.id(), editedTitle("Author rewrite"), "Author clarification");
+        ArticleDetails details = wired.service.getArticleDetails(savedDeveloper, saved.id());
+
+        assertEquals(savedDeveloper.id(), details.article().author().id());
+        assertTrue(details.contributorNames().isEmpty());
+        assertTrue(wired.contributors.findByArticle(saved.id()).isEmpty());
+    }
+
+    @Test
+    void rejectedNonAuthorEditDoesNotAddAContributor() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editArticle(
+                        savedReviewer, saved.id(), editedTitle("Reviewer rewrite"), "  "));
+        ArticleDetails details = wired.service.getArticleDetails(savedDeveloper, saved.id());
+
+        assertEquals(ArticleService.CHANGE_NOTE_REQUIRED, exception.getMessage());
+        assertTrue(details.contributorNames().isEmpty());
+        assertTrue(wired.contributors.findByArticle(saved.id()).isEmpty());
+    }
+
+    @Test
+    void twoDifferentNonAuthorsAppearInFirstContributionOrder() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        User laterEditor = wired.users.save(ArticleCreationFixtures.user(4, "cara", Role.DEVELOPER));
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        wired.service.editArticle(
+                savedReviewer, saved.id(), editedTitle("Reviewer rewrite"), "Reviewer clarification");
+        wired.service.editArticle(
+                laterEditor, saved.id(), editedTitle("Second editor rewrite"), "Second editor clarification");
+        ArticleDetails details = wired.service.getArticleDetails(savedDeveloper, saved.id());
+
+        assertEquals(List.of(savedReviewer.fullName(), laterEditor.fullName()), details.contributorNames());
+    }
+
+    @Test
     void missingArticleIdCannotBeEdited() {
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
@@ -441,7 +509,10 @@ class ArticleServiceTest {
                 wired.verifications,
                 new ImmediateTransactionManager(),
                 new ArticleRevisionWriter(
-                        wired.articles, wired.articleVersions, new ImmediateTransactionManager()));
+                        wired.articles,
+                        wired.articleVersions,
+                        wired.contributors,
+                        new ImmediateTransactionManager()));
     }
 
     private static ArticleVersion historyRow(int articleId, User editor) {

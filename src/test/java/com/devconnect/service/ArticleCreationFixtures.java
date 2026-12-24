@@ -85,7 +85,7 @@ public final class ArticleCreationFixtures {
         public final ArticleValidator validator = new ArticleValidator(categories);
         public final ImmediateTransactionManager transactions = new ImmediateTransactionManager();
         public final ArticleRevisionWriter revisionWriter =
-                new ArticleRevisionWriter(articles, articleVersions, transactions);
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions);
         public final ArticleService service = new ArticleService(
                 new AccessPolicy(),
                 validator,

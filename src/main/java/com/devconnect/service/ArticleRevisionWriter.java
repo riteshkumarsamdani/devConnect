@@ -8,13 +8,15 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.ArticleVersionRepository;
+import com.devconnect.repository.ContributorRepository;
 import com.devconnect.repository.TransactionManager;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Persists one article revision: history snapshot first, then the updated article row.
- * Both writes share a single {@link TransactionManager} boundary so a failure rolls them back together.
+ * Persists one article revision: history snapshot first, then the updated article row,
+ * then records a non-author editor as a contributor. History, content, and contributor writes
+ * share a single {@link TransactionManager} boundary so a failure rolls them back together.
  */
 public final class ArticleRevisionWriter {
 
@@ -23,14 +25,17 @@ public final class ArticleRevisionWriter {
 
     private final ArticleRepository articles;
     private final ArticleVersionRepository articleVersions;
+    private final ContributorRepository contributors;
     private final TransactionManager transactionManager;
 
     public ArticleRevisionWriter(
             ArticleRepository articles,
             ArticleVersionRepository articleVersions,
+            ContributorRepository contributors,
             TransactionManager transactionManager) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
+        this.contributors = Objects.requireNonNull(contributors, "contributors");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
     }
 
@@ -57,6 +62,9 @@ public final class ArticleRevisionWriter {
                 edit.troubleshootingSteps(),
                 savedAt);
         articles.updateContent(updated);
+        if (!current.isAuthoredBy(editor)) {
+            contributors.addIfAbsent(current.id(), editor.id());
+        }
         return articles.findById(current.id())
                 .orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));
     }

@@ -74,7 +74,7 @@ class OpenArticleIT {
                 articleVersions,
                 verifications,
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

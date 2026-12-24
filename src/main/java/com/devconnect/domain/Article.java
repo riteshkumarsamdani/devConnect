@@ -3,6 +3,7 @@ package com.devconnect.domain;
 import com.devconnect.exception.ValidationException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -121,7 +122,7 @@ public final class Article {
     }
 
     public Set<User> contributors() {
-        return Set.copyOf(contributors);
+        return Collections.unmodifiableSet(new LinkedHashSet<>(contributors));
     }
 
     public boolean isAuthoredBy(User user) {

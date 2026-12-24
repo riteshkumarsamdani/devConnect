@@ -20,6 +20,7 @@ import com.devconnect.infra.JdbcTransactionManager;
 import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
+import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
@@ -65,7 +66,11 @@ class CreateArticleIT {
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
+                new ArticleRevisionWriter(
+                        articles,
+                        articleVersions,
+                        new SqliteContributorRepository(connectionProvider),
+                        transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
         sql = categories.findByName("SQL").orElseThrow();

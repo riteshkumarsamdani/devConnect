@@ -82,7 +82,7 @@ public final class AppContext implements AutoCloseable {
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
         ArticleRevisionWriter revisionWriter =
-                new ArticleRevisionWriter(articles, articleVersions, transactionManager);
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager);
         this.articleService = new ArticleService(
                 accessPolicy,
                 articleValidator,

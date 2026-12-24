@@ -9,6 +9,7 @@ import com.devconnect.domain.Category;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleEdit;
 import com.devconnect.dto.SnippetDraft;
 import com.devconnect.exception.AuthorizationException;
@@ -20,6 +21,7 @@ import com.devconnect.infra.JdbcTransactionManager;
 import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
+import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
@@ -41,6 +43,7 @@ class EditTransactionIT {
 
     private ConnectionProvider connectionProvider;
     private ArticleService articleService;
+    private SqliteUserRepository users;
     private User developer;
     private User reviewer;
     private User admin;
@@ -50,11 +53,12 @@ class EditTransactionIT {
     void setUp() {
         connectionProvider = new ConnectionProvider(tempDirectory.resolve("edit-transaction-it.db"));
         new DatabaseInitializer(connectionProvider).initialize();
-        SqliteUserRepository users = new SqliteUserRepository(connectionProvider);
+        users = new SqliteUserRepository(connectionProvider);
         SqliteCategoryRepository categories = new SqliteCategoryRepository(connectionProvider);
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
                 new AccessPolicy(),
@@ -65,7 +69,7 @@ class EditTransactionIT {
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
@@ -108,7 +112,9 @@ class EditTransactionIT {
         assertEquals(1, count("article_tags"));
         assertEquals(1, count("verifications"));
         assertEquals("Reproduced the fix.", storedVerificationNote(saved.id()));
-        assertEquals(0, count("article_contributors"));
+        assertEquals(1, count("article_contributors"));
+        assertEquals(1, contributorCountFor(saved.id(), reviewer.id()));
+        assertTrue(updated.contributors().contains(reviewer));
     }
 
     @Test
@@ -186,6 +192,79 @@ class EditTransactionIT {
         assertEquals("Nightly batch deadlock", storedArticleTitle(saved.id()));
     }
 
+    @Test
+    void nonAuthorEditingTwiceKeepsOneContributorRowAndTheOriginalTimestamp() throws SQLException {
+        Article saved = createVerifiedArticle();
+
+        articleService.editArticle(reviewer, saved.id(), editedTitle("First reviewer rewrite"), "First clarification");
+        String firstContributedAt = storedFirstContributedAt(saved.id(), reviewer.id());
+        articleService.editArticle(
+                reviewer, saved.id(), editedTitle("Second reviewer rewrite"), "Second clarification");
+        ArticleDetails details = articleService.getArticleDetails(developer, saved.id());
+
+        assertEquals(1, count("article_contributors"));
+        assertEquals(1, contributorCountFor(saved.id(), reviewer.id()));
+        assertEquals(firstContributedAt, storedFirstContributedAt(saved.id(), reviewer.id()));
+        assertEquals(developer.id(), storedAuthorId(saved.id()));
+        assertEquals(List.of(reviewer.fullName()), details.contributorNames());
+    }
+
+    @Test
+    void authorEditingOwnArticleLeavesContributorsEmpty() throws SQLException {
+        Article saved = createVerifiedArticle();
+
+        articleService.editArticle(developer, saved.id(), editedTitle("Author rewrite"), "Author clarification");
+        ArticleDetails details = articleService.getArticleDetails(developer, saved.id());
+
+        assertEquals(0, count("article_contributors"));
+        assertEquals(developer.id(), storedAuthorId(saved.id()));
+        assertTrue(details.contributorNames().isEmpty());
+    }
+
+    @Test
+    void failedContributorInsertRollsBackTheWholeEdit() throws SQLException {
+        Article saved = createVerifiedArticle();
+        String originalTitle = storedArticleTitle(saved.id());
+        String originalStatus = storedArticleStatus(saved.id());
+        int originalVersion = storedArticleVersion(saved.id());
+        String originalUpdatedAt = storedUpdatedAt(saved.id());
+        failContributorInserts();
+
+        assertThrows(
+                DataAccessException.class,
+                () -> articleService.editArticle(
+                        reviewer, saved.id(), editedTitle("Should roll back"), "Contributor failure"));
+
+        assertEquals(0, count("article_versions"));
+        assertEquals(originalTitle, storedArticleTitle(saved.id()));
+        assertEquals(originalStatus, storedArticleStatus(saved.id()));
+        assertEquals(originalVersion, storedArticleVersion(saved.id()));
+        assertEquals(originalUpdatedAt, storedUpdatedAt(saved.id()));
+        assertEquals(0, count("article_contributors"));
+    }
+
+    @Test
+    void multipleContributorsDisplayInFirstContributedAtOrder() throws SQLException {
+        Article saved = createVerifiedArticle();
+        User earlierEditorWithHigherId = users.save(unsavedUser("sam", Role.DEVELOPER));
+
+        articleService.editArticle(
+                earlierEditorWithHigherId,
+                saved.id(),
+                editedTitle("Higher id editor rewrite"),
+                "First contribution");
+        stampContributorTime(saved.id(), earlierEditorWithHigherId.id(), "2026-12-22T10:00");
+        articleService.editArticle(
+                reviewer, saved.id(), editedTitle("Lower id editor rewrite"), "Second contribution");
+        stampContributorTime(saved.id(), reviewer.id(), "2026-12-22T11:00");
+        ArticleDetails details = articleService.getArticleDetails(developer, saved.id());
+
+        assertTrue(earlierEditorWithHigherId.id() > reviewer.id());
+        assertEquals(
+                List.of(earlierEditorWithHigherId.fullName(), reviewer.fullName()),
+                details.contributorNames());
+    }
+
     private Article createVerifiedArticle() throws SQLException {
         Article saved = articleService.createArticle(
                 developer,
@@ -241,6 +320,31 @@ class EditTransactionIT {
                       SELECT RAISE(ABORT, 'forced article update failure');
                     END
                     """);
+        }
+    }
+
+    private void failContributorInserts() throws SQLException {
+        try (Statement statement = connectionProvider.connection().createStatement()) {
+            statement.execute("""
+                    CREATE TRIGGER fail_contributor_insert
+                    BEFORE INSERT ON article_contributors
+                    BEGIN
+                      SELECT RAISE(ABORT, 'forced contributor failure');
+                    END
+                    """);
+        }
+    }
+
+    private void stampContributorTime(int articleId, int userId, String contributedAt) throws SQLException {
+        try (PreparedStatement statement = connectionProvider.connection().prepareStatement("""
+                UPDATE article_contributors
+                SET first_contributed_at = ?
+                WHERE article_id = ? AND user_id = ?
+                """)) {
+            statement.setString(1, contributedAt);
+            statement.setInt(2, articleId);
+            statement.setInt(3, userId);
+            statement.executeUpdate();
         }
     }
 
@@ -358,6 +462,32 @@ class EditTransactionIT {
                 .connection()
                 .prepareStatement("SELECT note FROM verifications WHERE article_id = ?")) {
             statement.setInt(1, articleId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next());
+                return resultSet.getString(1);
+            }
+        }
+    }
+
+    private int contributorCountFor(int articleId, int userId) throws SQLException {
+        try (PreparedStatement statement = connectionProvider.connection().prepareStatement("""
+                SELECT COUNT(*) FROM article_contributors WHERE article_id = ? AND user_id = ?
+                """)) {
+            statement.setInt(1, articleId);
+            statement.setInt(2, userId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next());
+                return resultSet.getInt(1);
+            }
+        }
+    }
+
+    private String storedFirstContributedAt(int articleId, int userId) throws SQLException {
+        try (PreparedStatement statement = connectionProvider.connection().prepareStatement("""
+                SELECT first_contributed_at FROM article_contributors WHERE article_id = ? AND user_id = ?
+                """)) {
+            statement.setInt(1, articleId);
+            statement.setInt(2, userId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 assertTrue(resultSet.next());
                 return resultSet.getString(1);

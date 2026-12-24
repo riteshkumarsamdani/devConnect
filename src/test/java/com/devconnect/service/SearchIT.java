@@ -23,6 +23,7 @@ import com.devconnect.infra.JdbcTransactionManager;
 import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
+import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
@@ -65,7 +66,11 @@ class SearchIT {
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, transactionManager));
+                new ArticleRevisionWriter(
+                        articles,
+                        articleVersions,
+                        new SqliteContributorRepository(connectionProvider),
+                        transactionManager));
         searchService = new SearchService(new AccessPolicy(), new SqliteSearchRepository(connectionProvider));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
