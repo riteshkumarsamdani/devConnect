@@ -1,6 +1,7 @@
 package com.devconnect.app;
 
 import com.devconnect.cli.ConsoleIO;
+import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
@@ -21,6 +22,8 @@ import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.ArticleService;
+import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.Pbkdf2PasswordHasher;
@@ -28,7 +31,7 @@ import com.devconnect.service.SessionContext;
 import java.util.Objects;
 
 /**
- * Composition root that builds shared persistence, session, authentication, and authorization collaborators.
+ * Composition root that builds shared persistence, session, authentication, authorization, and article collaborators.
  */
 public final class AppContext implements AutoCloseable {
 
@@ -45,6 +48,7 @@ public final class AppContext implements AutoCloseable {
     private final SessionContext session;
     private final AuthService authService;
     private final AccessPolicy accessPolicy;
+    private final ArticleService articleService;
 
     public AppContext() {
         this(new ConnectionProvider());
@@ -65,6 +69,9 @@ public final class AppContext implements AutoCloseable {
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         this.authService = new AuthService(users, passwordHasher, session);
         this.accessPolicy = new AccessPolicy();
+        ArticleValidator articleValidator = new ArticleValidator(categories);
+        this.articleService = new ArticleService(
+                accessPolicy, articleValidator, articles, tags, categories, transactionManager);
     }
 
     public void initialize() {
@@ -83,8 +90,13 @@ public final class AppContext implements AutoCloseable {
         return accessPolicy;
     }
 
+    public ArticleService articleService() {
+        return articleService;
+    }
+
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
-        return new MainMenuFactory(console, authService);
+        CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
+        return new MainMenuFactory(console, authService, createArticleFlow);
     }
 
     TransactionManager transactionManager() {

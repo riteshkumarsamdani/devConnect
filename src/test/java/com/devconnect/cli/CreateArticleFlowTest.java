@@ -1,0 +1,78 @@
+package com.devconnect.cli;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.devconnect.domain.Article;
+import com.devconnect.domain.Role;
+import com.devconnect.domain.User;
+import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class CreateArticleFlowTest {
+
+    private WiredArticles wired;
+    private User developer;
+
+    @BeforeEach
+    void setUp() {
+        wired = ArticleCreationFixtures.wiredArticles();
+        developer = ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER);
+    }
+
+    @Test
+    void successfulCreationPrintsTheArticleId() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "Nightly batch deadlock",
+                "1",
+                "Two updates wait on each other.",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
+                "Lock the parent row first.",
+                "deadlock",
+                "",
+                "Lock tables in a fixed order",
+                "Acquire locks from parent to child.",
+                "n",
+                "n");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        Article saved = wired.articles.findById(1).orElseThrow();
+        assertTrue(printed.contains(CreateArticleFlow.HEADING));
+        assertTrue(printed.contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
+        assertEquals("Nightly batch deadlock", saved.title());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void invalidInputDisplaysTheValidationMessage() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "",
+                "1",
+                "Two updates wait on each other.",
+                "",
+                "",
+                "Lock the parent row first.",
+                "",
+                "Lock tables in a fixed order",
+                "Acquire locks from parent to child.",
+                "n",
+                "n");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Title is required."));
+        assertTrue(wired.articles.findAll().isEmpty());
+        assertFalse(printed.contains(CreateArticleFlow.SAVED_PREFIX));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+}

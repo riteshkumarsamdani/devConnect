@@ -11,8 +11,12 @@ public final class ReviewerMenu extends DeveloperMenu {
 
     static final String TITLE = "Reviewer menu";
 
-    public ReviewerMenu(ConsoleIO console, AuthService authService, User signedInUser) {
-        super(console, authService, signedInUser);
+    public ReviewerMenu(
+            ConsoleIO console,
+            AuthService authService,
+            User signedInUser,
+            CreateArticleFlow createArticleFlow) {
+        super(console, authService, signedInUser, createArticleFlow);
     }
 
     @Override

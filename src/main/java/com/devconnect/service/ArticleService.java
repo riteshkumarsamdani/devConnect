@@ -1,0 +1,140 @@
+package com.devconnect.service;
+
+import com.devconnect.domain.Article;
+import com.devconnect.domain.Category;
+import com.devconnect.domain.CodeSnippet;
+import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
+import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleDraft;
+import com.devconnect.dto.SnippetDraft;
+import com.devconnect.dto.SolutionDraft;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.exception.ValidationException;
+import com.devconnect.repository.ArticleRepository;
+import com.devconnect.repository.CategoryRepository;
+import com.devconnect.repository.TagRepository;
+import com.devconnect.repository.TransactionManager;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Creates knowledge articles after authorization and validation.
+ */
+public final class ArticleService {
+
+    static final String DRAFT_REQUIRED = "Article draft is required.";
+    private static final int UNSAVED_ID = 0;
+    private static final int FIRST_VERSION = 1;
+    private static final String CATEGORY_INVALID = ArticleValidator.CATEGORY_INVALID;
+    private static final String ARTICLE_NOT_LOADED = "The article could not be loaded.";
+
+    private final AccessPolicy accessPolicy;
+    private final ArticleValidator articleValidator;
+    private final ArticleRepository articles;
+    private final TagRepository tags;
+    private final CategoryRepository categories;
+    private final TransactionManager transactionManager;
+
+    public ArticleService(
+            AccessPolicy accessPolicy,
+            ArticleValidator articleValidator,
+            ArticleRepository articles,
+            TagRepository tags,
+            CategoryRepository categories,
+            TransactionManager transactionManager) {
+        this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
+        this.articleValidator = Objects.requireNonNull(articleValidator, "articleValidator");
+        this.articles = Objects.requireNonNull(articles, "articles");
+        this.tags = Objects.requireNonNull(tags, "tags");
+        this.categories = Objects.requireNonNull(categories, "categories");
+        this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
+    }
+
+    public Article createArticle(User actor, ArticleDraft draft) {
+        accessPolicy.requireAuthor(actor);
+        ArticleDraft incoming = requireDraft(draft);
+        articleValidator.validate(incoming);
+        return transactionManager.inTransaction(() -> saveNewArticle(actor, incoming));
+    }
+
+    private Article saveNewArticle(User actor, ArticleDraft draft) {
+        Category category = requireCategory(draft.categoryId());
+        LocalDateTime savedAt = LocalDateTime.now();
+        Article unsaved = newUnsavedArticle(actor, draft, category, savedAt);
+        int articleId = articles.insert(unsaved);
+        return articles.findById(articleId).orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));
+    }
+
+    private Article newUnsavedArticle(
+            User actor, ArticleDraft draft, Category category, LocalDateTime savedAt) {
+        return new Article(
+                UNSAVED_ID,
+                draft.title(),
+                category,
+                draft.problemDescription(),
+                draft.environment(),
+                draft.rootCause(),
+                draft.troubleshootingSteps(),
+                VerificationStatus.UNVERIFIED,
+                actor,
+                FIRST_VERSION,
+                savedAt,
+                savedAt,
+                toSolutions(draft.solutions(), actor, savedAt),
+                resolveTags(draft.tags()),
+                Set.of());
+    }
+
+    private List<Solution> toSolutions(List<SolutionDraft> drafts, User actor, LocalDateTime savedAt) {
+        List<Solution> solutions = new ArrayList<>();
+        for (SolutionDraft draft : drafts) {
+            solutions.add(toSolution(draft, actor, savedAt));
+        }
+        return solutions;
+    }
+
+    private static Solution toSolution(SolutionDraft draft, User actor, LocalDateTime savedAt) {
+        return new Solution(
+                UNSAVED_ID,
+                draft.title(),
+                draft.explanation(),
+                actor,
+                savedAt,
+                toSnippets(draft.snippets()));
+    }
+
+    private static List<CodeSnippet> toSnippets(List<SnippetDraft> drafts) {
+        List<CodeSnippet> snippets = new ArrayList<>();
+        for (SnippetDraft draft : drafts) {
+            snippets.add(new CodeSnippet(UNSAVED_ID, draft.language(), draft.codeText(), draft.explanation()));
+        }
+        return snippets;
+    }
+
+    private List<Tag> resolveTags(List<String> tagNames) {
+        List<Tag> resolved = new ArrayList<>();
+        for (String tagName : tagNames) {
+            if (tagName == null || tagName.isBlank()) {
+                continue;
+            }
+            resolved.add(tags.findOrCreate(tagName));
+        }
+        return resolved;
+    }
+
+    private Category requireCategory(Integer categoryId) {
+        return categories.findById(categoryId).orElseThrow(() -> new ValidationException(CATEGORY_INVALID));
+    }
+
+    private static ArticleDraft requireDraft(ArticleDraft draft) {
+        if (draft == null) {
+            throw new ValidationException(DRAFT_REQUIRED);
+        }
+        return draft;
+    }
+}

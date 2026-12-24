@@ -3,12 +3,14 @@ package com.devconnect.app;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.ScriptedConsoleIO;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
@@ -19,7 +21,7 @@ class ConsoleAppSmokeTest {
     private static final String PASSWORD = "correct-horse";
     private static final String EXIT_OPTION = "3";
     private static final String SIGN_IN_OPTION = "1";
-    private static final String SIGN_OUT_OPTION = "1";
+    private static final String SIGN_OUT_OPTION = "2";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -77,6 +79,7 @@ class ConsoleAppSmokeTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer menu"));
+        assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
         assertTrue(printed.contains("Goodbye."));
@@ -95,6 +98,7 @@ class ConsoleAppSmokeTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Reviewer menu"));
+        assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Admin menu"));
         assertFalse(session.isSignedIn());
@@ -108,7 +112,7 @@ class ConsoleAppSmokeTest {
         AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
         saveUser(users, "Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN);
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                SIGN_IN_OPTION, "admin", PASSWORD, SIGN_OUT_OPTION, EXIT_OPTION);
+                SIGN_IN_OPTION, "admin", PASSWORD, "1", EXIT_OPTION);
 
         consoleApp(console, authService, session).run();
 
@@ -198,7 +202,10 @@ class ConsoleAppSmokeTest {
     }
 
     private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
-        return new ConsoleApp(console, authService, session, new MainMenuFactory(console, authService));
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
+        return new ConsoleApp(
+                console, authService, session, new MainMenuFactory(console, authService, createArticleFlow));
     }
 
     private static User registerAda(AuthService authService) {

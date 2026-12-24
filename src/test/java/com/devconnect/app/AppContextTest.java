@@ -37,6 +37,7 @@ class AppContextTest {
             assertTrue(context.session().isSignedIn());
             assertSame(authenticated, context.session().getCurrentUser().orElseThrow());
             assertNotNull(context.accessPolicy());
+            assertNotNull(context.articleService());
             assertNotNull(context.transactionManager());
             assertNotNull(context.users());
             assertNotNull(context.categories());
@@ -56,12 +57,13 @@ class AppContextTest {
             context.initialize();
             context.authService().register(registrationRequest());
             User signedInUser = context.authService().login("ada", PASSWORD.toCharArray());
-            ScriptedConsoleIO console = new ScriptedConsoleIO("1");
+            ScriptedConsoleIO console = new ScriptedConsoleIO("2");
             MainMenuFactory factory = context.mainMenuFactory(console);
 
             factory.forUser(signedInUser).show();
 
             assertTrue(console.capturedOutput().contains("Developer menu"));
+            assertTrue(console.capturedOutput().contains("Create article"));
             assertFalse(context.session().isSignedIn());
         }
     }

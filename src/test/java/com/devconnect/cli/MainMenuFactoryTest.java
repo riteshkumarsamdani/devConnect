@@ -6,26 +6,31 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MainMenuFactoryTest {
 
-    private static final String SIGN_OUT_OPTION = "1";
+    private static final String SIGN_OUT_OPTION = "2";
 
     private MainMenuFactory factory;
 
     @BeforeEach
     void setUp() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        factory = new MainMenuFactory(console, authService(new SessionContext()));
+        factory = new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
     }
 
     @Test
@@ -62,12 +67,14 @@ class MainMenuFactoryTest {
     @Test
     void developerMenuOmitsCategoryAndAdministrationOptions() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
-        MainMenuFactory menuFactory = new MainMenuFactory(console, authService(new SessionContext()));
+        MainMenuFactory menuFactory =
+                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(DeveloperMenu.TITLE));
+        assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
@@ -75,9 +82,55 @@ class MainMenuFactoryTest {
     }
 
     @Test
-    void adminMenuOmitsAuthoringOptions() {
+    void reviewerMenuIncludesCreateArticle() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
-        MainMenuFactory menuFactory = new MainMenuFactory(console, authService(new SessionContext()));
+        MainMenuFactory menuFactory =
+                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
+
+        menuFactory.forUser(user(Role.REVIEWER)).show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ReviewerMenu.TITLE));
+        assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
+    }
+
+    @Test
+    void developerMenuFromFactoryRunsCreateArticleForTheSignedInDeveloper() {
+        ScriptedConsoleIO console = consoleForCreateThenSignOut();
+        SessionContext session = signedInSession(user(Role.DEVELOPER));
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        MainMenuFactory menuFactory =
+                new MainMenuFactory(console, authService(session), createArticleFlow(console, wired));
+
+        menuFactory.forUser(user(Role.DEVELOPER)).show();
+
+        Article saved = wired.articles.findById(1).orElseThrow();
+        assertEquals(user(Role.DEVELOPER), saved.author());
+        assertTrue(console.capturedOutput().contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void reviewerMenuFromFactoryRunsCreateArticleForTheSignedInReviewer() {
+        ScriptedConsoleIO console = consoleForCreateThenSignOut();
+        SessionContext session = signedInSession(user(Role.REVIEWER));
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        MainMenuFactory menuFactory =
+                new MainMenuFactory(console, authService(session), createArticleFlow(console, wired));
+
+        menuFactory.forUser(user(Role.REVIEWER)).show();
+
+        Article saved = wired.articles.findById(1).orElseThrow();
+        assertEquals(user(Role.REVIEWER), saved.author());
+        assertTrue(console.capturedOutput().contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void adminMenuOmitsAuthoringOptions() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("1");
+        MainMenuFactory menuFactory =
+                new MainMenuFactory(console, authService(new SessionContext()), createArticleFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
@@ -92,6 +145,44 @@ class MainMenuFactoryTest {
 
     private static AuthService authService(SessionContext session) {
         return new AuthService(new InMemoryUserRepository(), new UnusedPasswordHasher(), session);
+    }
+
+    private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
+        return createArticleFlow(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static CreateArticleFlow createArticleFlow(ConsoleIO console, WiredArticles wired) {
+        return new CreateArticleFlow(console, wired.service, wired.categories);
+    }
+
+    private static ScriptedConsoleIO consoleForCreateThenSignOut() {
+        List<String> inputs = new ArrayList<>();
+        inputs.add("1");
+        inputs.addAll(completeArticleInputs());
+        inputs.add(SIGN_OUT_OPTION);
+        return new ScriptedConsoleIO(inputs.toArray(String[]::new));
+    }
+
+    private static List<String> completeArticleInputs() {
+        return List.of(
+                "Nightly batch deadlock",
+                "1",
+                "Two updates wait on each other.",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
+                "Lock the parent row first.",
+                "deadlock",
+                "",
+                "Lock tables in a fixed order",
+                "Acquire locks from parent to child.",
+                "n",
+                "n");
+    }
+
+    private static SessionContext signedInSession(User user) {
+        SessionContext session = new SessionContext();
+        session.login(user);
+        return session;
     }
 
     private static User user(Role role) {

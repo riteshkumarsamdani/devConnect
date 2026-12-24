@@ -11,6 +11,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-004 | Keep SQLite default `ON DELETE NO ACTION` until a deletion story defines cascade or restrict rules | Approved | Persistence |
 | D-005 | Store passwords with PBKDF2-HMAC-SHA256 | Accepted | Security |
 | D-006 | Centralize authorization in `AccessPolicy`; ADMIN is administration-only | Accepted | Security |
+| D-007 | Create-article transaction boundary | Accepted | Persistence |
 
 ---
 
@@ -68,6 +69,15 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** Centralized authorization avoids duplicated role checks and provides a consistent enforcement point as new business services are implemented. Separating Admin permissions prevents accidental access to article authoring and review functionality.
 - **Trade-offs / Consequences:** Later stories must call `AccessPolicy` from business services rather than relying on menu composition. Role menus currently list only delivered operations, so new features must be added to the matching menu and to the policy together.
 
+## D-007: Create-article transaction boundary
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Creating an article involves tags, article data, solutions, snippets and article-tag relationships.
+- **Decision:** Resolve tags and persist the complete article aggregate inside one `TransactionManager.inTransaction()` boundary.
+- **Alternatives Considered:** Resolve or insert tags before opening the transaction; persist the article first and write tags, solutions, and snippets in later independent operations.
+- **Why This Option:** A failure during aggregate persistence must roll back all related writes, including newly created tags.
+- **Trade-offs / Consequences:** Tag lookup and creation share the article write transaction. Later multi-table writes, such as article edits, still need their own recorded transaction boundaries.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
@@ -75,12 +85,12 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - [ ] **Article versioning:** Full content snapshot per revision vs storing deltas.
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
 - [x] **Role enforcement:** Exact permission matrix enforced inside service methods.
-- [ ] **Transaction boundaries:** Which multi-table writes run atomically.
+- [ ] **Transaction boundaries:** Create article is recorded in D-007; later multi-table writes still need entries.
 - [ ] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-007: Short Decision Title
+## D-008: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.
