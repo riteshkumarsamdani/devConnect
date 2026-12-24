@@ -5,6 +5,7 @@ import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
+import com.devconnect.cli.SearchFlow;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
 import com.devconnect.infra.JdbcTransactionManager;
@@ -15,6 +16,7 @@ import com.devconnect.repository.ContributorRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.UserRepository;
+import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.VerificationRepository;
 import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
@@ -22,11 +24,13 @@ import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteSearchRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleService;
 import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.Pbkdf2PasswordHasher;
 import com.devconnect.service.SessionContext;
@@ -47,10 +51,12 @@ public final class AppContext implements AutoCloseable {
     private final ArticleVersionRepository articleVersions;
     private final ContributorRepository contributors;
     private final VerificationRepository verifications;
+    private final SearchRepository searches;
     private final SessionContext session;
     private final AuthService authService;
     private final AccessPolicy accessPolicy;
     private final ArticleService articleService;
+    private final SearchService searchService;
 
     public AppContext() {
         this(new ConnectionProvider());
@@ -67,6 +73,7 @@ public final class AppContext implements AutoCloseable {
         this.articleVersions = new SqliteArticleVersionRepository(connectionProvider);
         this.contributors = new SqliteContributorRepository(connectionProvider);
         this.verifications = new SqliteVerificationRepository(connectionProvider);
+        this.searches = new SqliteSearchRepository(connectionProvider);
         this.session = new SessionContext();
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         this.authService = new AuthService(users, passwordHasher, session);
@@ -81,6 +88,7 @@ public final class AppContext implements AutoCloseable {
                 articleVersions,
                 verifications,
                 transactionManager);
+        this.searchService = new SearchService(accessPolicy, searches);
     }
 
     public void initialize() {
@@ -103,10 +111,15 @@ public final class AppContext implements AutoCloseable {
         return articleService;
     }
 
+    public SearchService searchService() {
+        return searchService;
+    }
+
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, articleService, new ArticleView());
-        return new MainMenuFactory(console, authService, createArticleFlow, openArticleFlow);
+        SearchFlow searchFlow = new SearchFlow(console, searchService);
+        return new MainMenuFactory(console, authService, searchFlow, createArticleFlow, openArticleFlow);
     }
 
     TransactionManager transactionManager() {
@@ -139,6 +152,10 @@ public final class AppContext implements AutoCloseable {
 
     VerificationRepository verifications() {
         return verifications;
+    }
+
+    SearchRepository searches() {
+        return searches;
     }
 
     @Override

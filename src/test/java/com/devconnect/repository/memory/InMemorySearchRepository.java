@@ -64,9 +64,7 @@ public final class InMemorySearchRepository implements SearchRepository {
     }
 
     private static boolean matchesSnippet(CodeSnippet snippet, String needle) {
-        return MemoryArticles.containsIgnoreCase(snippet.language(), needle)
-                || MemoryArticles.containsIgnoreCase(snippet.codeText(), needle)
-                || MemoryArticles.containsIgnoreCase(snippet.explanation(), needle);
+        return MemoryArticles.containsIgnoreCase(snippet.explanation(), needle);
     }
 
     private static boolean matchesCategory(Article article, Integer categoryId) {

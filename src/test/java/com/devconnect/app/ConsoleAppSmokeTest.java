@@ -7,15 +7,22 @@ import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
+import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.SearchCriteria;
+import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ConsoleAppSmokeTest {
@@ -23,7 +30,7 @@ class ConsoleAppSmokeTest {
     private static final String PASSWORD = "correct-horse";
     private static final String EXIT_OPTION = "3";
     private static final String SIGN_IN_OPTION = "1";
-    private static final String SIGN_OUT_OPTION = "3";
+    private static final String SIGN_OUT_OPTION = "4";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -81,6 +88,7 @@ class ConsoleAppSmokeTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer menu"));
+        assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
@@ -100,6 +108,7 @@ class ConsoleAppSmokeTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Reviewer menu"));
+        assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Admin menu"));
@@ -122,6 +131,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Admin menu"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Developer menu"));
+        assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
@@ -207,11 +217,13 @@ class ConsoleAppSmokeTest {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(console, wired.service, new ArticleView());
+        SearchFlow searchFlow = new SearchFlow(
+                console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
         return new ConsoleApp(
                 console,
                 authService,
                 session,
-                new MainMenuFactory(console, authService, createArticleFlow, openArticleFlow));
+                new MainMenuFactory(console, authService, searchFlow, createArticleFlow, openArticleFlow));
     }
 
     private static User registerAda(AuthService authService) {
@@ -240,6 +252,14 @@ class ConsoleAppSmokeTest {
             return password != null
                     && PASSWORD.equals(new String(password))
                     && "hashed-password-value".equals(encodedHash);
+        }
+    }
+
+    private static final class EmptySearchRepository implements SearchRepository {
+
+        @Override
+        public List<ArticleSummary> search(SearchCriteria criteria) {
+            return List.of();
         }
     }
 }

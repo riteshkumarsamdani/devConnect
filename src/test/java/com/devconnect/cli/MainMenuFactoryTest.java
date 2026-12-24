@@ -10,8 +10,13 @@ import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.exception.ValidationException;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.SearchCriteria;
+import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.SearchService;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
@@ -23,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 class MainMenuFactoryTest {
 
-    private static final String SIGN_OUT_OPTION = "3";
+    private static final String SIGN_OUT_OPTION = "4";
 
     private MainMenuFactory factory;
 
@@ -31,7 +36,11 @@ class MainMenuFactoryTest {
     void setUp() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
         factory = new MainMenuFactory(
-                console, authService(new SessionContext()), createArticleFlow(console), openArticleFlow(console));
+                console,
+                authService(new SessionContext()),
+                searchFlow(console),
+                createArticleFlow(console),
+                openArticleFlow(console));
     }
 
     @Test
@@ -72,6 +81,7 @@ class MainMenuFactoryTest {
                 new MainMenuFactory(
                         console,
                         authService(new SessionContext()),
+                        searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console));
 
@@ -79,6 +89,7 @@ class MainMenuFactoryTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(DeveloperMenu.TITLE));
+        assertTrue(printed.contains(DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
@@ -94,6 +105,7 @@ class MainMenuFactoryTest {
                 new MainMenuFactory(
                         console,
                         authService(new SessionContext()),
+                        searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console));
 
@@ -101,6 +113,7 @@ class MainMenuFactoryTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ReviewerMenu.TITLE));
+        assertTrue(printed.contains(DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
     }
@@ -114,6 +127,7 @@ class MainMenuFactoryTest {
                 new MainMenuFactory(
                         console,
                         authService(session),
+                        searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired));
 
@@ -134,6 +148,7 @@ class MainMenuFactoryTest {
                 new MainMenuFactory(
                         console,
                         authService(session),
+                        searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired));
 
@@ -152,6 +167,7 @@ class MainMenuFactoryTest {
                 new MainMenuFactory(
                         console,
                         authService(new SessionContext()),
+                        searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console));
 
@@ -159,6 +175,7 @@ class MainMenuFactoryTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
+        assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("Edit"));
@@ -169,6 +186,10 @@ class MainMenuFactoryTest {
 
     private static AuthService authService(SessionContext session) {
         return new AuthService(new InMemoryUserRepository(), new UnusedPasswordHasher(), session);
+    }
+
+    private static SearchFlow searchFlow(ConsoleIO console) {
+        return new SearchFlow(console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
@@ -189,7 +210,7 @@ class MainMenuFactoryTest {
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {
         List<String> inputs = new ArrayList<>();
-        inputs.add("1");
+        inputs.add("2");
         inputs.addAll(completeArticleInputs());
         inputs.add(SIGN_OUT_OPTION);
         return new ScriptedConsoleIO(inputs.toArray(String[]::new));
@@ -231,6 +252,14 @@ class MainMenuFactoryTest {
         @Override
         public boolean matches(char[] password, String encodedHash) {
             return false;
+        }
+    }
+
+    private static final class EmptySearchRepository implements SearchRepository {
+
+        @Override
+        public List<ArticleSummary> search(SearchCriteria criteria) {
+            return List.of();
         }
     }
 }

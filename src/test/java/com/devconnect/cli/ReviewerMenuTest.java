@@ -7,11 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.SearchCriteria;
+import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.SearchService;
 import com.devconnect.service.SessionContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,9 +24,10 @@ import org.junit.jupiter.api.Test;
 
 class ReviewerMenuTest {
 
-    private static final String CREATE_ARTICLE_OPTION = "1";
-    private static final String OPEN_ARTICLE_OPTION = "2";
-    private static final String SIGN_OUT_OPTION = "3";
+    private static final String SEARCH_ARTICLES_OPTION = "1";
+    private static final String CREATE_ARTICLE_OPTION = "2";
+    private static final String OPEN_ARTICLE_OPTION = "3";
+    private static final String SIGN_OUT_OPTION = "4";
     private static final String BACK_OPTION = "1";
 
     @Test
@@ -34,9 +40,10 @@ class ReviewerMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ReviewerMenu.TITLE));
-        assertTrue(printed.contains("1. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
-        assertTrue(printed.contains("2. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("3. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
+        assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
+        assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains("4. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
     }
@@ -78,9 +85,29 @@ class ReviewerMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("1. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
-        assertTrue(printed.contains("2. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("3. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
+        assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
+        assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains("4. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void inheritedSearchArticlesFindsAnArticleAndReturnsToTheMenu() {
+        WiredArticles wired = wiredArticles();
+        Article saved = wired.service.createArticle(
+                reviewer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SEARCH_ARTICLES_OPTION, "deadlock", SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(reviewer());
+        ReviewerMenu menu = reviewerMenu(console, session, wired, matchingSearchFlow(console, saved));
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(saved.title()));
+        assertTrue(printed.contains("SQL"));
+        assertTrue(printed.contains("UNVERIFIED"));
+        assertEquals(2, countOccurrences(printed, ReviewerMenu.TITLE));
         assertFalse(session.isSignedIn());
     }
 
@@ -116,12 +143,29 @@ class ReviewerMenuTest {
 
     private static ReviewerMenu reviewerMenu(
             ScriptedConsoleIO console, SessionContext session, WiredArticles wired) {
+        return reviewerMenu(console, session, wired, searchFlow(console));
+    }
+
+    private static ReviewerMenu reviewerMenu(
+            ScriptedConsoleIO console, SessionContext session, WiredArticles wired, SearchFlow searchFlow) {
         return new ReviewerMenu(
                 console,
                 authService(session),
                 reviewer(),
+                searchFlow,
                 new CreateArticleFlow(console, wired.service, wired.categories),
                 new OpenArticleFlow(console, wired.service, new ArticleView()));
+    }
+
+    private static SearchFlow searchFlow(ScriptedConsoleIO console) {
+        return new SearchFlow(console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
+    }
+
+    private static SearchFlow matchingSearchFlow(ScriptedConsoleIO console, Article article) {
+        ArticleSummary match = new ArticleSummary(
+                article.id(), article.title(), article.category().name(), article.status(), null, 0, 0);
+        return new SearchFlow(
+                console, new SearchService(new AccessPolicy(), new FixedSearchRepository(List.of(match))));
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {
@@ -186,6 +230,28 @@ class ReviewerMenuTest {
         @Override
         public boolean matches(char[] password, String encodedHash) {
             return false;
+        }
+    }
+
+    private static final class EmptySearchRepository implements SearchRepository {
+
+        @Override
+        public List<ArticleSummary> search(SearchCriteria criteria) {
+            return List.of();
+        }
+    }
+
+    private static final class FixedSearchRepository implements SearchRepository {
+
+        private final List<ArticleSummary> results;
+
+        private FixedSearchRepository(List<ArticleSummary> results) {
+            this.results = results;
+        }
+
+        @Override
+        public List<ArticleSummary> search(SearchCriteria criteria) {
+            return results;
         }
     }
 }

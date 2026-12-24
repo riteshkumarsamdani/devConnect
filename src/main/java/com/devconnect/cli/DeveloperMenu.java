@@ -11,12 +11,14 @@ import java.util.Objects;
 public class DeveloperMenu extends AbstractMenu {
 
     static final String TITLE = "Developer menu";
+    static final String SEARCH_ARTICLES_LABEL = "Search articles";
     static final String CREATE_ARTICLE_LABEL = "Create article";
     static final String OPEN_ARTICLE_LABEL = "Open article by id";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
     private final User signedInUser;
+    private final SearchFlow searchFlow;
     private final CreateArticleFlow createArticleFlow;
     private final OpenArticleFlow openArticleFlow;
 
@@ -24,11 +26,13 @@ public class DeveloperMenu extends AbstractMenu {
             ConsoleIO console,
             AuthService authService,
             User signedInUser,
+            SearchFlow searchFlow,
             CreateArticleFlow createArticleFlow,
             OpenArticleFlow openArticleFlow) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
+        this.searchFlow = Objects.requireNonNull(searchFlow, "searchFlow");
         this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
         this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
@@ -40,7 +44,16 @@ public class DeveloperMenu extends AbstractMenu {
 
     @Override
     protected List<MenuOption> options() {
-        return List.of(createArticleOption(), openArticleOption(), signOutOption());
+        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption(), signOutOption());
+    }
+
+    private MenuOption searchArticlesOption() {
+        return new MenuOption(SEARCH_ARTICLES_LABEL, this::searchArticles);
+    }
+
+    private boolean searchArticles() {
+        searchFlow.run(signedInUser);
+        return true;
     }
 
     protected final MenuOption signOutOption() {

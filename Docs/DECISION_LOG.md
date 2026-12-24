@@ -12,6 +12,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-005 | Store passwords with PBKDF2-HMAC-SHA256 | Accepted | Security |
 | D-006 | Centralize authorization in `AccessPolicy`; ADMIN is administration-only | Accepted | Security |
 | D-007 | Create-article transaction boundary | Accepted | Persistence |
+| D-008 | Case-insensitive `LIKE` search instead of SQLite FTS5 | Accepted | Persistence |
 
 ---
 
@@ -78,6 +79,15 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** A failure during aggregate persistence must roll back all related writes, including newly created tags.
 - **Trade-offs / Consequences:** Tag lookup and creation share the article write transaction. Later multi-table writes, such as article edits, still need their own recorded transaction boundaries.
 
+## D-008: Case-Insensitive `LIKE` Search Instead of SQLite FTS5
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Keyword search must match substrings (including literal `%`, `_`, and `\`) across 9 article, solution, snippet-explanation, and tag columns without duplicating articles or inflating query complexity.
+- **Decision:** Use parameterized `LOWER(col) LIKE ? ESCAPE '\'` across `LEFT JOIN`s with `SELECT DISTINCT`, escaping `\`, `%`, and `_` in `LikePattern.contains`.
+- **Alternatives Considered:** SQLite FTS5 virtual table with triggers/sync logic; Java-side filtering after loading all articles.
+- **Why This Option:** Zero extra schema tables or index-sync triggers for an internal single-user CLI knowledge base, exact substring matching (including punctuation like `100%` and `a\b`), and clean parameterization inside `SqliteSearchRepository`.
+- **Trade-offs / Consequences:** Leading `%` wildcards and `LOWER(...)` force full table scans and fold ASCII case only. A larger corpus or ranked relevance search would justify migrating `SqliteSearchRepository` to FTS5 without changing `SearchService` or `SearchFlow`.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
@@ -86,11 +96,11 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
 - [x] **Role enforcement:** Exact permission matrix enforced inside service methods.
 - [ ] **Transaction boundaries:** Create article is recorded in D-007; later multi-table writes still need entries.
-- [ ] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
+- [x] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-008: Short Decision Title
+## D-009: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.
