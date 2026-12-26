@@ -24,6 +24,7 @@ import com.devconnect.cli.ScriptedConsoleIO;
 import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
+import com.devconnect.domain.Category;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
@@ -31,18 +32,31 @@ import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
+import com.devconnect.repository.memory.InMemoryArticleRepository;
+import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
+import com.devconnect.repository.memory.InMemoryContributorRepository;
+import com.devconnect.repository.memory.InMemoryEncounterRepository;
+import com.devconnect.repository.memory.InMemoryRatingRepository;
+import com.devconnect.repository.memory.InMemoryStore;
+import com.devconnect.repository.memory.InMemoryTagRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.repository.memory.InMemoryVerificationRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.ArticleRevisionWriter;
+import com.devconnect.service.ArticleService;
+import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.DemoDataService;
+import com.devconnect.service.RatingService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
+import java.time.Clock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -267,8 +281,7 @@ class ConsoleAppSmokeTest {
         SessionContext session = new SessionContext();
         PasswordHasher passwordHasher = new DemoAwarePasswordHasher();
         AuthService authService = new AuthService(users, passwordHasher, session);
-        DemoDataService demoDataService =
-                new DemoDataService(users, passwordHasher, new ImmediateTransactionManager());
+        DemoDataService demoDataService = demoDataService(users, passwordHasher);
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 LOAD_DEMO_OPTION,
                 SIGN_IN_OPTION,
@@ -281,6 +294,7 @@ class ConsoleAppSmokeTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertTrue(printed.contains("Sample articles, ratings, and encounters loaded."));
         assertTrue(printed.contains("Reviewer menu"));
         assertTrue(printed.contains("Review unverified articles"));
         assertTrue(printed.contains("Sign out"));
@@ -369,8 +383,47 @@ class ConsoleAppSmokeTest {
     }
 
     private static DemoDataService unusedDemoDataService() {
+        return demoDataService(new InMemoryUserRepository(), new SmokePasswordHasher());
+    }
+
+    private static DemoDataService demoDataService(InMemoryUserRepository users, PasswordHasher passwordHasher) {
+        InMemoryStore store = new InMemoryStore();
+        InMemoryCategoryRepository categories = new InMemoryCategoryRepository(store);
+        categories.save(new Category(0, "SQL"));
+        categories.save(new Category(0, "C++"));
+        categories.save(new Category(0, "Java"));
+        categories.save(new Category(0, "Git"));
+        InMemoryTagRepository tags = new InMemoryTagRepository(store);
+        InMemoryArticleRepository articles = new InMemoryArticleRepository(store);
+        InMemoryArticleVersionRepository articleVersions = new InMemoryArticleVersionRepository(store);
+        InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
+        InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
+        InMemoryRatingRepository ratings = new InMemoryRatingRepository(store);
+        InMemoryEncounterRepository encounters = new InMemoryEncounterRepository(store);
+        ImmediateTransactionManager transactions = new ImmediateTransactionManager();
+        AccessPolicy accessPolicy = new AccessPolicy();
+        ArticleService articleService = new ArticleService(
+                accessPolicy,
+                new ArticleValidator(categories),
+                articles,
+                tags,
+                categories,
+                articleVersions,
+                verifications,
+                ratings,
+                encounters,
+                transactions,
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
         return new DemoDataService(
-                new InMemoryUserRepository(), new SmokePasswordHasher(), new ImmediateTransactionManager());
+                users,
+                passwordHasher,
+                transactions,
+                categories,
+                articleService,
+                new VerificationService(accessPolicy, articles, verifications, transactions),
+                new RatingService(accessPolicy, articles, ratings),
+                encounters,
+                Clock.systemUTC());
     }
 
     private static final class SmokePasswordHasher implements PasswordHasher {

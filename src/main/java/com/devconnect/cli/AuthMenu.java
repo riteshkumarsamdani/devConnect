@@ -22,6 +22,7 @@ public final class AuthMenu extends AbstractMenu {
     static final String LOAD_DEMO_DATA_LABEL = "Load demo data";
     static final String EXIT_LABEL = "Exit";
     static final String REGISTRATION_SUCCESS = "Registration successful.";
+    static final String DEMO_ARTICLES_LOADED_MESSAGE = "Sample articles, ratings, and encounters loaded.";
     private static final String FULL_NAME_PROMPT = "Full name: ";
     private static final String USERNAME_PROMPT = "Username: ";
     private static final String EMAIL_PROMPT = "Email: ";
@@ -88,6 +89,7 @@ public final class AuthMenu extends AbstractMenu {
         try {
             List<String> loaded = demoDataService.load();
             console().print("Demo users loaded: " + String.join(", ", loaded) + ".");
+            console().print(DEMO_ARTICLES_LOADED_MESSAGE);
             console().print("");
         } catch (DuplicateException | DataAccessException failure) {
             console().print(failure.getMessage());

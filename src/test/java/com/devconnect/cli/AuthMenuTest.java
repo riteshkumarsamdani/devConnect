@@ -9,13 +9,30 @@ import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
+import com.devconnect.domain.Category;
 import com.devconnect.repository.UserRepository;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
+import com.devconnect.repository.memory.InMemoryArticleRepository;
+import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
+import com.devconnect.repository.memory.InMemoryCategoryRepository;
+import com.devconnect.repository.memory.InMemoryContributorRepository;
+import com.devconnect.repository.memory.InMemoryEncounterRepository;
+import com.devconnect.repository.memory.InMemoryRatingRepository;
+import com.devconnect.repository.memory.InMemoryStore;
+import com.devconnect.repository.memory.InMemoryTagRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.repository.memory.InMemoryVerificationRepository;
+import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.ArticleRevisionWriter;
+import com.devconnect.service.ArticleService;
+import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.DemoDataService;
 import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.RatingService;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.VerificationService;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -27,6 +44,8 @@ class AuthMenuTest {
     private static final String SIGN_IN_OPTION = "1";
     private static final String REGISTER_OPTION = "2";
     private static final String LOAD_DEMO_OPTION = "3";
+
+    private InMemoryArticleRepository demoArticles;
 
     @Test
     void showDisplaysTheSignInRegisterLoadDemoDataAndExitOptions() {
@@ -237,12 +256,14 @@ class AuthMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertTrue(printed.contains(AuthMenu.DEMO_ARTICLES_LOADED_MESSAGE));
         assertFalse(printed.contains("admin-demo-123"));
         assertFalse(printed.contains("rita-demo-123"));
         assertFalse(printed.contains("alice-demo-123"));
         assertFalse(printed.contains("bob-demo-123"));
         assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
         assertEquals(4, users.findAll().size());
+        assertEquals(4, demoArticles.findAll().size());
         assertFalse(session.isSignedIn());
     }
 
@@ -257,9 +278,11 @@ class AuthMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertTrue(printed.contains(AuthMenu.DEMO_ARTICLES_LOADED_MESSAGE));
         assertTrue(printed.contains("Demo data is already loaded"));
         assertEquals(3, countOccurrences(printed, AuthMenu.TITLE));
         assertEquals(4, users.findAll().size());
+        assertEquals(4, demoArticles.findAll().size());
         assertFalse(printed.contains("admin-demo-123"));
         assertFalse(session.isSignedIn());
     }
@@ -272,16 +295,52 @@ class AuthMenuTest {
         return new AuthService(users, new StubPasswordHasher(), session);
     }
 
-    private static AuthMenu entryMenu(ConsoleIO console, AuthService authService) {
+    private AuthMenu entryMenu(ConsoleIO console, AuthService authService) {
         return entryMenu(console, authService, new InMemoryUserRepository());
     }
 
-    private static AuthMenu entryMenu(ConsoleIO console, AuthService authService, InMemoryUserRepository users) {
+    private AuthMenu entryMenu(ConsoleIO console, AuthService authService, InMemoryUserRepository users) {
         return new AuthMenu(console, authService, demoDataService(users));
     }
 
-    private static DemoDataService demoDataService(InMemoryUserRepository users) {
-        return new DemoDataService(users, new StubPasswordHasher(), new ImmediateTransactionManager());
+    private DemoDataService demoDataService(InMemoryUserRepository users) {
+        InMemoryStore store = new InMemoryStore();
+        InMemoryCategoryRepository categories = new InMemoryCategoryRepository(store);
+        categories.save(new Category(0, "SQL"));
+        categories.save(new Category(0, "C++"));
+        categories.save(new Category(0, "Java"));
+        categories.save(new Category(0, "Git"));
+        InMemoryTagRepository tags = new InMemoryTagRepository(store);
+        demoArticles = new InMemoryArticleRepository(store);
+        InMemoryArticleVersionRepository articleVersions = new InMemoryArticleVersionRepository(store);
+        InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
+        InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
+        InMemoryRatingRepository ratings = new InMemoryRatingRepository(store);
+        InMemoryEncounterRepository encounters = new InMemoryEncounterRepository(store);
+        ImmediateTransactionManager transactions = new ImmediateTransactionManager();
+        AccessPolicy accessPolicy = new AccessPolicy();
+        ArticleService articleService = new ArticleService(
+                accessPolicy,
+                new ArticleValidator(categories),
+                demoArticles,
+                tags,
+                categories,
+                articleVersions,
+                verifications,
+                ratings,
+                encounters,
+                transactions,
+                new ArticleRevisionWriter(demoArticles, articleVersions, contributors, transactions));
+        return new DemoDataService(
+                users,
+                new StubPasswordHasher(),
+                transactions,
+                categories,
+                articleService,
+                new VerificationService(accessPolicy, demoArticles, verifications, transactions),
+                new RatingService(accessPolicy, demoArticles, ratings),
+                encounters,
+                Clock.systemUTC());
     }
 
     private static RegistrationRequest registrationRequest() {

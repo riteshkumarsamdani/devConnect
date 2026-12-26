@@ -114,7 +114,6 @@ public final class AppContext implements AutoCloseable {
         this.session = new SessionContext();
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         this.authService = new AuthService(users, passwordHasher, session);
-        this.demoDataService = new DemoDataService(users, passwordHasher, transactionManager);
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
         ArticleRevisionWriter revisionWriter =
@@ -136,6 +135,16 @@ public final class AppContext implements AutoCloseable {
         this.searchService = new SearchService(accessPolicy, searches);
         this.verificationService =
                 new VerificationService(accessPolicy, articles, verifications, transactionManager);
+        this.demoDataService = new DemoDataService(
+                users,
+                passwordHasher,
+                transactionManager,
+                categories,
+                articleService,
+                verificationService,
+                ratingService,
+                encounters,
+                Clock.systemDefaultZone());
         this.userAdminService = new UserAdminService(accessPolicy, users);
         this.categoryService = new CategoryService(accessPolicy, categories);
     }
