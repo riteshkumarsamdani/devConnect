@@ -32,7 +32,7 @@ class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "3";
+    private static final String ADMIN_SIGN_OUT_OPTION = "4";
 
     private MainMenuFactory factory;
 
@@ -106,6 +106,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
+        assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
@@ -136,6 +137,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
+        assertFalse(printed.contains("Activate or deactivate user"));
     }
 
     @Test
@@ -206,7 +208,8 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(AdminMenu.TITLE));
         assertTrue(printed.contains("1. View all users"));
         assertTrue(printed.contains("2. Change user role"));
-        assertTrue(printed.contains("3. Sign out"));
+        assertTrue(printed.contains("3. Activate or deactivate user"));
+        assertTrue(printed.contains("4. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -267,7 +270,9 @@ class MainMenuFactoryTest {
         UserAdminService userAdminService =
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
         return new AdminFlows(
-                new UserListFlow(console, userAdminService), new ChangeRoleFlow(console, userAdminService));
+                new UserListFlow(console, userAdminService),
+                new ChangeRoleFlow(console, userAdminService),
+                new ActivationFlow(console, userAdminService));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {

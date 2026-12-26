@@ -1,5 +1,6 @@
 package com.devconnect.app;
 
+import com.devconnect.cli.ActivationFlow;
 import com.devconnect.cli.AdminFlows;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.ChangeRoleFlow;
@@ -161,7 +162,8 @@ public final class AppContext implements AutoCloseable {
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         ChangeRoleFlow changeRoleFlow = new ChangeRoleFlow(console, userAdminService);
-        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow);
+        ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
+        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow, activationFlow);
         return new MainMenuFactory(
                 console,
                 authService,

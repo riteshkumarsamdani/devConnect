@@ -1,12 +1,14 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.UserSummary;
+import com.devconnect.exception.AuthenticationException;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
@@ -18,6 +20,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class UserAdminServiceTest {
+
+    private static final String LOGIN_PASSWORD = "correct-horse";
+    private static final String LOGIN_HASH = "hashed-password-value";
 
     private InMemoryUserRepository users;
     private UserAdminService userAdminService;
@@ -229,6 +234,149 @@ class UserAdminServiceTest {
         assertEquals(1, users.countActiveAdmins());
     }
 
+    @Test
+    void adminDeactivatesActiveDeveloper() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveUser("Bob Dev", "bob", "bob@devconnect.local", Role.DEVELOPER, true);
+
+        UserSummary updated = userAdminService.setActive(admin, bob.id(), false);
+
+        assertFalse(updated.active());
+        assertFalse(users.findById(bob.id()).orElseThrow().active());
+    }
+
+    @Test
+    void adminReactivatesDeactivatedDeveloper() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveUser("Bob Dev", "bob", "bob@devconnect.local", Role.DEVELOPER, false);
+
+        UserSummary updated = userAdminService.setActive(admin, bob.id(), true);
+
+        assertTrue(updated.active());
+        assertTrue(users.findById(bob.id()).orElseThrow().active());
+    }
+
+    @Test
+    void setActiveThrowsNotFoundForUnknownUserId() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+
+        NotFoundException exception =
+                assertThrows(NotFoundException.class, () -> userAdminService.setActive(admin, 99, false));
+
+        assertEquals("User 99 was not found.", exception.getMessage());
+    }
+
+    @Test
+    void developerCannotSetActiveBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        User developer = actor(2, "alice", Role.DEVELOPER);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> service.setActive(developer, 4, false));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+        assertEquals(0, rejectingUsers.updateActiveCalls());
+        assertEquals(0, rejectingUsers.countActiveAdminsCalls());
+    }
+
+    @Test
+    void reviewerCannotSetActiveBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        User reviewer = actor(3, "rita", Role.REVIEWER);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> service.setActive(reviewer, 4, false));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+        assertEquals(0, rejectingUsers.updateActiveCalls());
+        assertEquals(0, rejectingUsers.countActiveAdminsCalls());
+    }
+
+    @Test
+    void nullActorCannotSetActiveBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+
+        ValidationException exception =
+                assertThrows(ValidationException.class, () -> service.setActive(null, 4, false));
+
+        assertEquals("User is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+        assertEquals(0, rejectingUsers.updateActiveCalls());
+        assertEquals(0, rejectingUsers.countActiveAdminsCalls());
+    }
+
+    @Test
+    void adminCannotDeactivateOwnAccount() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+
+        ValidationException exception =
+                assertThrows(ValidationException.class, () -> userAdminService.setActive(admin, admin.id(), false));
+
+        assertEquals("You cannot deactivate your own account", exception.getMessage());
+        assertTrue(users.findById(admin.id()).orElseThrow().active());
+    }
+
+    @Test
+    void soleActiveAdminCannotBeDeactivated() {
+        User ann = saveUser("Ann Admin", "ann", "ann@devconnect.local", Role.ADMIN, true);
+        User dan = saveUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN, false);
+
+        ValidationException exception =
+                assertThrows(ValidationException.class, () -> userAdminService.setActive(dan, ann.id(), false));
+
+        assertEquals("The last active administrator cannot be deactivated", exception.getMessage());
+        assertTrue(users.findById(ann.id()).orElseThrow().active());
+    }
+
+    @Test
+    void withTwoActiveAdminsOneCanDeactivateTheOther() {
+        User firstAdmin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User secondAdmin = saveUser("Bea Admin", "bea", "bea@devconnect.local", Role.ADMIN, true);
+
+        UserSummary updated = userAdminService.setActive(firstAdmin, secondAdmin.id(), false);
+
+        assertFalse(updated.active());
+        assertFalse(users.findById(secondAdmin.id()).orElseThrow().active());
+        assertEquals(1, users.countActiveAdmins());
+    }
+
+    @Test
+    void deactivatedDeveloperSignInIsRefused() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveLoginDeveloper();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+
+        userAdminService.setActive(admin, bob.id(), false);
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class, () -> authService.login(bob.username(), LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("This account is deactivated. Contact an administrator.", exception.getMessage());
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void reactivatedDeveloperCanSignInAgain() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveLoginDeveloper();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        userAdminService.setActive(admin, bob.id(), false);
+
+        userAdminService.setActive(admin, bob.id(), true);
+        User signedIn = authService.login(bob.username(), LOGIN_PASSWORD.toCharArray());
+
+        assertEquals(bob.id(), signedIn.id());
+        assertTrue(session.isSignedIn());
+        assertEquals(bob.id(), session.getCurrentUser().orElseThrow().id());
+    }
+
     private User saveUser(String fullName, String username, String email, Role role, boolean active) {
         User saved = users.save(new User(0, fullName, username, email, "secret-hash-value", role, true));
         if (!active) {
@@ -241,6 +389,11 @@ class UserAdminServiceTest {
     private static UserSummary summary(User user) {
         return new UserSummary(
                 user.id(), user.fullName(), user.username(), user.email(), user.role(), user.active());
+    }
+
+    private User saveLoginDeveloper() {
+        return users.save(new User(
+                0, "Bob Dev", "bob", "bob@devconnect.local", LOGIN_HASH, Role.DEVELOPER, true));
     }
 
     private static User actor(int id, String username, Role role) {
@@ -259,6 +412,7 @@ class UserAdminServiceTest {
         private int findAllCalls;
         private int findByIdCalls;
         private int updateRoleCalls;
+        private int updateActiveCalls;
         private int countActiveAdminsCalls;
 
         int findAllCalls() {
@@ -271,6 +425,10 @@ class UserAdminServiceTest {
 
         int updateRoleCalls() {
             return updateRoleCalls;
+        }
+
+        int updateActiveCalls() {
+            return updateActiveCalls;
         }
 
         int countActiveAdminsCalls() {
@@ -317,6 +475,7 @@ class UserAdminServiceTest {
 
         @Override
         public void updateActive(int userId, boolean active) {
+            updateActiveCalls++;
             throw new AssertionError("User repository must not be called.");
         }
 
@@ -324,6 +483,21 @@ class UserAdminServiceTest {
         public int countActiveAdmins() {
             countActiveAdminsCalls++;
             throw new AssertionError("User repository must not be called.");
+        }
+    }
+
+    private static final class StubPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return LOGIN_HASH;
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return password != null
+                    && LOGIN_PASSWORD.equals(new String(password))
+                    && LOGIN_HASH.equals(encodedHash);
         }
     }
 }

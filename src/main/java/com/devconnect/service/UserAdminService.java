@@ -10,12 +10,16 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Lists user accounts and changes roles for administration. Password hashes are omitted from the returned rows.
+ * Lists user accounts, changes roles, and activates or deactivates accounts for administration.
+ * Password hashes are omitted from the returned rows.
  */
 public final class UserAdminService {
 
     static final String OWN_ROLE_CHANGE_REFUSED = "You cannot change your own role";
     static final String LAST_ADMIN_DEMOTION_REFUSED = "The last active administrator cannot be demoted";
+    static final String OWN_DEACTIVATION_REFUSED = "You cannot deactivate your own account";
+    static final String LAST_ADMIN_DEACTIVATION_REFUSED =
+            "The last active administrator cannot be deactivated";
     static final String ROLE_REQUIRED = "Role is required.";
 
     private final AccessPolicy accessPolicy;
@@ -36,8 +40,7 @@ public final class UserAdminService {
     public UserSummary changeRole(User actor, int userId, Role newRole) {
         accessPolicy.requireAdmin(actor);
         Role requiredRole = requireRole(newRole);
-        User target = users.findById(userId)
-                .orElseThrow(() -> new NotFoundException("User " + userId + " was not found."));
+        User target = requireUser(userId);
         if (target.id() == actor.id()) {
             throw new ValidationException(OWN_ROLE_CHANGE_REFUSED);
         }
@@ -46,6 +49,24 @@ public final class UserAdminService {
         }
         users.updateRole(userId, requiredRole);
         return toSummary(target.withRole(requiredRole));
+    }
+
+    public UserSummary setActive(User actor, int userId, boolean active) {
+        accessPolicy.requireAdmin(actor);
+        User target = requireUser(userId);
+        if (!active) {
+            if (target.id() == actor.id()) {
+                throw new ValidationException(OWN_DEACTIVATION_REFUSED);
+            }
+            requireNotLastActiveAdmin(target, LAST_ADMIN_DEACTIVATION_REFUSED);
+        }
+        users.updateActive(userId, active);
+        return toSummary(target.withActive(active));
+    }
+
+    private User requireUser(int userId) {
+        return users.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User " + userId + " was not found."));
     }
 
     private void requireNotLastActiveAdmin(User target, String message) {

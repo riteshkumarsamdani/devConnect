@@ -7,13 +7,14 @@ import java.util.Objects;
 
 /**
  * Signed-in menu for administration. Admin accounts do not receive article authoring or review options.
- * Exposes user administration through View all users and Change user role.
+ * Exposes user administration through View all users, Change user role, and Activate or deactivate user.
  */
 public final class AdminMenu extends AbstractMenu {
 
     static final String TITLE = "Admin menu";
     static final String VIEW_ALL_USERS_LABEL = "View all users";
     static final String CHANGE_ROLE_LABEL = "Change user role";
+    static final String ACTIVATION_LABEL = "Activate or deactivate user";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
@@ -37,6 +38,7 @@ public final class AdminMenu extends AbstractMenu {
         return List.of(
                 new MenuOption(VIEW_ALL_USERS_LABEL, this::viewAllUsers),
                 new MenuOption(CHANGE_ROLE_LABEL, this::changeUserRole),
+                new MenuOption(ACTIVATION_LABEL, this::activateOrDeactivateUser),
                 new MenuOption(SIGN_OUT_LABEL, this::signOut));
     }
 
@@ -47,6 +49,11 @@ public final class AdminMenu extends AbstractMenu {
 
     private boolean changeUserRole() {
         adminFlows.changeRole().run(signedInUser);
+        return true;
+    }
+
+    private boolean activateOrDeactivateUser() {
+        adminFlows.activation().run(signedInUser);
         return true;
     }
 

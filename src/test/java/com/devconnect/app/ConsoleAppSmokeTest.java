@@ -3,6 +3,7 @@ package com.devconnect.app;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.cli.ActivationFlow;
 import com.devconnect.cli.AdminFlows;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.ChangeRoleFlow;
@@ -111,6 +112,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Verify article"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
+        assertFalse(printed.contains("Activate or deactivate user"));
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -135,6 +137,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Admin menu"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
+        assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
     }
@@ -146,7 +149,7 @@ class ConsoleAppSmokeTest {
         AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
         saveUser(users, "Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN);
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                SIGN_IN_OPTION, "admin", PASSWORD, "3", EXIT_OPTION);
+                SIGN_IN_OPTION, "admin", PASSWORD, "4", EXIT_OPTION);
 
         consoleApp(console, authService, session).run();
 
@@ -154,6 +157,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Admin menu"));
         assertTrue(printed.contains("View all users"));
         assertTrue(printed.contains("Change user role"));
+        assertTrue(printed.contains("Activate or deactivate user"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Developer menu"));
         assertFalse(printed.contains("Search articles"));
@@ -300,7 +304,8 @@ class ConsoleAppSmokeTest {
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         ChangeRoleFlow changeRoleFlow = new ChangeRoleFlow(console, userAdminService);
-        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow);
+        ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
+        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow, activationFlow);
         return new ConsoleApp(
                 console,
                 authService,

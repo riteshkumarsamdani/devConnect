@@ -5,10 +5,14 @@ import java.util.Objects;
 /**
  * Administration CLI collaborators passed into the admin menu.
  */
-public record AdminFlows(UserListFlow userList, ChangeRoleFlow changeRole) {
+public record AdminFlows(
+        UserListFlow userList,
+        ChangeRoleFlow changeRole,
+        ActivationFlow activation) {
 
     public AdminFlows {
         Objects.requireNonNull(userList, "userList");
         Objects.requireNonNull(changeRole, "changeRole");
+        Objects.requireNonNull(activation, "activation");
     }
 }

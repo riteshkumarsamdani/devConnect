@@ -20,7 +20,8 @@ class AdminMenuTest {
     private static final String SENTINEL_HASH = "secret-hash-value";
     private static final String VIEW_ALL_USERS_OPTION = "1";
     private static final String CHANGE_ROLE_OPTION = "2";
-    private static final String SIGN_OUT_OPTION = "3";
+    private static final String ACTIVATION_OPTION = "3";
+    private static final String SIGN_OUT_OPTION = "4";
 
     private InMemoryUserRepository users;
     private User admin;
@@ -48,7 +49,8 @@ class AdminMenuTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("1. View all users"));
         assertTrue(printed.contains("2. Change user role"));
-        assertTrue(printed.contains("3. Sign out"));
+        assertTrue(printed.contains("3. Activate or deactivate user"));
+        assertTrue(printed.contains("4. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -93,6 +95,23 @@ class AdminMenuTest {
     }
 
     @Test
+    void selectingActivateOrDeactivateUpdatesBobAndReturnsToAdminMenu() {
+        ScriptedConsoleIO console =
+                new ScriptedConsoleIO(ACTIVATION_OPTION, String.valueOf(bob.id()), "y", SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Account updated: bob is now Active."));
+        assertTrue(users.findById(bob.id()).orElseThrow().active());
+        assertEqualsAdminMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
     void adminSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession();
@@ -108,7 +127,9 @@ class AdminMenuTest {
         AuthService authService = new AuthService(users, new UnusedPasswordHasher(), session);
         UserAdminService userAdminService = new UserAdminService(new AccessPolicy(), users);
         AdminFlows adminFlows = new AdminFlows(
-                new UserListFlow(console, userAdminService), new ChangeRoleFlow(console, userAdminService));
+                new UserListFlow(console, userAdminService),
+                new ChangeRoleFlow(console, userAdminService),
+                new ActivationFlow(console, userAdminService));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
 
