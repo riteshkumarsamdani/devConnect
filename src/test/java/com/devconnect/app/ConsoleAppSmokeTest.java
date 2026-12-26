@@ -11,6 +11,7 @@ import com.devconnect.cli.CategoriesFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.ManageCategoriesFlow;
+import com.devconnect.cli.MyArticlesFlow;
 import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
@@ -50,8 +51,8 @@ class ConsoleAppSmokeTest {
     private static final String EXIT_OPTION = "4";
     private static final String SIGN_IN_OPTION = "1";
     private static final String LOAD_DEMO_OPTION = "3";
-    private static final String SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "7";
+    private static final String SIGN_OUT_OPTION = "5";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "8";
     private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     @Test
@@ -113,6 +114,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Developer menu"));
         assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
+        assertTrue(printed.contains("My articles"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
         assertFalse(printed.contains("Review unverified articles"));
@@ -141,6 +143,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Reviewer menu"));
         assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
+        assertTrue(printed.contains("My articles"));
         assertTrue(printed.contains("Review unverified articles"));
         assertTrue(printed.contains("Verify article"));
         assertTrue(printed.contains("Categories"));
@@ -177,6 +180,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Developer menu"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
+        assertFalse(printed.contains("My articles"));
         assertFalse(printed.contains("Review unverified articles"));
         assertFalse(printed.contains("Verify article"));
         assertFalse(session.isSignedIn());
@@ -315,6 +319,7 @@ class ConsoleAppSmokeTest {
                 articleView,
                 new EditArticleFlow(console, wired.service),
                 new VersionHistoryFlow(console, wired.service));
+        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         CategoriesFlow categoriesFlow = new CategoriesFlow(
@@ -341,6 +346,7 @@ class ConsoleAppSmokeTest {
                         searchFlow,
                         createArticleFlow,
                         openArticleFlow,
+                        myArticlesFlow,
                         reviewerFlows,
                         adminFlows));
     }

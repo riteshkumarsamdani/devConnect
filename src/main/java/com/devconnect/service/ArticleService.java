@@ -10,6 +10,7 @@ import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.ArticleEdit;
@@ -33,7 +34,7 @@ import java.util.Set;
 
 /**
  * Creates, views, lists, and edits knowledge articles after authorization.
- * Administrators can list every article with status, author, and version.
+ * Authors can list the articles they wrote. Administrators can list every article with status, author, and version.
  */
 public final class ArticleService {
 
@@ -119,6 +120,11 @@ public final class ArticleService {
         return articleVersions.find(articleId, versionNumber)
                 .orElseThrow(() -> new NotFoundException(
                         "Version " + versionNumber + " was not found."));
+    }
+
+    public List<AuthoredArticleItem> listByAuthor(User actor) {
+        accessPolicy.requireAuthor(actor);
+        return articles.findByAuthor(actor.id());
     }
 
     public List<AdminArticleItem> listAll(User actor) {

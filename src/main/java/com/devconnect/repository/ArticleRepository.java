@@ -5,7 +5,7 @@ import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +24,7 @@ public interface ArticleRepository {
 
     void updateSolution(Solution solution);
 
-    List<ArticleSummary> findByAuthor(int authorId);
+    List<AuthoredArticleItem> findByAuthor(int authorId);
 
     List<AdminArticleItem> findAll();
 

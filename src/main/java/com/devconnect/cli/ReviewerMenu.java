@@ -26,8 +26,9 @@ public final class ReviewerMenu extends DeveloperMenu {
             SearchFlow searchFlow,
             CreateArticleFlow createArticleFlow,
             OpenArticleFlow openArticleFlow,
+            MyArticlesFlow myArticlesFlow,
             ReviewerFlows reviewerFlows) {
-        super(console, authService, signedInUser, searchFlow, createArticleFlow, openArticleFlow);
+        super(console, authService, signedInUser, searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow);
         this.reviewerFlows = Objects.requireNonNull(reviewerFlows, "reviewerFlows");
     }
 

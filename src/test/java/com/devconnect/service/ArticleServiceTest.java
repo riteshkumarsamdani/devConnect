@@ -16,7 +16,7 @@ import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleEdit;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.SnippetDraft;
@@ -649,6 +649,66 @@ class ArticleServiceTest {
         assertEquals(0, articles.findAllCalls());
     }
 
+    @Test
+    void listByAuthorReturnsOnlyAuthoredArticlesOrderedByIdWithVersion() {
+        User bob = ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER);
+        Article first = wired.service.createArticle(developer, namedDraft("Alice first"));
+        wired.service.createArticle(bob, namedDraft("Bob article"));
+        Article second = wired.service.createArticle(developer, namedDraft("Alice second"));
+        wired.service.editArticle(developer, first.id(), editedTitle("Alice first v2"), "Clarified the lock order");
+
+        List<AuthoredArticleItem> listed = wired.service.listByAuthor(developer);
+
+        assertEquals(2, listed.size());
+        assertEquals(
+                new AuthoredArticleItem(first.id(), "Alice first v2", "SQL", VerificationStatus.UNVERIFIED, 2),
+                listed.get(0));
+        assertEquals(
+                new AuthoredArticleItem(second.id(), "Alice second", "SQL", VerificationStatus.UNVERIFIED, 1),
+                listed.get(1));
+    }
+
+    @Test
+    void listByAuthorExcludesContributorOnlyArticles() {
+        User bob = ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER);
+        Article bobArticle = wired.service.createArticle(bob, namedDraft("Bob article"));
+        wired.service.editArticle(developer, bobArticle.id(), editedTitle("Bob article v2"), "Clarified the lock order");
+
+        List<AuthoredArticleItem> listed = wired.service.listByAuthor(developer);
+
+        assertTrue(listed.isEmpty());
+    }
+
+    @Test
+    void listByAuthorReturnsEmptyListWhenUserHasNotAuthoredAny() {
+        List<AuthoredArticleItem> listed = wired.service.listByAuthor(developer);
+
+        assertTrue(listed.isEmpty());
+    }
+
+    @Test
+    void adminCannotListByAuthorBeforeAnyRepositoryCall() {
+        RejectingFindByAuthorArticleRepository articles = new RejectingFindByAuthorArticleRepository(wired.articles);
+        ArticleService service = articleService(articles);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> service.listByAuthor(admin));
+
+        assertEquals("Developer or reviewer permission is required.", exception.getMessage());
+        assertEquals(0, articles.findByAuthorCalls());
+    }
+
+    @Test
+    void nullActorCannotListByAuthorBeforeAnyRepositoryCall() {
+        RejectingFindByAuthorArticleRepository articles = new RejectingFindByAuthorArticleRepository(wired.articles);
+        ArticleService service = articleService(articles);
+
+        ValidationException exception = assertThrows(ValidationException.class, () -> service.listByAuthor(null));
+
+        assertEquals("User is required.", exception.getMessage());
+        assertEquals(0, articles.findByAuthorCalls());
+    }
+
     private Article createThreeVersionArticle() {
         Article created = wired.service.createArticle(
                 developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
@@ -793,7 +853,7 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findByAuthor(int authorId) {
+        public List<AuthoredArticleItem> findByAuthor(int authorId) {
             return delegate.findByAuthor(authorId);
         }
 
@@ -857,7 +917,7 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findByAuthor(int authorId) {
+        public List<AuthoredArticleItem> findByAuthor(int authorId) {
             return delegate.findByAuthor(authorId);
         }
 
@@ -865,6 +925,71 @@ class ArticleServiceTest {
         public List<AdminArticleItem> findAll() {
             findAllCalls++;
             throw new AssertionError("findAll must not be called before authorization.");
+        }
+
+        @Override
+        public List<ReviewQueueItem> findUnverified() {
+            return delegate.findUnverified();
+        }
+
+        @Override
+        public void updateVerificationStatus(int articleId, VerificationStatus status) {
+            delegate.updateVerificationStatus(articleId, status);
+        }
+    }
+
+    private static final class RejectingFindByAuthorArticleRepository implements ArticleRepository {
+
+        private final ArticleRepository delegate;
+        private int findByAuthorCalls;
+
+        private RejectingFindByAuthorArticleRepository(ArticleRepository delegate) {
+            this.delegate = delegate;
+        }
+
+        int findByAuthorCalls() {
+            return findByAuthorCalls;
+        }
+
+        @Override
+        public int insert(Article article) {
+            return delegate.insert(article);
+        }
+
+        @Override
+        public Optional<Article> findById(int articleId) {
+            return delegate.findById(articleId);
+        }
+
+        @Override
+        public void updateContent(Article article) {
+            delegate.updateContent(article);
+        }
+
+        @Override
+        public Solution addSolution(int articleId, Solution solution) {
+            return delegate.addSolution(articleId, solution);
+        }
+
+        @Override
+        public CodeSnippet addSnippet(int solutionId, CodeSnippet snippet) {
+            return delegate.addSnippet(solutionId, snippet);
+        }
+
+        @Override
+        public void updateSolution(Solution solution) {
+            delegate.updateSolution(solution);
+        }
+
+        @Override
+        public List<AuthoredArticleItem> findByAuthor(int authorId) {
+            findByAuthorCalls++;
+            throw new AssertionError("findByAuthor must not be called before authorization.");
+        }
+
+        @Override
+        public List<AdminArticleItem> findAll() {
+            return delegate.findAll();
         }
 
         @Override

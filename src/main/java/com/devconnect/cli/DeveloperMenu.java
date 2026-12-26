@@ -15,6 +15,7 @@ public class DeveloperMenu extends AbstractMenu {
     static final String SEARCH_ARTICLES_LABEL = "Search articles";
     static final String CREATE_ARTICLE_LABEL = "Create article";
     static final String OPEN_ARTICLE_LABEL = "Open article by id";
+    static final String MY_ARTICLES_LABEL = "My articles";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
@@ -22,6 +23,7 @@ public class DeveloperMenu extends AbstractMenu {
     private final SearchFlow searchFlow;
     private final CreateArticleFlow createArticleFlow;
     private final OpenArticleFlow openArticleFlow;
+    private final MyArticlesFlow myArticlesFlow;
 
     public DeveloperMenu(
             ConsoleIO console,
@@ -29,13 +31,15 @@ public class DeveloperMenu extends AbstractMenu {
             User signedInUser,
             SearchFlow searchFlow,
             CreateArticleFlow createArticleFlow,
-            OpenArticleFlow openArticleFlow) {
+            OpenArticleFlow openArticleFlow,
+            MyArticlesFlow myArticlesFlow) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
         this.searchFlow = Objects.requireNonNull(searchFlow, "searchFlow");
         this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
         this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
+        this.myArticlesFlow = Objects.requireNonNull(myArticlesFlow, "myArticlesFlow");
     }
 
     @Override
@@ -51,7 +55,7 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     protected final List<MenuOption> authoringOptions() {
-        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption());
+        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption(), myArticlesOption());
     }
 
     protected final User signedInUser() {
@@ -86,6 +90,15 @@ public class DeveloperMenu extends AbstractMenu {
 
     private boolean openArticle() {
         openArticleFlow.run(signedInUser);
+        return true;
+    }
+
+    private MenuOption myArticlesOption() {
+        return new MenuOption(MY_ARTICLES_LABEL, this::myArticles);
+    }
+
+    private boolean myArticles() {
+        myArticlesFlow.run(signedInUser);
         return true;
     }
 

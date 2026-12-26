@@ -11,7 +11,7 @@ import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDraft;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.repository.ArticleRepository;
@@ -229,7 +229,7 @@ class ReviewQueueFlowTest {
         }
 
         @Override
-        public List<ArticleSummary> findByAuthor(int authorId) {
+        public List<AuthoredArticleItem> findByAuthor(int authorId) {
             throw new DataAccessException("Articles could not be loaded.");
         }
 

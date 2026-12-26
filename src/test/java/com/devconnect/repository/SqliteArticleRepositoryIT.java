@@ -14,7 +14,7 @@ import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
@@ -219,15 +219,22 @@ class SqliteArticleRepositoryIT {
     }
 
     @Test
-    void findByAuthorReturnsOnlyThatAuthorsSummariesInIdOrder() {
-        articles.insert(namedArticle("Alice first", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
+    void findByAuthorReturnsOnlyThatAuthorsItemsInIdOrder() {
+        int firstId = articles.insert(
+                namedArticle("Alice first", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
         articles.insert(namedArticle("Bob article", bob, CREATED_AT, VerificationStatus.UNVERIFIED));
-        articles.insert(namedArticle("Alice second", alice, UPDATED_AT, VerificationStatus.VERIFIED));
+        int secondId = articles.insert(
+                namedArticle("Alice second", alice, UPDATED_AT, VerificationStatus.VERIFIED));
 
-        List<ArticleSummary> aliceArticles = articles.findByAuthor(alice.id());
+        List<AuthoredArticleItem> aliceArticles = articles.findByAuthor(alice.id());
 
-        assertEquals(List.of("Alice first", "Alice second"), titles(aliceArticles));
-        assertEquals("SQL", aliceArticles.getFirst().technology());
+        assertEquals(2, aliceArticles.size());
+        assertEquals(
+                new AuthoredArticleItem(firstId, "Alice first", "SQL", VerificationStatus.UNVERIFIED, 1),
+                aliceArticles.getFirst());
+        assertEquals(
+                new AuthoredArticleItem(secondId, "Alice second", "SQL", VerificationStatus.VERIFIED, 1),
+                aliceArticles.get(1));
         assertThrows(UnsupportedOperationException.class, () -> aliceArticles.add(aliceArticles.getFirst()));
     }
 
@@ -299,21 +306,6 @@ class SqliteArticleRepositoryIT {
                 () -> articles.updateVerificationStatus(UNKNOWN_ID, VerificationStatus.VERIFIED));
 
         assertEquals("Article 999 was not found.", exception.getMessage());
-    }
-
-    @Test
-    void summariesIncludeRatingAndEncounterCountsWithoutLoadingTheAggregate() throws SQLException {
-        int articleId = articles.insert(
-                namedArticle("Rated article", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
-        insertRating(articleId, bob.id(), 4);
-        insertRating(articleId, alice.id(), 5);
-        insertEncounter(articleId, bob.id(), "2026-12-22");
-
-        ArticleSummary summary = articles.findByAuthor(alice.id()).getFirst();
-
-        assertEquals(2, summary.ratingCount());
-        assertEquals(4.5, summary.averageRating());
-        assertEquals(1, summary.encounterCount());
     }
 
     @Test
@@ -546,10 +538,6 @@ class SqliteArticleRepositoryIT {
                 List.of());
     }
 
-    private static List<String> titles(List<ArticleSummary> summaries) {
-        return summaries.stream().map(ArticleSummary::title).toList();
-    }
-
     private int storedCategoryId(int articleId) throws SQLException {
         return storedInt(articleId, "SELECT category_id FROM articles WHERE id = ?");
     }
@@ -638,27 +626,6 @@ class SqliteArticleRepositoryIT {
                 ResultSet resultSet = statement.executeQuery(sql)) {
             assertTrue(resultSet.next());
             return resultSet.getInt(1);
-        }
-    }
-
-    private void insertRating(int articleId, int userId, int score) throws SQLException {
-        String sql = "INSERT INTO ratings (article_id, user_id, score, updated_at) VALUES (?, ?, ?, ?)";
-        try (PreparedStatement statement = connectionProvider.connection().prepareStatement(sql)) {
-            statement.setInt(1, articleId);
-            statement.setInt(2, userId);
-            statement.setInt(3, score);
-            statement.setString(4, CREATED_AT.toString());
-            statement.executeUpdate();
-        }
-    }
-
-    private void insertEncounter(int articleId, int userId, String encounteredOn) throws SQLException {
-        String sql = "INSERT INTO encounters (article_id, user_id, encountered_on) VALUES (?, ?, ?)";
-        try (PreparedStatement statement = connectionProvider.connection().prepareStatement(sql)) {
-            statement.setInt(1, articleId);
-            statement.setInt(2, userId);
-            statement.setString(3, encounteredOn);
-            statement.executeUpdate();
         }
     }
 

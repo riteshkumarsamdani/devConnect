@@ -9,7 +9,7 @@ import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
@@ -145,25 +145,16 @@ public final class SqliteArticleRepository implements ArticleRepository {
             "UPDATE articles SET verification_status = ? WHERE id = ?";
     private static final String EXISTS_ARTICLE = "SELECT 1 FROM articles WHERE id = ?";
     private static final String EXISTS_SOLUTION = "SELECT 1 FROM solutions WHERE id = ?";
-    private static final String FIND_SUMMARIES_BY_AUTHOR = """
+    private static final String FIND_AUTHORED_ITEMS = """
             SELECT
               a.id,
               a.title,
               c.name AS technology,
               a.verification_status,
-              AVG(r.score) AS average_rating,
-              COUNT(r.id) AS rating_count,
-              COALESCE(enc.encounter_count, 0) AS encounter_count
+              a.current_version
             FROM articles a
             JOIN categories c ON c.id = a.category_id
-            LEFT JOIN ratings r ON r.article_id = a.id
-            LEFT JOIN (
-              SELECT article_id, COUNT(*) AS encounter_count
-              FROM encounters
-              GROUP BY article_id
-            ) enc ON enc.article_id = a.id
             WHERE a.author_id = ?
-            GROUP BY a.id, a.title, c.name, a.verification_status, enc.encounter_count
             ORDER BY a.id
             """;
     private static final String FIND_ALL_ADMIN_ITEMS = """
@@ -194,7 +185,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
             ORDER BY a.updated_at, a.id
             """;
     private static final int ACTIVE_FLAG = 1;
-    private static final double RATING_SCALE = 10.0;
 
     private final SqlExecutor sqlExecutor;
 
@@ -267,9 +257,9 @@ public final class SqliteArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ArticleSummary> findByAuthor(int authorId) {
+    public List<AuthoredArticleItem> findByAuthor(int authorId) {
         return sqlExecutor.query(
-                FIND_SUMMARIES_BY_AUTHOR, "Articles could not be loaded.", this::mapSummary, authorId);
+                FIND_AUTHORED_ITEMS, "Articles could not be loaded.", this::mapAuthoredArticleItem, authorId);
     }
 
     @Override
@@ -555,6 +545,15 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getInt(prefix + "is_active") == ACTIVE_FLAG);
     }
 
+    private AuthoredArticleItem mapAuthoredArticleItem(ResultSet resultSet) throws SQLException {
+        return new AuthoredArticleItem(
+                resultSet.getInt("id"),
+                resultSet.getString("title"),
+                resultSet.getString("technology"),
+                statusFrom(resultSet.getString("verification_status")),
+                resultSet.getInt("current_version"));
+    }
+
     private AdminArticleItem mapAdminArticleItem(ResultSet resultSet) throws SQLException {
         return new AdminArticleItem(
                 resultSet.getInt("id"),
@@ -573,25 +572,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getString("author_name"),
                 resultSet.getInt("current_version"),
                 timeFrom(resultSet.getString("updated_at")));
-    }
-
-    private ArticleSummary mapSummary(ResultSet resultSet) throws SQLException {
-        int ratingCount = resultSet.getInt("rating_count");
-        return new ArticleSummary(
-                resultSet.getInt("id"),
-                resultSet.getString("title"),
-                resultSet.getString("technology"),
-                statusFrom(resultSet.getString("verification_status")),
-                averageRating(ratingCount, resultSet.getDouble("average_rating")),
-                ratingCount,
-                resultSet.getInt("encounter_count"));
-    }
-
-    private static Double averageRating(int ratingCount, double average) {
-        if (ratingCount == 0) {
-            return null;
-        }
-        return Math.round(average * RATING_SCALE) / RATING_SCALE;
     }
 
     private static String storedTime(LocalDateTime time) {

@@ -11,6 +11,7 @@ import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.ManageCategoriesFlow;
+import com.devconnect.cli.MyArticlesFlow;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.ReviewerFlows;
@@ -168,6 +169,7 @@ public final class AppContext implements AutoCloseable {
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
                 console, articleService, articleView, editArticleFlow, versionHistoryFlow);
         SearchFlow searchFlow = new SearchFlow(console, searchService, categories);
+        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
@@ -186,6 +188,7 @@ public final class AppContext implements AutoCloseable {
                 searchFlow,
                 createArticleFlow,
                 openArticleFlow,
+                myArticlesFlow,
                 reviewerFlows,
                 adminFlows);
     }

@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
 
 class MainMenuFactoryTest {
 
-    private static final String SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "7";
+    private static final String SIGN_OUT_OPTION = "5";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "8";
     private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     private MainMenuFactory factory;
@@ -47,6 +47,7 @@ class MainMenuFactoryTest {
                 searchFlow(console),
                 createArticleFlow(console),
                 openArticleFlow(console),
+                myArticlesFlow(console),
                 reviewerFlows(console),
                 adminFlows(console));
     }
@@ -92,6 +93,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
+                        myArticlesFlow(console),
                         reviewerFlows(console),
                         adminFlows(console));
 
@@ -102,6 +104,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains(DeveloperMenu.MY_ARTICLES_LABEL));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
@@ -123,6 +126,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
+                        myArticlesFlow(console),
                         reviewerFlows(console),
                         adminFlows(console));
 
@@ -133,6 +137,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains(DeveloperMenu.MY_ARTICLES_LABEL));
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.CATEGORIES_LABEL));
@@ -155,6 +160,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
+                        myArticlesFlow(console, wired),
                         reviewerFlows(console, wired),
                         adminFlows(console));
 
@@ -178,6 +184,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
+                        myArticlesFlow(console, wired),
                         reviewerFlows(console, wired),
                         adminFlows(console));
 
@@ -199,6 +206,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
+                        myArticlesFlow(console),
                         reviewerFlows(console),
                         adminFlows(console));
 
@@ -216,6 +224,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
+        assertFalse(printed.contains("My articles"));
         assertFalse(printed.contains("Edit"));
         assertFalse(printed.contains("Verify"));
         assertFalse(printed.contains("Rate"));
@@ -254,6 +263,14 @@ class MainMenuFactoryTest {
                 new ArticleView(),
                 new EditArticleFlow(console, wired.service),
                 new VersionHistoryFlow(console, wired.service));
+    }
+
+    private static MyArticlesFlow myArticlesFlow(ConsoleIO console) {
+        return myArticlesFlow(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static MyArticlesFlow myArticlesFlow(ConsoleIO console, WiredArticles wired) {
+        return new MyArticlesFlow(console, wired.service);
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {

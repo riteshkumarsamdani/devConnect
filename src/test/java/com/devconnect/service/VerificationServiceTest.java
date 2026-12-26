@@ -14,7 +14,7 @@ import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDraft;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.NotFoundException;
@@ -386,7 +386,7 @@ class VerificationServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findByAuthor(int authorId) {
+        public List<AuthoredArticleItem> findByAuthor(int authorId) {
             throw new AssertionError("Article repository must not be called.");
         }
 

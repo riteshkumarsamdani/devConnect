@@ -7,7 +7,9 @@ import com.devconnect.domain.Article;
 import com.devconnect.domain.Category;
 import com.devconnect.domain.Encounter;
 import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.repository.memory.InMemoryArticleRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryContributorRepository;
@@ -60,13 +62,16 @@ class InMemoryArticleAndEncounterRepositoryTest {
 
     @Test
     void findByAuthorReturnsOnlyThatAuthorsArticles() {
-        articles.insert(RepositoryFixtures.unsavedArticle("Alice article", alice, sql));
+        int aliceArticleId = articles.insert(RepositoryFixtures.unsavedArticle("Alice article", alice, sql));
         articles.insert(RepositoryFixtures.unsavedArticle("Bob article", bob, sql));
 
-        List<ArticleSummary> aliceArticles = articles.findByAuthor(alice.id());
+        List<AuthoredArticleItem> aliceArticles = articles.findByAuthor(alice.id());
 
         assertEquals(1, aliceArticles.size());
-        assertEquals("Alice article", aliceArticles.getFirst().title());
+        assertEquals(
+                new AuthoredArticleItem(
+                        aliceArticleId, "Alice article", "SQL", VerificationStatus.UNVERIFIED, 1),
+                aliceArticles.getFirst());
     }
 
     @Test

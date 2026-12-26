@@ -31,10 +31,10 @@ class ReviewerMenuTest {
     private static final String SEARCH_ARTICLES_OPTION = "1";
     private static final String CREATE_ARTICLE_OPTION = "2";
     private static final String OPEN_ARTICLE_OPTION = "3";
-    private static final String REVIEW_QUEUE_OPTION = "4";
-    private static final String VERIFY_ARTICLE_OPTION = "5";
-    private static final String CATEGORIES_OPTION = "6";
-    private static final String SIGN_OUT_OPTION = "7";
+    private static final String REVIEW_QUEUE_OPTION = "5";
+    private static final String VERIFY_ARTICLE_OPTION = "6";
+    private static final String CATEGORIES_OPTION = "7";
+    private static final String SIGN_OUT_OPTION = "8";
     private static final String BACK_OPTION = "3";
     private static final String CATEGORIES_BACK_OPTION = "3";
     private static final String ADD_CATEGORY_OPTION = "2";
@@ -52,10 +52,11 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("6. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
+        assertTrue(printed.contains("5. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("7. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("8. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Manage categories"));
@@ -103,10 +104,11 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("6. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
+        assertTrue(printed.contains("5. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("7. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("8. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(session.isSignedIn());
     }
 
@@ -235,6 +237,7 @@ class ReviewerMenuTest {
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
                         new VersionHistoryFlow(console, wired.service)),
+                new MyArticlesFlow(console, wired.service),
                 reviewerFlows(console, wired));
     }
 

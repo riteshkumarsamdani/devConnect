@@ -6,7 +6,7 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
-import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.NotFoundException;
@@ -18,7 +18,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 public final class InMemoryArticleRepository implements ArticleRepository {
 
@@ -136,8 +135,12 @@ public final class InMemoryArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ArticleSummary> findByAuthor(int authorId) {
-        return summariesMatching(article -> article.author().id() == authorId);
+    public List<AuthoredArticleItem> findByAuthor(int authorId) {
+        return store.articles.values().stream()
+                .filter(article -> article.author().id() == authorId)
+                .sorted(Comparator.comparingInt(Article::id))
+                .map(InMemoryArticleRepository::authoredArticleItem)
+                .toList();
     }
 
     @Override
@@ -183,6 +186,15 @@ public final class InMemoryArticleRepository implements ArticleRepository {
                 MemoryArticles.contributorsOf(stored.id(), store));
     }
 
+    private static AuthoredArticleItem authoredArticleItem(Article article) {
+        return new AuthoredArticleItem(
+                article.id(),
+                article.title(),
+                article.category().name(),
+                article.status(),
+                article.currentVersion());
+    }
+
     private static AdminArticleItem adminArticleItem(Article article) {
         return new AdminArticleItem(
                 article.id(),
@@ -201,14 +213,6 @@ public final class InMemoryArticleRepository implements ArticleRepository {
                 article.author().fullName(),
                 article.currentVersion(),
                 article.updatedAt());
-    }
-
-    private List<ArticleSummary> summariesMatching(Predicate<Article> match) {
-        return store.articles.values().stream()
-                .filter(match)
-                .sorted(Comparator.comparingInt(Article::id))
-                .map(article -> MemoryArticles.summaryOf(article, store))
-                .toList();
     }
 
     private void recordContributors(int articleId, Article article) {

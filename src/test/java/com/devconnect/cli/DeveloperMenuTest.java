@@ -28,7 +28,8 @@ class DeveloperMenuTest {
     private static final String SEARCH_ARTICLES_OPTION = "1";
     private static final String CREATE_ARTICLE_OPTION = "2";
     private static final String OPEN_ARTICLE_OPTION = "3";
-    private static final String SIGN_OUT_OPTION = "4";
+    private static final String MY_ARTICLES_OPTION = "4";
+    private static final String SIGN_OUT_OPTION = "5";
     private static final String BACK_OPTION = "3";
 
     @Test
@@ -44,7 +45,8 @@ class DeveloperMenuTest {
         assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("4. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
+        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains("View all users"));
     }
@@ -116,6 +118,24 @@ class DeveloperMenuTest {
     }
 
     @Test
+    void selectingMyArticlesPrintsAuthoredArticlesAndReturnsToMenu() {
+        WiredArticles wired = wiredArticles();
+        Article saved = wired.service.createArticle(
+                developer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(MY_ARTICLES_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(developer());
+        DeveloperMenu menu = developerMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(MyArticlesFlow.HEADING));
+        assertTrue(printed.contains(saved.title()));
+        assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void developerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(developer());
@@ -147,7 +167,8 @@ class DeveloperMenuTest {
                         wired.service,
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
-                        new VersionHistoryFlow(console, wired.service)));
+                        new VersionHistoryFlow(console, wired.service)),
+                new MyArticlesFlow(console, wired.service));
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {
