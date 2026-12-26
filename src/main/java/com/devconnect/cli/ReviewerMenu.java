@@ -8,7 +8,7 @@ import java.util.Objects;
 
 /**
  * Signed-in menu for reviewers. Inherits every developer operation and exposes the review queue,
- * article verification, and category management.
+ * article verification, category management, and the knowledge-base summary.
  */
 public final class ReviewerMenu extends DeveloperMenu {
 
@@ -16,6 +16,7 @@ public final class ReviewerMenu extends DeveloperMenu {
     static final String REVIEW_QUEUE_LABEL = "Review unverified articles";
     static final String VERIFY_ARTICLE_LABEL = "Verify article";
     static final String CATEGORIES_LABEL = "Categories";
+    static final String SUMMARY_LABEL = "Knowledge-base summary";
 
     private final ReviewerFlows reviewerFlows;
 
@@ -40,6 +41,7 @@ public final class ReviewerMenu extends DeveloperMenu {
         options.add(new MenuOption(REVIEW_QUEUE_LABEL, this::openReviewQueue));
         options.add(new MenuOption(VERIFY_ARTICLE_LABEL, this::verifyArticle));
         options.add(new MenuOption(CATEGORIES_LABEL, this::openCategories));
+        options.add(new MenuOption(SUMMARY_LABEL, this::showSummary));
         options.add(signOutOption());
         return options;
     }
@@ -56,6 +58,11 @@ public final class ReviewerMenu extends DeveloperMenu {
 
     private boolean openCategories() {
         reviewerFlows.categories().run(signedInUser());
+        return true;
+    }
+
+    private boolean showSummary() {
+        reviewerFlows.summary().run(signedInUser());
         return true;
     }
 }

@@ -13,7 +13,10 @@ import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.AuthService;
+import com.devconnect.repository.memory.InMemoryReportRepository;
+import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.service.CategoryService;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
@@ -25,8 +28,8 @@ import org.junit.jupiter.api.Test;
 class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "9";
-    private static final String ADMIN_SIGN_OUT_OPTION = "6";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
+    private static final String ADMIN_SIGN_OUT_OPTION = "7";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
@@ -53,6 +56,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all articles"));
+        assertFalse(printed.contains("Knowledge-base summary"));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
@@ -81,7 +85,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("6. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("9. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
@@ -107,7 +112,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("3. " + AdminMenu.ACTIVATION_LABEL));
         assertTrue(printed.contains("4. " + AdminMenu.MANAGE_CATEGORIES_LABEL));
         assertTrue(printed.contains("5. " + AdminMenu.ALL_ARTICLES_LABEL));
-        assertTrue(printed.contains("6. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + AdminMenu.SUMMARY_LABEL));
+        assertTrue(printed.contains("7. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
@@ -211,7 +217,8 @@ class RoleMenuTest {
         return new ReviewerFlows(
                 reviewQueueFlow(console),
                 verifyArticleFlow(console),
-                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)),
+                summaryFlow(console));
     }
 
     private static AdminFlows adminFlows(ConsoleIO console) {
@@ -225,7 +232,14 @@ class RoleMenuTest {
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
                 new ManageCategoriesFlow(console, categoryService),
-                new AllArticlesFlow(console, wired.service));
+                new AllArticlesFlow(console, wired.service),
+                summaryFlow(console));
+    }
+
+    private static SummaryFlow summaryFlow(ConsoleIO console) {
+        return new SummaryFlow(
+                console,
+                new ReportService(new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore())));
     }
 
     private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {

@@ -8,11 +8,13 @@ import java.util.Objects;
 public record ReviewerFlows(
         ReviewQueueFlow reviewQueue,
         VerifyArticleFlow verifyArticle,
-        CategoriesFlow categories) {
+        CategoriesFlow categories,
+        SummaryFlow summary) {
 
     public ReviewerFlows {
         Objects.requireNonNull(reviewQueue, "reviewQueue");
         Objects.requireNonNull(verifyArticle, "verifyArticle");
         Objects.requireNonNull(categories, "categories");
+        Objects.requireNonNull(summary, "summary");
     }
 }

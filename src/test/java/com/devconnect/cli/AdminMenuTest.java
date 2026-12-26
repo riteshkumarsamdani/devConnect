@@ -14,8 +14,11 @@ import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
+import com.devconnect.repository.memory.InMemoryReportRepository;
+import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +32,8 @@ class AdminMenuTest {
     private static final String ACTIVATION_OPTION = "3";
     private static final String MANAGE_CATEGORIES_OPTION = "4";
     private static final String ALL_ARTICLES_OPTION = "5";
-    private static final String SIGN_OUT_OPTION = "6";
+    private static final String SUMMARY_OPTION = "6";
+    private static final String SIGN_OUT_OPTION = "7";
     private static final String RENAME_CATEGORY_OPTION = "3";
     private static final String MANAGE_CATEGORIES_BACK_OPTION = "4";
 
@@ -64,7 +68,8 @@ class AdminMenuTest {
         assertTrue(printed.contains("3. Activate or deactivate user"));
         assertTrue(printed.contains("4. Manage categories"));
         assertTrue(printed.contains("5. View all articles"));
-        assertTrue(printed.contains("6. Sign out"));
+        assertTrue(printed.contains("6. Knowledge-base summary"));
+        assertTrue(printed.contains("7. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -172,6 +177,23 @@ class AdminMenuTest {
     }
 
     @Test
+    void selectingSummaryPrintsKnowledgeBaseSummaryAndReturnsToMenu() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SUMMARY_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(SummaryFlow.HEADING));
+        assertTrue(printed.contains("Total articles: 0"));
+        assertTrue(printed.contains(SummaryFlow.NO_ENCOUNTERS_MESSAGE));
+        assertEqualsAdminMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
     void adminSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession();
@@ -196,7 +218,11 @@ class AdminMenuTest {
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
                 new ManageCategoriesFlow(console, categoryService),
-                new AllArticlesFlow(console, wired.service));
+                new AllArticlesFlow(console, wired.service),
+                new SummaryFlow(
+                        console,
+                        new ReportService(
+                                new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore()))));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
 

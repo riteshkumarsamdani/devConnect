@@ -19,9 +19,12 @@ import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.VerificationService;
+import com.devconnect.repository.memory.InMemoryReportRepository;
+import com.devconnect.repository.memory.InMemoryStore;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -34,7 +37,8 @@ class ReviewerMenuTest {
     private static final String REVIEW_QUEUE_OPTION = "6";
     private static final String VERIFY_ARTICLE_OPTION = "7";
     private static final String CATEGORIES_OPTION = "8";
-    private static final String SIGN_OUT_OPTION = "9";
+    private static final String SUMMARY_OPTION = "9";
+    private static final String SIGN_OUT_OPTION = "10";
     private static final String BACK_OPTION = "5";
     private static final String CATEGORIES_BACK_OPTION = "3";
     private static final String ADD_CATEGORY_OPTION = "2";
@@ -57,7 +61,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("6. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("9. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Manage categories"));
@@ -110,7 +115,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("6. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("9. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(session.isSignedIn());
     }
 
@@ -209,6 +215,22 @@ class ReviewerMenuTest {
     }
 
     @Test
+    void selectingSummaryPrintsKnowledgeBaseSummaryAndReturnsToMenu() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SUMMARY_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(reviewer());
+        ReviewerMenu menu = reviewerMenu(console, session, wiredArticles());
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(SummaryFlow.HEADING));
+        assertTrue(printed.contains("Total articles: 0"));
+        assertTrue(printed.contains(SummaryFlow.NO_ENCOUNTERS_MESSAGE));
+        assertEquals(2, countOccurrences(printed, ReviewerMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void reviewerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
@@ -256,7 +278,8 @@ class ReviewerMenuTest {
         return new ReviewerFlows(
                 reviewQueueFlow(console, wired),
                 verifyArticleFlow(console, wired),
-                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)),
+                summaryFlow(console));
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, WiredArticles wired) {
@@ -270,6 +293,12 @@ class ReviewerMenuTest {
     private static VerificationService verificationService(WiredArticles wired) {
         return new VerificationService(
                 new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+    }
+
+    private static SummaryFlow summaryFlow(ScriptedConsoleIO console) {
+        return new SummaryFlow(
+                console,
+                new ReportService(new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore())));
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {

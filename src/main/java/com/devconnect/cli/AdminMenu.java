@@ -8,7 +8,8 @@ import java.util.Objects;
 /**
  * Signed-in menu for administration. Admin accounts do not receive article authoring or review options.
  * Exposes user administration through View all users, Change user role, and Activate or deactivate user,
- * category administration through Manage categories, and article listing through View all articles.
+ * category administration through Manage categories, article listing through View all articles,
+ * and the knowledge-base summary.
  */
 public final class AdminMenu extends AbstractMenu {
 
@@ -18,6 +19,7 @@ public final class AdminMenu extends AbstractMenu {
     static final String ACTIVATION_LABEL = "Activate or deactivate user";
     static final String MANAGE_CATEGORIES_LABEL = "Manage categories";
     static final String ALL_ARTICLES_LABEL = "View all articles";
+    static final String SUMMARY_LABEL = "Knowledge-base summary";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
@@ -44,6 +46,7 @@ public final class AdminMenu extends AbstractMenu {
                 new MenuOption(ACTIVATION_LABEL, this::activateOrDeactivateUser),
                 new MenuOption(MANAGE_CATEGORIES_LABEL, this::manageCategories),
                 new MenuOption(ALL_ARTICLES_LABEL, this::viewAllArticles),
+                new MenuOption(SUMMARY_LABEL, this::showSummary),
                 new MenuOption(SIGN_OUT_LABEL, this::signOut));
     }
 
@@ -69,6 +72,11 @@ public final class AdminMenu extends AbstractMenu {
 
     private boolean viewAllArticles() {
         adminFlows.allArticles().run(signedInUser);
+        return true;
+    }
+
+    private boolean showSummary() {
+        adminFlows.summary().run(signedInUser);
         return true;
     }
 

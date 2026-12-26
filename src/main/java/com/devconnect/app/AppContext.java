@@ -18,6 +18,7 @@ import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.ReviewerFlows;
 import com.devconnect.cli.SearchFlow;
+import com.devconnect.cli.SummaryFlow;
 import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
@@ -30,6 +31,7 @@ import com.devconnect.repository.CategoryRepository;
 import com.devconnect.repository.ContributorRepository;
 import com.devconnect.repository.EncounterRepository;
 import com.devconnect.repository.RatingRepository;
+import com.devconnect.repository.ReportRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.UserRepository;
@@ -41,6 +43,7 @@ import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteEncounterRepository;
 import com.devconnect.repository.sqlite.SqliteRatingRepository;
+import com.devconnect.repository.sqlite.SqliteReportRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
@@ -54,6 +57,7 @@ import com.devconnect.service.CategoryService;
 import com.devconnect.service.DemoDataService;
 import com.devconnect.service.EncounterService;
 import com.devconnect.service.RatingService;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
@@ -81,6 +85,7 @@ public final class AppContext implements AutoCloseable {
     private final RatingRepository ratings;
     private final EncounterRepository encounters;
     private final SearchRepository searches;
+    private final ReportRepository reports;
     private final SessionContext session;
     private final AuthService authService;
     private final DemoDataService demoDataService;
@@ -92,6 +97,7 @@ public final class AppContext implements AutoCloseable {
     private final VerificationService verificationService;
     private final UserAdminService userAdminService;
     private final CategoryService categoryService;
+    private final ReportService reportService;
 
     public AppContext() {
         this(new ConnectionProvider());
@@ -111,6 +117,7 @@ public final class AppContext implements AutoCloseable {
         this.ratings = new SqliteRatingRepository(connectionProvider);
         this.encounters = new SqliteEncounterRepository(connectionProvider);
         this.searches = new SqliteSearchRepository(connectionProvider);
+        this.reports = new SqliteReportRepository(connectionProvider);
         this.session = new SessionContext();
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         this.authService = new AuthService(users, passwordHasher, session);
@@ -147,6 +154,7 @@ public final class AppContext implements AutoCloseable {
                 Clock.systemDefaultZone());
         this.userAdminService = new UserAdminService(accessPolicy, users);
         this.categoryService = new CategoryService(accessPolicy, categories);
+        this.reportService = new ReportService(accessPolicy, reports);
     }
 
     public void initialize() {
@@ -197,6 +205,10 @@ public final class AppContext implements AutoCloseable {
         return categoryService;
     }
 
+    public ReportService reportService() {
+        return reportService;
+    }
+
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
@@ -220,14 +232,16 @@ public final class AppContext implements AutoCloseable {
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
         CategoriesFlow categoriesFlow = new CategoriesFlow(console, categoryService);
-        ReviewerFlows reviewerFlows = new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow);
+        SummaryFlow summaryFlow = new SummaryFlow(console, reportService);
+        ReviewerFlows reviewerFlows =
+                new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow, summaryFlow);
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         ChangeRoleFlow changeRoleFlow = new ChangeRoleFlow(console, userAdminService);
         ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
         ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(console, categoryService);
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, articleService);
         AdminFlows adminFlows = new AdminFlows(
-                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow);
+                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow, summaryFlow);
         return new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows);
     }
 
@@ -273,6 +287,10 @@ public final class AppContext implements AutoCloseable {
 
     SearchRepository searches() {
         return searches;
+    }
+
+    ReportRepository reports() {
+        return reports;
     }
 
     @Override

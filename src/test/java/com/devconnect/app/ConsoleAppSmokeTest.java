@@ -21,6 +21,7 @@ import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.ReviewerFlows;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.cli.SummaryFlow;
 import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
@@ -38,6 +39,7 @@ import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryContributorRepository;
 import com.devconnect.repository.memory.InMemoryEncounterRepository;
 import com.devconnect.repository.memory.InMemoryRatingRepository;
+import com.devconnect.repository.memory.InMemoryReportRepository;
 import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.repository.memory.InMemoryTagRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
@@ -51,6 +53,7 @@ import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.DemoDataService;
 import com.devconnect.service.RatingService;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
@@ -68,8 +71,8 @@ class ConsoleAppSmokeTest {
     private static final String SIGN_IN_OPTION = "1";
     private static final String LOAD_DEMO_OPTION = "3";
     private static final String SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "9";
-    private static final String ADMIN_SIGN_OUT_OPTION = "6";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
+    private static final String ADMIN_SIGN_OUT_OPTION = "7";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -142,6 +145,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("View all articles"));
+        assertFalse(printed.contains("Knowledge-base summary"));
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -165,6 +169,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Review unverified articles"));
         assertTrue(printed.contains("Verify article"));
         assertTrue(printed.contains("Categories"));
+        assertTrue(printed.contains("Knowledge-base summary"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("Admin menu"));
@@ -194,6 +199,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Activate or deactivate user"));
         assertTrue(printed.contains("Manage categories"));
         assertTrue(printed.contains("View all articles"));
+        assertTrue(printed.contains("Knowledge-base summary"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Developer menu"));
         assertFalse(printed.contains("Search articles"));
@@ -349,7 +355,11 @@ class ConsoleAppSmokeTest {
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         CategoriesFlow categoriesFlow = new CategoriesFlow(
                 console, new CategoryService(new AccessPolicy(), wired.categories));
-        ReviewerFlows reviewerFlows = new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow);
+        SummaryFlow summaryFlow = new SummaryFlow(
+                console,
+                new ReportService(new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore())));
+        ReviewerFlows reviewerFlows =
+                new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow, summaryFlow);
         UserAdminService userAdminService =
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
@@ -359,7 +369,12 @@ class ConsoleAppSmokeTest {
                 console, new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, wired.service);
         AdminFlows adminFlows = new AdminFlows(
-                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow);
+                userListFlow,
+                changeRoleFlow,
+                activationFlow,
+                manageCategoriesFlow,
+                allArticlesFlow,
+                summaryFlow);
         return new ConsoleApp(
                 console,
                 authService,

@@ -17,7 +17,10 @@ import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.repository.memory.InMemoryReportRepository;
+import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.service.CategoryService;
+import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
@@ -33,8 +36,8 @@ import org.junit.jupiter.api.Test;
 class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "9";
-    private static final String ADMIN_SIGN_OUT_OPTION = "6";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
+    private static final String ADMIN_SIGN_OUT_OPTION = "7";
 
     private MainMenuFactory factory;
 
@@ -106,6 +109,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("View all articles"));
+        assertFalse(printed.contains("Knowledge-base summary"));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
@@ -134,6 +138,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains(ReviewerMenu.SUMMARY_LABEL));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
@@ -203,7 +208,8 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains("3. Activate or deactivate user"));
         assertTrue(printed.contains("4. Manage categories"));
         assertTrue(printed.contains("5. View all articles"));
-        assertTrue(printed.contains("6. Sign out"));
+        assertTrue(printed.contains("6. Knowledge-base summary"));
+        assertTrue(printed.contains("7. Sign out"));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -297,7 +303,8 @@ class MainMenuFactoryTest {
         return new ReviewerFlows(
                 reviewQueueFlow(console, wired),
                 verifyArticleFlow(console, wired),
-                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)),
+                summaryFlow(console));
     }
 
     private static AdminFlows adminFlows(ConsoleIO console) {
@@ -311,7 +318,14 @@ class MainMenuFactoryTest {
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
                 new ManageCategoriesFlow(console, categoryService),
-                new AllArticlesFlow(console, wired.service));
+                new AllArticlesFlow(console, wired.service),
+                summaryFlow(console));
+    }
+
+    private static SummaryFlow summaryFlow(ConsoleIO console) {
+        return new SummaryFlow(
+                console,
+                new ReportService(new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore())));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {

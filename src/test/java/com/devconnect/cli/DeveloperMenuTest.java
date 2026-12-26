@@ -50,6 +50,7 @@ class DeveloperMenuTest {
         assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
         assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
+        assertFalse(printed.contains("Knowledge-base summary"));
         assertFalse(printed.contains("View all users"));
     }
 
