@@ -8,6 +8,7 @@ import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.SearchFlow;
+import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
@@ -98,7 +99,8 @@ public final class AppContext implements AutoCloseable {
                 transactionManager,
                 revisionWriter);
         this.searchService = new SearchService(accessPolicy, searches);
-        this.verificationService = new VerificationService(accessPolicy, articles);
+        this.verificationService =
+                new VerificationService(accessPolicy, articles, verifications, transactionManager);
     }
 
     public void initialize() {
@@ -133,12 +135,21 @@ public final class AppContext implements AutoCloseable {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
         VersionHistoryFlow versionHistoryFlow = new VersionHistoryFlow(console, articleService);
+        ArticleView articleView = new ArticleView();
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
-                console, articleService, new ArticleView(), editArticleFlow, versionHistoryFlow);
+                console, articleService, articleView, editArticleFlow, versionHistoryFlow);
         SearchFlow searchFlow = new SearchFlow(console, searchService);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
+        VerifyArticleFlow verifyArticleFlow =
+                new VerifyArticleFlow(console, articleService, verificationService, articleView);
         return new MainMenuFactory(
-                console, authService, searchFlow, createArticleFlow, openArticleFlow, reviewQueueFlow);
+                console,
+                authService,
+                searchFlow,
+                createArticleFlow,
+                openArticleFlow,
+                reviewQueueFlow,
+                verifyArticleFlow);
     }
 
     TransactionManager transactionManager() {

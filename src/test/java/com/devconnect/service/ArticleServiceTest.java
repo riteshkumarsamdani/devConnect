@@ -686,6 +686,11 @@ class ArticleServiceTest {
         public List<ReviewQueueItem> findUnverified() {
             return delegate.findUnverified();
         }
+
+        @Override
+        public void updateVerificationStatus(int articleId, VerificationStatus status) {
+            delegate.updateVerificationStatus(articleId, status);
+        }
     }
 
     private static final class FailOnWriteTagRepository implements TagRepository {

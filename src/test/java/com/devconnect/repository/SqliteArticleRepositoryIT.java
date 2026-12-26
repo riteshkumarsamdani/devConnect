@@ -263,6 +263,36 @@ class SqliteArticleRepositoryIT {
     }
 
     @Test
+    void updateVerificationStatusChangesOnlyStatus() throws SQLException {
+        int articleId = articles.insert(
+                namedArticle("Nightly batch deadlock", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
+        Article stored = articles.findById(articleId).orElseThrow();
+
+        articles.updateVerificationStatus(articleId, VerificationStatus.VERIFIED);
+        Article loaded = articles.findById(articleId).orElseThrow();
+
+        assertEquals(VerificationStatus.VERIFIED, loaded.status());
+        assertEquals(stored.title(), loaded.title());
+        assertEquals(stored.currentVersion(), loaded.currentVersion());
+        assertEquals(stored.updatedAt(), loaded.updatedAt());
+        assertEquals(stored.author().id(), loaded.author().id());
+        assertEquals("Nightly batch deadlock", storedTitle(articleId));
+        assertEquals(1, storedCurrentVersion(articleId));
+        assertEquals(CREATED_AT.toString(), storedUpdatedAt(articleId));
+        assertEquals(alice.id(), storedAuthorId(articleId));
+        assertEquals("VERIFIED", storedStatus(articleId));
+    }
+
+    @Test
+    void updateVerificationStatusThrowsNotFoundForMissingArticle() {
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> articles.updateVerificationStatus(UNKNOWN_ID, VerificationStatus.VERIFIED));
+
+        assertEquals("Article 999 was not found.", exception.getMessage());
+    }
+
+    @Test
     void summariesIncludeRatingAndEncounterCountsWithoutLoadingTheAggregate() throws SQLException {
         int articleId = articles.insert(
                 namedArticle("Rated article", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
@@ -525,6 +555,14 @@ class SqliteArticleRepositoryIT {
 
     private String storedStatus(int articleId) throws SQLException {
         return storedString(articleId, "SELECT verification_status FROM articles WHERE id = ?");
+    }
+
+    private int storedCurrentVersion(int articleId) throws SQLException {
+        return storedInt(articleId, "SELECT current_version FROM articles WHERE id = ?");
+    }
+
+    private String storedUpdatedAt(int articleId) throws SQLException {
+        return storedString(articleId, "SELECT updated_at FROM articles WHERE id = ?");
     }
 
     private String storedSolutionTitle(int solutionId) throws SQLException {

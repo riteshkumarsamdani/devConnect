@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
@@ -29,7 +30,8 @@ class ReviewerMenuTest {
     private static final String CREATE_ARTICLE_OPTION = "2";
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String REVIEW_QUEUE_OPTION = "4";
-    private static final String SIGN_OUT_OPTION = "5";
+    private static final String VERIFY_ARTICLE_OPTION = "5";
+    private static final String SIGN_OUT_OPTION = "6";
     private static final String BACK_OPTION = "3";
 
     @Test
@@ -46,7 +48,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
     }
@@ -92,7 +95,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(session.isSignedIn());
     }
 
@@ -152,6 +156,27 @@ class ReviewerMenuTest {
     }
 
     @Test
+    void selectingVerifyArticleVerifiesADevelopersArticleAndReturnsToTheMenu() {
+        WiredArticles wired = wiredArticles();
+        User developer = ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER);
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                VERIFY_ARTICLE_OPTION, String.valueOf(saved.id()), "1", "Checked on 3.2", SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(reviewer());
+        ReviewerMenu menu = reviewerMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article " + saved.id() + " marked VERIFIED."));
+        assertEquals(VerificationStatus.VERIFIED, wired.articles.findById(saved.id()).orElseThrow().status());
+        assertEquals("Checked on 3.2", wired.verifications.findLatest(saved.id()).orElseThrow().note());
+        assertEquals(2, countOccurrences(printed, ReviewerMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void reviewerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
@@ -182,11 +207,21 @@ class ReviewerMenuTest {
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
                         new VersionHistoryFlow(console, wired.service)),
-                reviewQueueFlow(console, wired));
+                reviewQueueFlow(console, wired),
+                verifyArticleFlow(console, wired));
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, WiredArticles wired) {
-        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), wired.articles));
+        return new ReviewQueueFlow(console, verificationService(wired));
+    }
+
+    private static VerifyArticleFlow verifyArticleFlow(ScriptedConsoleIO console, WiredArticles wired) {
+        return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
+    }
+
+    private static VerificationService verificationService(WiredArticles wired) {
+        return new VerificationService(
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {

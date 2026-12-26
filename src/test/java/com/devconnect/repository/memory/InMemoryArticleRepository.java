@@ -153,6 +153,32 @@ public final class InMemoryArticleRepository implements ArticleRepository {
                 .toList();
     }
 
+    @Override
+    public void updateVerificationStatus(int articleId, VerificationStatus status) {
+        VerificationStatus requiredStatus = requireStatus(status);
+        Article stored = requireExisting(articleId);
+        store.articles.put(articleId, statusCopy(stored, requiredStatus));
+    }
+
+    private Article statusCopy(Article stored, VerificationStatus status) {
+        return new Article(
+                stored.id(),
+                stored.title(),
+                stored.category(),
+                stored.problemDescription(),
+                stored.environment(),
+                stored.rootCause(),
+                stored.troubleshootingSteps(),
+                status,
+                stored.author(),
+                stored.currentVersion(),
+                stored.createdAt(),
+                stored.updatedAt(),
+                stored.solutions(),
+                stored.tags(),
+                MemoryArticles.contributorsOf(stored.id(), store));
+    }
+
     private static ReviewQueueItem reviewQueueItem(Article article) {
         return new ReviewQueueItem(
                 article.id(),
@@ -215,5 +241,12 @@ public final class InMemoryArticleRepository implements ArticleRepository {
             throw new ValidationException("Code snippet is required.");
         }
         return snippet;
+    }
+
+    private static VerificationStatus requireStatus(VerificationStatus status) {
+        if (status == null) {
+            throw new ValidationException("Verification status is required.");
+        }
+        return status;
     }
 }

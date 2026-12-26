@@ -140,6 +140,8 @@ public final class SqliteArticleRepository implements ArticleRepository {
     private static final String UPDATE_SOLUTION = """
             UPDATE solutions SET title = ?, explanation = ? WHERE id = ?
             """;
+    private static final String UPDATE_VERIFICATION_STATUS =
+            "UPDATE articles SET verification_status = ? WHERE id = ?";
     private static final String EXISTS_ARTICLE = "SELECT 1 FROM articles WHERE id = ?";
     private static final String EXISTS_SOLUTION = "SELECT 1 FROM solutions WHERE id = ?";
     private static final String FIND_SUMMARIES_BY_AUTHOR = """
@@ -288,6 +290,17 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 "Articles could not be loaded.",
                 this::mapReviewQueueItem,
                 VerificationStatus.UNVERIFIED.name());
+    }
+
+    @Override
+    public void updateVerificationStatus(int articleId, VerificationStatus status) {
+        VerificationStatus requiredStatus = requireStatus(status);
+        int updatedRows = sqlExecutor.update(
+                UPDATE_VERIFICATION_STATUS,
+                "The article status could not be updated.",
+                requiredStatus.name(),
+                articleId);
+        requireUpdatedArticle(articleId, updatedRows, "The article status could not be updated.");
     }
 
     private int insertArticleRow(Article article) {
@@ -623,6 +636,13 @@ public final class SqliteArticleRepository implements ArticleRepository {
             throw new ValidationException("Code snippet is required.");
         }
         return snippet;
+    }
+
+    private static VerificationStatus requireStatus(VerificationStatus status) {
+        if (status == null) {
+            throw new ValidationException("Verification status is required.");
+        }
+        return status;
     }
 
     private record ArticleHeader(

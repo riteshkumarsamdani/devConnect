@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "5";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "6";
     private static final String ADMIN_SIGN_OUT_OPTION = "1";
 
     @Test
@@ -46,6 +46,7 @@ class RoleMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
+        assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Manage categories"));
@@ -64,7 +65,8 @@ class RoleMenuTest {
                 searchFlow(console),
                 createArticleFlow(console),
                 openArticleFlow(console),
-                reviewQueueFlow(console));
+                reviewQueueFlow(console),
+                verifyArticleFlow(console));
 
         menu.show();
 
@@ -74,7 +76,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains(AdminMenu.TITLE));
@@ -98,6 +101,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("Edit article"));
         assertFalse(printed.contains("Verify"));
+        assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("Rate"));
         assertFalse(printed.contains("encounter"));
         assertFalse(printed.contains("Review unverified"));
@@ -147,7 +151,8 @@ class RoleMenuTest {
                     searchFlow(console),
                     createArticleFlow(console),
                     openArticleFlow(console),
-                    reviewQueueFlow(console));
+                    reviewQueueFlow(console),
+                    verifyArticleFlow(console));
             case ADMIN -> new AdminMenu(console, authService, user);
         };
     }
@@ -173,7 +178,17 @@ class RoleMenuTest {
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), wired.articles));
+        return new ReviewQueueFlow(console, verificationService(wired));
+    }
+
+    private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console) {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
+    }
+
+    private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {
+        return new VerificationService(
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
     }
 
     private static String signOutOption(Role role) {

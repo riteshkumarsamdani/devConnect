@@ -11,6 +11,7 @@ import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
@@ -35,7 +36,7 @@ class ConsoleAppSmokeTest {
     private static final String EXIT_OPTION = "3";
     private static final String SIGN_IN_OPTION = "1";
     private static final String SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "5";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "6";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -98,6 +99,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
         assertFalse(printed.contains("Review unverified articles"));
+        assertFalse(printed.contains("Verify article"));
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -117,6 +119,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("Review unverified articles"));
+        assertTrue(printed.contains("Verify article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Admin menu"));
         assertFalse(session.isSignedIn());
@@ -141,6 +144,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Review unverified articles"));
+        assertFalse(printed.contains("Verify article"));
         assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
     }
@@ -224,22 +228,32 @@ class ConsoleAppSmokeTest {
     private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
+        SearchFlow searchFlow = new SearchFlow(
+                console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
+        VerificationService verificationService = new VerificationService(
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+        ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
+        ArticleView articleView = new ArticleView();
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
                 console,
                 wired.service,
-                new ArticleView(),
+                articleView,
                 new EditArticleFlow(console, wired.service),
                 new VersionHistoryFlow(console, wired.service));
-        SearchFlow searchFlow = new SearchFlow(
-                console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
-        ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(
-                console, new VerificationService(new AccessPolicy(), wired.articles));
+        VerifyArticleFlow verifyArticleFlow =
+                new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         return new ConsoleApp(
                 console,
                 authService,
                 session,
                 new MainMenuFactory(
-                        console, authService, searchFlow, createArticleFlow, openArticleFlow, reviewQueueFlow));
+                        console,
+                        authService,
+                        searchFlow,
+                        createArticleFlow,
+                        openArticleFlow,
+                        reviewQueueFlow,
+                        verifyArticleFlow));
     }
 
     private static User registerAda(AuthService authService) {

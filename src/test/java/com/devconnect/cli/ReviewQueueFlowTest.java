@@ -14,6 +14,8 @@ import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.repository.ArticleRepository;
+import com.devconnect.repository.memory.ImmediateTransactionManager;
+import com.devconnect.repository.memory.InMemoryVerificationRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
@@ -131,7 +133,13 @@ class ReviewQueueFlowTest {
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, ArticleRepository articles) {
-        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), articles));
+        return new ReviewQueueFlow(
+                console,
+                new VerificationService(
+                        new AccessPolicy(),
+                        articles,
+                        new InMemoryVerificationRepository(),
+                        new ImmediateTransactionManager()));
     }
 
     private Article createNamed(User author, String title) {
@@ -231,6 +239,11 @@ class ReviewQueueFlowTest {
 
         @Override
         public List<ReviewQueueItem> findUnverified() {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public void updateVerificationStatus(int articleId, VerificationStatus status) {
             throw new DataAccessException("Articles could not be loaded.");
         }
     }

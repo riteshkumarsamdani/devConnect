@@ -70,7 +70,11 @@ class ReviewQueueIT {
                 new SqliteVerificationRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
-        verificationService = new VerificationService(accessPolicy, articles);
+        verificationService = new VerificationService(
+                accessPolicy,
+                articles,
+                new SqliteVerificationRepository(connectionProvider),
+                transactionManager);
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "5";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "6";
 
     private MainMenuFactory factory;
 
@@ -43,7 +43,8 @@ class MainMenuFactoryTest {
                 searchFlow(console),
                 createArticleFlow(console),
                 openArticleFlow(console),
-                reviewQueueFlow(console));
+                reviewQueueFlow(console),
+                verifyArticleFlow(console));
     }
 
     @Test
@@ -87,7 +88,8 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console));
+                        reviewQueueFlow(console),
+                        verifyArticleFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -101,6 +103,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
     }
 
     @Test
@@ -113,7 +116,8 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console));
+                        reviewQueueFlow(console),
+                        verifyArticleFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -123,6 +127,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
     }
 
     @Test
@@ -137,7 +142,8 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
-                        reviewQueueFlow(console, wired));
+                        reviewQueueFlow(console, wired),
+                        verifyArticleFlow(console, wired));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -159,7 +165,8 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
-                        reviewQueueFlow(console, wired));
+                        reviewQueueFlow(console, wired),
+                        verifyArticleFlow(console, wired));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -179,7 +186,8 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console));
+                        reviewQueueFlow(console),
+                        verifyArticleFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
@@ -193,6 +201,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Rate"));
         assertFalse(printed.contains("encounter"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
     }
 
     private static AuthService authService(SessionContext session) {
@@ -229,7 +238,20 @@ class MainMenuFactoryTest {
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console, WiredArticles wired) {
-        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), wired.articles));
+        return new ReviewQueueFlow(console, verificationService(wired));
+    }
+
+    private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console) {
+        return verifyArticleFlow(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console, WiredArticles wired) {
+        return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
+    }
+
+    private static VerificationService verificationService(WiredArticles wired) {
+        return new VerificationService(
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

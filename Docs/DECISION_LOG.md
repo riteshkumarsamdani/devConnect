@@ -14,6 +14,7 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 | D-007 | Create-article transaction boundary | Accepted | Persistence |
 | D-008 | Case-insensitive `LIKE` search instead of SQLite FTS5 | Accepted | Persistence |
 | D-009 | Transactional article edit with full-text plain snapshots | Accepted | Persistence |
+| D-010 | Transactional verification decision and dedicated status update | Accepted | Persistence |
 
 ---
 
@@ -98,6 +99,15 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - **Why This Option:** Full snapshots match the ER diagram (Q8) and render older versions directly without reconstructing state across rows. Writing history before the update matches FR-17, and `ArticleRevisionWriter` centralizes the BR-05 rollback boundary for both unit tests and `EditTransactionIT`.
 - **Trade-offs / Consequences:** Snapshots duplicate solution and snippet text on each revision, and `ImmediateTransactionManager` unit tests cannot prove rollback on their own—SQLite integration tests (`EditTransactionIT`) carry that proof. Later solution/snippet/tag edits (E07-S02) and contributor writes (E07-S03) must go through `ArticleRevisionWriter` instead of bypassing it.
 
+## D-010: Transactional verification decision and dedicated status update
+- **Status:** Accepted
+- **Date:** 2026-12
+- **Context:** Reviewers mark articles `VERIFIED` or return them to `UNVERIFIED` with a required note (FR-20, BR-03, Q15). Live article status and the verification audit trail must stay consistent, and verification must not alter body fields, `current_version`, `updated_at`, `article_versions`, or `article_contributors`.
+- **Decision:** In `VerificationService.setStatus`, enforce reviewer permission, non-null status, article existence, non-author eligibility (`Article.canBeVerifiedBy`), and non-blank note, then insert a `verifications` row and call `ArticleRepository.updateVerificationStatus` inside one `TransactionManager` boundary. Re-verification appends a new row. Capture `reviewed_at` with `LocalDateTime.now()`.
+- **Alternatives Considered:** Reusing `ArticleRepository.updateContent`; updating only `articles.verification_status`; writing the two tables without a transaction; injecting `Clock`.
+- **Why This Option:** `updateVerificationStatus` updates only `verification_status` so stale article objects cannot overwrite body or version columns. One transaction keeps the audit record and live status aligned when either write fails, proven by SQLite triggers in `VerificationFlowIT`.
+- **Trade-offs / Consequences:** Immediate-transaction unit tests cannot prove rollback alone; `VerificationFlowIT` carries that proof. `LocalDateTime.now()` matches `ArticleRevisionWriter` and keeps `VerificationService` free of `Clock` plumbing until a time-sensitive story (such as E09 encounters) requires it.
+
 ---
 
 ## Upcoming Decisions to Record as You Build
@@ -105,12 +115,12 @@ Record of critical technical decisions, alternatives considered, and trade-offs 
 - [x] **Article versioning:** Full content snapshot per revision vs storing deltas.
 - [ ] **Deletion policy:** Soft delete/archive vs hard delete with cascade rules.
 - [x] **Role enforcement:** Exact permission matrix enforced inside service methods.
-- [x] **Transaction boundaries:** Create article is recorded in D-007; article edit is recorded in D-009. Later multi-table writes still need entries.
+- [x] **Transaction boundaries:** Create article is recorded in D-007; article edit is recorded in D-009; verification is recorded in D-010. Later multi-table writes still need entries.
 - [x] **Search implementation:** Case-insensitive `LIKE` queries vs SQLite FTS.
 - [ ] **Error handling:** Domain exception hierarchy and CLI error mapping.
 
 ## Entry Template (copy above when adding a new decision)
-## D-010: Short Decision Title
+## D-011: Short Decision Title
 - **Status:** Proposed | Accepted | Superseded by D-00X
 - **Date:** YYYY-MM
 - **Context:** Problem or constraint that forced this choice.
