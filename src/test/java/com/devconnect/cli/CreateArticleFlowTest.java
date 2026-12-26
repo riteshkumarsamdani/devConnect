@@ -2,7 +2,10 @@ package com.devconnect.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.devconnect.exception.EndOfInputException;
 
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
@@ -74,5 +77,21 @@ class CreateArticleFlowTest {
         assertTrue(wired.articles.findAll().isEmpty());
         assertFalse(printed.contains(CreateArticleFlow.SAVED_PREFIX));
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void abandonedCreateArticleOnEndOfInputPropagatesAndWritesNothing() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "Nightly batch deadlock",
+                "1",
+                "Two updates wait on each other.");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+
+        assertThrows(EndOfInputException.class, () -> flow.run(developer));
+
+        assertTrue(wired.articles.findAll().isEmpty());
+        assertTrue(wired.articleVersions.findByArticle(1).isEmpty());
+        assertTrue(wired.articleVersions.find(1, 1).isEmpty());
+        assertEquals(1, wired.tags.findOrCreate("eof-write-probe").id());
     }
 }

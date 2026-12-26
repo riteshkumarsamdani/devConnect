@@ -40,14 +40,14 @@ public final class ConnectionProvider implements AutoCloseable {
         this.connectionOpener = Objects.requireNonNull(connectionOpener, "connectionOpener");
     }
 
-    public Connection connection() {
+    public synchronized Connection connection() {
         if (connection == null) {
             connection = openConnection();
         }
         return connection;
     }
 
-    boolean hasOpenConnection() {
+    synchronized boolean hasOpenConnection() {
         try {
             return connection != null && !connection.isClosed();
         } catch (SQLException exception) {
@@ -56,7 +56,7 @@ public final class ConnectionProvider implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         if (connection == null) {
             return;
         }

@@ -31,7 +31,9 @@ import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
+import com.devconnect.repository.CategoryRepository;
 import com.devconnect.repository.SearchRepository;
+import com.devconnect.repository.UserRepository;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
 import com.devconnect.repository.memory.InMemoryArticleRepository;
 import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
@@ -312,6 +314,71 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Goodbye."));
     }
 
+    @Test
+    void unexpectedExceptionInMenuPrintsGenericMessageWithoutLeakingDetailsAndKeepsRunning() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD, "2", SIGN_OUT_OPTION, EXIT_OPTION);
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        ConsoleApp app = consoleAppWithCreateCategories(
+                console, authService, session, unusedDemoDataService(), wired, new FailingCategoryRepository());
+
+        app.run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ConsoleApp.UNEXPECTED_ERROR_MESSAGE));
+        assertFalse(printed.contains("SELECT"));
+        assertFalse(printed.contains("secret-pass"));
+        assertFalse(printed.contains("password"));
+        assertFalse(printed.contains("IllegalStateException"));
+        assertFalse(printed.contains("at com.devconnect"));
+        assertTrue(printed.contains("Goodbye."));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void endOfInputMidCreateArticlePrintsGoodbyeWithoutSavingAnything() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
+        registerAda(authService);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                SIGN_IN_OPTION, "ada", PASSWORD, "2", "Nightly batch deadlock");
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        ConsoleApp app = consoleAppWithCreateCategories(
+                console, authService, session, unusedDemoDataService(), wired, wired.categories);
+
+        app.run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Goodbye."));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+        assertTrue(wired.articles.findAll().isEmpty());
+    }
+
+    @Test
+    void unexpectedExceptionInAuthFlowPrintsGenericMessageAndKeepsRunning() {
+        SessionContext session = new SessionContext();
+        AuthService authService = authService(session);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(LOAD_DEMO_OPTION, EXIT_OPTION);
+        DemoDataService demoDataService = failingLookupDemoDataService();
+
+        consoleApp(console, authService, session, demoDataService).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ConsoleApp.UNEXPECTED_ERROR_MESSAGE));
+        assertFalse(printed.contains("SELECT"));
+        assertFalse(printed.contains("password"));
+        assertFalse(printed.contains("IllegalStateException"));
+        assertFalse(printed.contains("at com.devconnect"));
+        assertTrue(printed.contains("Goodbye."));
+        assertFalse(session.isSignedIn());
+    }
+
     private static void assertEqualsEntryMenuShownTwice(String printed) {
         int first = printed.indexOf("Entry menu");
         int second = printed.indexOf("Entry menu", first + "Entry menu".length());
@@ -329,7 +396,19 @@ class ConsoleAppSmokeTest {
             SessionContext session,
             DemoDataService demoDataService) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
+        return consoleAppWithCreateCategories(
+                console, authService, session, demoDataService, wired, wired.categories);
+    }
+
+    private static ConsoleApp consoleAppWithCreateCategories(
+            ScriptedConsoleIO console,
+            AuthService authService,
+            SessionContext session,
+            DemoDataService demoDataService,
+            ArticleCreationFixtures.WiredArticles wired,
+            CategoryRepository createArticleCategories) {
+        CreateArticleFlow createArticleFlow =
+                new CreateArticleFlow(console, wired.service, createArticleCategories);
         SearchFlow searchFlow = new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
@@ -399,6 +478,42 @@ class ConsoleAppSmokeTest {
 
     private static DemoDataService unusedDemoDataService() {
         return demoDataService(new InMemoryUserRepository(), new SmokePasswordHasher());
+    }
+
+    private static DemoDataService failingLookupDemoDataService() {
+        InMemoryStore store = new InMemoryStore();
+        InMemoryCategoryRepository categories = new InMemoryCategoryRepository(store);
+        InMemoryTagRepository tags = new InMemoryTagRepository(store);
+        InMemoryArticleRepository articles = new InMemoryArticleRepository(store);
+        InMemoryArticleVersionRepository articleVersions = new InMemoryArticleVersionRepository(store);
+        InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
+        InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
+        InMemoryRatingRepository ratings = new InMemoryRatingRepository(store);
+        InMemoryEncounterRepository encounters = new InMemoryEncounterRepository(store);
+        ImmediateTransactionManager transactions = new ImmediateTransactionManager();
+        AccessPolicy accessPolicy = new AccessPolicy();
+        ArticleService articleService = new ArticleService(
+                accessPolicy,
+                new ArticleValidator(categories),
+                articles,
+                tags,
+                categories,
+                articleVersions,
+                verifications,
+                ratings,
+                encounters,
+                transactions,
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
+        return new DemoDataService(
+                new FailingLookupUserRepository(),
+                new SmokePasswordHasher(),
+                transactions,
+                categories,
+                articleService,
+                new VerificationService(accessPolicy, articles, verifications, transactions),
+                new RatingService(accessPolicy, articles, ratings),
+                encounters,
+                Clock.systemUTC());
     }
 
     private static DemoDataService demoDataService(InMemoryUserRepository users, PasswordHasher passwordHasher) {
@@ -476,6 +591,82 @@ class ConsoleAppSmokeTest {
         @Override
         public List<ArticleSummary> search(SearchCriteria criteria) {
             return List.of();
+        }
+    }
+
+    private static final class FailingCategoryRepository implements CategoryRepository {
+
+        @Override
+        public Category save(Category category) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.Optional<Category> findById(int categoryId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.Optional<Category> findByName(String name) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Category> findAll() {
+            throw new IllegalStateException("SELECT * FROM users WHERE password='secret-pass'");
+        }
+
+        @Override
+        public void rename(int categoryId, String newName) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    private static final class FailingLookupUserRepository implements UserRepository {
+
+        @Override
+        public User save(User user) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.Optional<User> findById(int userId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.Optional<User> findByUsername(String username) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean existsByUsername(String username) {
+            throw new IllegalStateException("SELECT password FROM users");
+        }
+
+        @Override
+        public boolean existsByEmail(String email) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<User> findAll() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void updateRole(int userId, Role role) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void updateActive(int userId, boolean active) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int countActiveAdmins() {
+            throw new UnsupportedOperationException();
         }
     }
 }

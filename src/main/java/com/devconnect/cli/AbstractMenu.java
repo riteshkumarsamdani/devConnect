@@ -1,5 +1,7 @@
 package com.devconnect.cli;
 
+import com.devconnect.exception.DevConnectException;
+import com.devconnect.exception.EndOfInputException;
 import java.util.List;
 import java.util.Objects;
 
@@ -10,6 +12,7 @@ import java.util.Objects;
 public abstract class AbstractMenu implements Menu {
 
     static final String INVALID_OPTION_MESSAGE = "Invalid option";
+    static final String FALLBACK_ERROR_MESSAGE = "The requested action could not be completed.";
     private static final String SELECTION_PROMPT = "Select an option: ";
 
     private final ConsoleIO console;
@@ -54,10 +57,23 @@ public abstract class AbstractMenu implements Menu {
             console.print("");
             return true;
         }
-        return options.get(selection - 1).action().execute();
+        try {
+            return options.get(selection - 1).action().execute();
+        } catch (EndOfInputException endOfInput) {
+            throw endOfInput;
+        } catch (DevConnectException failure) {
+            console.print(displayMessage(failure));
+            console.print("");
+            return true;
+        }
     }
 
     private static boolean isValidSelection(int selection, int optionCount) {
         return selection >= 1 && selection <= optionCount;
+    }
+
+    private static String displayMessage(DevConnectException failure) {
+        String message = failure.getMessage();
+        return message == null || message.isBlank() ? FALLBACK_ERROR_MESSAGE : message;
     }
 }

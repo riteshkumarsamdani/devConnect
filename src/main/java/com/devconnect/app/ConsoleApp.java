@@ -17,6 +17,7 @@ public final class ConsoleApp {
     private static final String APPLICATION_TITLE = "DevConnect";
     private static final String APPLICATION_SUBTITLE =
             "Internal Engineering Knowledge & Troubleshooting Platform";
+    static final String UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Your last action was not saved.";
 
     private final ConsoleIO console;
     private final AuthService authService;
@@ -38,7 +39,9 @@ public final class ConsoleApp {
     }
 
     public static void main(String[] args) {
-        try (AppContext context = new AppContext()) {
+        AppContext context = new AppContext();
+        Thread shutdownHook = registerShutdownHook(context);
+        try (context) {
             context.initialize();
             ConsoleIO console = new StdConsoleIO();
             new ConsoleApp(
@@ -51,6 +54,8 @@ public final class ConsoleApp {
         } catch (DataAccessException exception) {
             reportStartupFailure(exception);
             System.exit(1);
+        } finally {
+            removeShutdownHook(shutdownHook);
         }
     }
 
@@ -73,13 +78,20 @@ public final class ConsoleApp {
 
     private void showMenusUntilExit() {
         while (true) {
-            if (session.isSignedIn()) {
-                showSignedInMenu();
-            } else {
-                new AuthMenu(console, authService, demoDataService).show();
-                if (!session.isSignedIn()) {
-                    return;
+            try {
+                if (session.isSignedIn()) {
+                    showSignedInMenu();
+                } else {
+                    new AuthMenu(console, authService, demoDataService).show();
+                    if (!session.isSignedIn()) {
+                        return;
+                    }
                 }
+            } catch (EndOfInputException endOfInput) {
+                throw endOfInput;
+            } catch (RuntimeException unexpected) {
+                console.print(UNEXPECTED_ERROR_MESSAGE);
+                console.print("");
             }
         }
     }
@@ -92,5 +104,27 @@ public final class ConsoleApp {
 
     private void printGoodbye() {
         console.print("Goodbye.");
+    }
+
+    private static Thread registerShutdownHook(AppContext context) {
+        Thread shutdownHook = new Thread(() -> closeQuietly(context), "devconnect-shutdown");
+        Runtime.getRuntime().addShutdownHook(shutdownHook);
+        return shutdownHook;
+    }
+
+    private static void removeShutdownHook(Thread shutdownHook) {
+        try {
+            Runtime.getRuntime().removeShutdownHook(shutdownHook);
+        } catch (IllegalStateException shutdownInProgress) {
+            // JVM shutdown is already running the hook.
+        }
+    }
+
+    private static void closeQuietly(AppContext context) {
+        try {
+            context.close();
+        } catch (DataAccessException ignored) {
+            // Avoid printing a stack trace while the JVM is shutting down.
+        }
     }
 }
