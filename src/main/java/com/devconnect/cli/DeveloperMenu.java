@@ -16,30 +16,19 @@ public class DeveloperMenu extends AbstractMenu {
     static final String CREATE_ARTICLE_LABEL = "Create article";
     static final String OPEN_ARTICLE_LABEL = "Open article by id";
     static final String MY_ARTICLES_LABEL = "My articles";
+    static final String FREQUENT_PROBLEMS_LABEL = "Frequently encountered problems";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
     private final User signedInUser;
-    private final SearchFlow searchFlow;
-    private final CreateArticleFlow createArticleFlow;
-    private final OpenArticleFlow openArticleFlow;
-    private final MyArticlesFlow myArticlesFlow;
+    private final AuthoringFlows authoringFlows;
 
     public DeveloperMenu(
-            ConsoleIO console,
-            AuthService authService,
-            User signedInUser,
-            SearchFlow searchFlow,
-            CreateArticleFlow createArticleFlow,
-            OpenArticleFlow openArticleFlow,
-            MyArticlesFlow myArticlesFlow) {
+            ConsoleIO console, AuthService authService, User signedInUser, AuthoringFlows authoringFlows) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
-        this.searchFlow = Objects.requireNonNull(searchFlow, "searchFlow");
-        this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
-        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
-        this.myArticlesFlow = Objects.requireNonNull(myArticlesFlow, "myArticlesFlow");
+        this.authoringFlows = Objects.requireNonNull(authoringFlows, "authoringFlows");
     }
 
     @Override
@@ -55,7 +44,12 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     protected final List<MenuOption> authoringOptions() {
-        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption(), myArticlesOption());
+        return List.of(
+                searchArticlesOption(),
+                createArticleOption(),
+                openArticleOption(),
+                myArticlesOption(),
+                frequentProblemsOption());
     }
 
     protected final User signedInUser() {
@@ -67,7 +61,7 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     private boolean searchArticles() {
-        searchFlow.run(signedInUser);
+        authoringFlows.search().run(signedInUser);
         return true;
     }
 
@@ -80,7 +74,7 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     private boolean createArticle() {
-        createArticleFlow.run(signedInUser);
+        authoringFlows.createArticle().run(signedInUser);
         return true;
     }
 
@@ -89,7 +83,7 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     private boolean openArticle() {
-        openArticleFlow.run(signedInUser);
+        authoringFlows.openArticle().run(signedInUser);
         return true;
     }
 
@@ -98,7 +92,16 @@ public class DeveloperMenu extends AbstractMenu {
     }
 
     private boolean myArticles() {
-        myArticlesFlow.run(signedInUser);
+        authoringFlows.myArticles().run(signedInUser);
+        return true;
+    }
+
+    private MenuOption frequentProblemsOption() {
+        return new MenuOption(FREQUENT_PROBLEMS_LABEL, this::frequentProblems);
+    }
+
+    private boolean frequentProblems() {
+        authoringFlows.frequentProblems().run(signedInUser);
         return true;
     }
 

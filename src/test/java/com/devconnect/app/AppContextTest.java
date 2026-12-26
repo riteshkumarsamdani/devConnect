@@ -67,7 +67,7 @@ class AppContextTest {
             context.initialize();
             context.authService().register(registrationRequest());
             User signedInUser = context.authService().login("ada", PASSWORD.toCharArray());
-            ScriptedConsoleIO console = new ScriptedConsoleIO("5");
+            ScriptedConsoleIO console = new ScriptedConsoleIO("6");
             MainMenuFactory factory = context.mainMenuFactory(console);
 
             factory.forUser(signedInUser).show();
@@ -77,6 +77,7 @@ class AppContextTest {
             assertTrue(console.capturedOutput().contains("Create article"));
             assertTrue(console.capturedOutput().contains("Open article by id"));
             assertTrue(console.capturedOutput().contains("My articles"));
+            assertTrue(console.capturedOutput().contains("Frequently encountered problems"));
             assertFalse(context.session().isSignedIn());
         }
     }

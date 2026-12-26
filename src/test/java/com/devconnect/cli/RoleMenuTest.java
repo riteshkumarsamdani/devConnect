@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 class RoleMenuTest {
 
-    private static final String DEVELOPER_SIGN_OUT_OPTION = "5";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "8";
+    private static final String DEVELOPER_SIGN_OUT_OPTION = "6";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "9";
     private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     @Test
@@ -33,13 +33,7 @@ class RoleMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(DEVELOPER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.DEVELOPER);
         DeveloperMenu menu = new DeveloperMenu(
-                console,
-                authService(session),
-                signedInUser(Role.DEVELOPER),
-                searchFlow(console),
-                createArticleFlow(console),
-                openArticleFlow(console),
-                myArticlesFlow(console));
+                console, authService(session), signedInUser(Role.DEVELOPER), authoringFlows(console));
 
         menu.show();
 
@@ -49,7 +43,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
-        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
@@ -71,10 +66,7 @@ class RoleMenuTest {
                 console,
                 authService(session),
                 signedInUser(Role.REVIEWER),
-                searchFlow(console),
-                createArticleFlow(console),
-                openArticleFlow(console),
-                myArticlesFlow(console),
+                authoringFlows(console),
                 reviewerFlows(console));
 
         menu.show();
@@ -85,10 +77,11 @@ class RoleMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
-        assertTrue(printed.contains("5. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
-        assertTrue(printed.contains("6. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("7. " + ReviewerMenu.CATEGORIES_LABEL));
-        assertTrue(printed.contains("8. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("9. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
@@ -121,6 +114,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("My articles"));
+        assertFalse(printed.contains("Frequently encountered problems"));
         assertFalse(printed.contains("Edit article"));
         assertFalse(printed.contains("Verify"));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
@@ -159,23 +153,9 @@ class RoleMenuTest {
         AuthService authService = authService(session);
         User user = signedInUser(role);
         return switch (role) {
-            case DEVELOPER -> new DeveloperMenu(
-                    console,
-                    authService,
-                    user,
-                    searchFlow(console),
-                    createArticleFlow(console),
-                    openArticleFlow(console),
-                    myArticlesFlow(console));
+            case DEVELOPER -> new DeveloperMenu(console, authService, user, authoringFlows(console));
             case REVIEWER -> new ReviewerMenu(
-                    console,
-                    authService,
-                    user,
-                    searchFlow(console),
-                    createArticleFlow(console),
-                    openArticleFlow(console),
-                    myArticlesFlow(console),
-                    reviewerFlows(console));
+                    console, authService, user, authoringFlows(console), reviewerFlows(console));
             case ADMIN -> new AdminMenu(console, authService, user, adminFlows(console));
         };
     }
@@ -188,6 +168,20 @@ class RoleMenuTest {
 
     private static AuthService authService(SessionContext session) {
         return new AuthService(new InMemoryUserRepository(), new UnusedPasswordHasher(), session);
+    }
+
+    private static AuthoringFlows authoringFlows(ConsoleIO console) {
+        return new AuthoringFlows(
+                searchFlow(console),
+                createArticleFlow(console),
+                openArticleFlow(console),
+                myArticlesFlow(console),
+                frequentProblemsFlow(console));
+    }
+
+    private static FrequentProblemsFlow frequentProblemsFlow(ConsoleIO console) {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        return new FrequentProblemsFlow(console, wired.encounterService, wired.categories);
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {

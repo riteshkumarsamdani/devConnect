@@ -1,0 +1,118 @@
+package com.devconnect.cli;
+
+import com.devconnect.domain.Category;
+import com.devconnect.domain.User;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.exception.AuthorizationException;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.exception.ValidationException;
+import com.devconnect.repository.CategoryRepository;
+import com.devconnect.service.EncounterService;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Lists frequently encountered problems, optionally filtered by technology,
+ * and returns to the caller menu.
+ */
+public final class FrequentProblemsFlow {
+
+    static final String HEADING = "Frequently encountered problems";
+    static final String TECHNOLOGY_PROMPT = "Technology (blank for all): ";
+    static final String EMPTY_MESSAGE = "No encounters logged";
+    static final String RESULTS_HEADER = "Title | Technology | Encounters | Avg rating | Status";
+    static final String INVALID_NUMBER_MESSAGE = "Please enter a number.";
+    static final String INVALID_OPTION_MESSAGE = "Invalid option";
+
+    private final ConsoleIO console;
+    private final EncounterService encounterService;
+    private final CategoryRepository categories;
+
+    public FrequentProblemsFlow(
+            ConsoleIO console, EncounterService encounterService, CategoryRepository categories) {
+        this.console = Objects.requireNonNull(console, "console");
+        this.encounterService = Objects.requireNonNull(encounterService, "encounterService");
+        this.categories = Objects.requireNonNull(categories, "categories");
+    }
+
+    public void run(User signedInUser) {
+        try {
+            Optional<Integer> categoryId = readCategoryId();
+            List<ArticleSummary> results = encounterService.getFrequentProblems(signedInUser, categoryId);
+            printResults(results);
+        } catch (AuthorizationException | ValidationException | DataAccessException failure) {
+            console.print(failure.getMessage());
+            console.print("");
+        }
+    }
+
+    private Optional<Integer> readCategoryId() {
+        List<Category> available = categories.findAll();
+        if (available.isEmpty()) {
+            return Optional.empty();
+        }
+        printCategories(available);
+        while (true) {
+            String rawChoice = console.readOptional(TECHNOLOGY_PROMPT);
+            if (rawChoice.isEmpty()) {
+                return Optional.empty();
+            }
+            Optional<Integer> categoryId = selectedCategoryId(rawChoice, available);
+            if (categoryId.isPresent()) {
+                return categoryId;
+            }
+        }
+    }
+
+    private void printCategories(List<Category> available) {
+        for (int index = 0; index < available.size(); index++) {
+            console.print((index + 1) + ". " + available.get(index).name());
+        }
+    }
+
+    private Optional<Integer> selectedCategoryId(String rawChoice, List<Category> available) {
+        try {
+            int choice = Integer.parseInt(rawChoice);
+            if (choice < 1 || choice > available.size()) {
+                console.print(INVALID_OPTION_MESSAGE);
+                return Optional.empty();
+            }
+            return Optional.of(available.get(choice - 1).id());
+        } catch (NumberFormatException invalidNumber) {
+            console.print(INVALID_NUMBER_MESSAGE);
+            return Optional.empty();
+        }
+    }
+
+    private void printResults(List<ArticleSummary> results) {
+        if (results.isEmpty()) {
+            console.print(EMPTY_MESSAGE);
+            console.print("");
+            return;
+        }
+        console.print(HEADING);
+        console.print(RESULTS_HEADER);
+        for (ArticleSummary result : results) {
+            console.print(formatRow(result));
+        }
+        console.print("");
+    }
+
+    private static String formatRow(ArticleSummary result) {
+        return result.title()
+                + " | "
+                + result.technology()
+                + " | "
+                + result.encounterCount()
+                + " | "
+                + formatAverageRating(result.averageRating())
+                + " | "
+                + result.status();
+    }
+
+    private static String formatAverageRating(Double avg) {
+        return avg == null ? "" : String.format(Locale.ROOT, "%.1f", avg);
+    }
+}

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Article;
+import com.devconnect.domain.Category;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Encounter;
 import com.devconnect.domain.Role;
@@ -149,9 +150,118 @@ class EncounterServiceTest {
         assertEquals(0, encounters.callCount());
     }
 
+    @Test
+    void frequentProblemsExcludesZeroCountAndOrdersByCountDescThenTitleAsc() {
+        Article top = createNamed(developer, wired.sql.id(), "Nightly batch deadlock");
+        Article beta = createNamed(developer, wired.sql.id(), "beta leak");
+        Article alpha = createNamed(developer, wired.sql.id(), "Alpha deadlock");
+        createNamed(developer, wired.sql.id(), "Unused article");
+        encounterService.logEncounter(top.id(), developer);
+        encounterService.logEncounter(top.id(), reviewer);
+        encounterService.logEncounter(top.id(), bob);
+        encounterService.logEncounter(beta.id(), bob);
+        encounterService.logEncounter(alpha.id(), bob);
+
+        List<ArticleSummary> frequent = encounterService.getFrequentProblems(developer, Optional.empty());
+
+        assertEquals(3, frequent.size());
+        assertEquals(
+                List.of("Nightly batch deadlock", "Alpha deadlock", "beta leak"),
+                frequent.stream().map(ArticleSummary::title).toList());
+        assertEquals(3, frequent.getFirst().encounterCount());
+        assertEquals(1, frequent.get(1).encounterCount());
+        assertEquals(1, frequent.get(2).encounterCount());
+    }
+
+    @Test
+    void frequentProblemsInCategoryReturnsOnlyMatchingCategory() {
+        Category java = wired.categories.save(new Category(0, "Java"));
+        Article sqlArticle = createNamed(developer, wired.sql.id(), "SQL deadlock");
+        Article javaArticle = createNamed(developer, java.id(), "Java leak");
+        encounterService.logEncounter(sqlArticle.id(), bob);
+        encounterService.logEncounter(javaArticle.id(), bob);
+
+        List<ArticleSummary> frequent =
+                encounterService.getFrequentProblems(developer, Optional.of(wired.sql.id()));
+
+        assertEquals(1, frequent.size());
+        assertEquals("SQL deadlock", frequent.getFirst().title());
+        assertEquals("SQL", frequent.getFirst().technology());
+    }
+
+    @Test
+    void frequentProblemsReturnsEmptyListWhenNoEncountersExist() {
+        createArticle(developer);
+
+        List<ArticleSummary> frequent = encounterService.getFrequentProblems(developer, Optional.empty());
+
+        assertEquals(List.of(), frequent);
+    }
+
+    @Test
+    void nullCategoryFilterIsRejectedBeforeRepositoryCall() {
+        RejectingArticleRepository articles = new RejectingArticleRepository();
+        RejectingEncounterRepository encounters = new RejectingEncounterRepository();
+        EncounterService rejectingService =
+                new EncounterService(new AccessPolicy(), articles, encounters, clock);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> rejectingService.getFrequentProblems(developer, null));
+
+        assertEquals(EncounterService.CATEGORY_FILTER_REQUIRED, exception.getMessage());
+        assertEquals(0, articles.callCount());
+        assertEquals(0, encounters.callCount());
+    }
+
+    @Test
+    void adminCannotViewFrequentProblemsBeforeAnyRepositoryCall() {
+        RejectingArticleRepository articles = new RejectingArticleRepository();
+        RejectingEncounterRepository encounters = new RejectingEncounterRepository();
+        EncounterService rejectingService =
+                new EncounterService(new AccessPolicy(), articles, encounters, clock);
+
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> rejectingService.getFrequentProblems(admin, Optional.empty()));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+        assertEquals(0, articles.callCount());
+        assertEquals(0, encounters.callCount());
+    }
+
+    @Test
+    void nullActorCannotViewFrequentProblemsBeforeAnyRepositoryCall() {
+        RejectingArticleRepository articles = new RejectingArticleRepository();
+        RejectingEncounterRepository encounters = new RejectingEncounterRepository();
+        EncounterService rejectingService =
+                new EncounterService(new AccessPolicy(), articles, encounters, clock);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> rejectingService.getFrequentProblems(null, Optional.empty()));
+
+        assertEquals(AccessPolicy.USER_REQUIRED, exception.getMessage());
+        assertEquals(0, articles.callCount());
+        assertEquals(0, encounters.callCount());
+    }
+
     private Article createArticle(User author) {
         ArticleDraft draft = ArticleCreationFixtures.completeDraft(wired.sql.id());
         return wired.service.createArticle(author, draft);
+    }
+
+    private Article createNamed(User author, int categoryId, String title) {
+        ArticleDraft draft = ArticleCreationFixtures.completeDraft(categoryId);
+        return wired.service.createArticle(
+                author,
+                new ArticleDraft(
+                        title,
+                        draft.categoryId(),
+                        draft.problemDescription(),
+                        draft.environment(),
+                        draft.rootCause(),
+                        draft.troubleshootingSteps(),
+                        draft.tags(),
+                        draft.solutions()));
     }
 
     private static final class MutableClock extends Clock {

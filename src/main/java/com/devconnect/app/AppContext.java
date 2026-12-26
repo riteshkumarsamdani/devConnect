@@ -7,8 +7,10 @@ import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CategoriesFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.ConsoleIO;
+import com.devconnect.cli.AuthoringFlows;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.EditArticleFlow;
+import com.devconnect.cli.FrequentProblemsFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.ManageCategoriesFlow;
 import com.devconnect.cli.MyArticlesFlow;
@@ -201,6 +203,10 @@ public final class AppContext implements AutoCloseable {
                 encounterService);
         SearchFlow searchFlow = new SearchFlow(console, searchService, categories);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService);
+        FrequentProblemsFlow frequentProblemsFlow =
+                new FrequentProblemsFlow(console, encounterService, categories);
+        AuthoringFlows authoringFlows = new AuthoringFlows(
+                searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
@@ -213,15 +219,7 @@ public final class AppContext implements AutoCloseable {
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, articleService);
         AdminFlows adminFlows = new AdminFlows(
                 userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow);
-        return new MainMenuFactory(
-                console,
-                authService,
-                searchFlow,
-                createArticleFlow,
-                openArticleFlow,
-                myArticlesFlow,
-                reviewerFlows,
-                adminFlows);
+        return new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows);
     }
 
     TransactionManager transactionManager() {

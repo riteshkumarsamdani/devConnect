@@ -29,7 +29,8 @@ class DeveloperMenuTest {
     private static final String CREATE_ARTICLE_OPTION = "2";
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String MY_ARTICLES_OPTION = "4";
-    private static final String SIGN_OUT_OPTION = "5";
+    private static final String FREQUENT_PROBLEMS_OPTION = "5";
+    private static final String SIGN_OUT_OPTION = "6";
     private static final String BACK_OPTION = "5";
 
     @Test
@@ -46,7 +47,8 @@ class DeveloperMenuTest {
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
-        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains("View all users"));
     }
@@ -136,6 +138,26 @@ class DeveloperMenuTest {
     }
 
     @Test
+    void selectingFrequentProblemsPrintsRankedRowsAndReturnsToMenu() {
+        WiredArticles wired = wiredArticles();
+        Article saved = wired.service.createArticle(
+                developer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        wired.encounterService.logEncounter(saved.id(), ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(FREQUENT_PROBLEMS_OPTION, "", SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(developer());
+        DeveloperMenu menu = developerMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
+        assertTrue(printed.contains(FrequentProblemsFlow.RESULTS_HEADER));
+        assertTrue(printed.contains(saved.title()));
+        assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void developerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(developer());
@@ -157,9 +179,12 @@ class DeveloperMenuTest {
             ScriptedConsoleIO console, SessionContext session, WiredArticles wired, SearchFlow searchFlow) {
         User signedInUser = developer();
         return new DeveloperMenu(
-                console,
-                authService(session),
-                signedInUser,
+                console, authService(session), signedInUser, authoringFlows(console, wired, searchFlow));
+    }
+
+    private static AuthoringFlows authoringFlows(
+            ScriptedConsoleIO console, WiredArticles wired, SearchFlow searchFlow) {
+        return new AuthoringFlows(
                 searchFlow,
                 new CreateArticleFlow(console, wired.service, wired.categories),
                 new OpenArticleFlow(
@@ -170,7 +195,8 @@ class DeveloperMenuTest {
                         new VersionHistoryFlow(console, wired.service),
                         wired.ratingService,
                         wired.encounterService),
-                new MyArticlesFlow(console, wired.service));
+                new MyArticlesFlow(console, wired.service),
+                new FrequentProblemsFlow(console, wired.encounterService, wired.categories));
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {

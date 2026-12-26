@@ -7,9 +7,11 @@ import com.devconnect.cli.ActivationFlow;
 import com.devconnect.cli.AdminFlows;
 import com.devconnect.cli.AllArticlesFlow;
 import com.devconnect.cli.ArticleView;
+import com.devconnect.cli.AuthoringFlows;
 import com.devconnect.cli.CategoriesFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.CreateArticleFlow;
+import com.devconnect.cli.FrequentProblemsFlow;
 import com.devconnect.cli.ManageCategoriesFlow;
 import com.devconnect.cli.MyArticlesFlow;
 import com.devconnect.cli.EditArticleFlow;
@@ -51,8 +53,8 @@ class ConsoleAppSmokeTest {
     private static final String EXIT_OPTION = "4";
     private static final String SIGN_IN_OPTION = "1";
     private static final String LOAD_DEMO_OPTION = "3";
-    private static final String SIGN_OUT_OPTION = "5";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "8";
+    private static final String SIGN_OUT_OPTION = "6";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "9";
     private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     @Test
@@ -115,6 +117,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("My articles"));
+        assertTrue(printed.contains("Frequently encountered problems"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains(PASSWORD));
         assertFalse(printed.contains("Review unverified articles"));
@@ -144,6 +147,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Search articles"));
         assertTrue(printed.contains("Create article"));
         assertTrue(printed.contains("My articles"));
+        assertTrue(printed.contains("Frequently encountered problems"));
         assertTrue(printed.contains("Review unverified articles"));
         assertTrue(printed.contains("Verify article"));
         assertTrue(printed.contains("Categories"));
@@ -181,6 +185,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("My articles"));
+        assertFalse(printed.contains("Frequently encountered problems"));
         assertFalse(printed.contains("Review unverified articles"));
         assertFalse(printed.contains("Verify article"));
         assertFalse(session.isSignedIn());
@@ -322,6 +327,10 @@ class ConsoleAppSmokeTest {
                 wired.ratingService,
                 wired.encounterService);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service);
+        FrequentProblemsFlow frequentProblemsFlow =
+                new FrequentProblemsFlow(console, wired.encounterService, wired.categories);
+        AuthoringFlows authoringFlows = new AuthoringFlows(
+                searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         CategoriesFlow categoriesFlow = new CategoriesFlow(
@@ -342,15 +351,7 @@ class ConsoleAppSmokeTest {
                 authService,
                 demoDataService,
                 session,
-                new MainMenuFactory(
-                        console,
-                        authService,
-                        searchFlow,
-                        createArticleFlow,
-                        openArticleFlow,
-                        myArticlesFlow,
-                        reviewerFlows,
-                        adminFlows));
+                new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows));
     }
 
     private static User registerAda(AuthService authService) {

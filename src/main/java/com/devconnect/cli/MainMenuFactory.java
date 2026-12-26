@@ -14,28 +14,19 @@ public final class MainMenuFactory {
 
     private final ConsoleIO console;
     private final AuthService authService;
-    private final SearchFlow searchFlow;
-    private final CreateArticleFlow createArticleFlow;
-    private final OpenArticleFlow openArticleFlow;
-    private final MyArticlesFlow myArticlesFlow;
+    private final AuthoringFlows authoringFlows;
     private final ReviewerFlows reviewerFlows;
     private final AdminFlows adminFlows;
 
     public MainMenuFactory(
             ConsoleIO console,
             AuthService authService,
-            SearchFlow searchFlow,
-            CreateArticleFlow createArticleFlow,
-            OpenArticleFlow openArticleFlow,
-            MyArticlesFlow myArticlesFlow,
+            AuthoringFlows authoringFlows,
             ReviewerFlows reviewerFlows,
             AdminFlows adminFlows) {
         this.console = Objects.requireNonNull(console, "console");
         this.authService = Objects.requireNonNull(authService, "authService");
-        this.searchFlow = Objects.requireNonNull(searchFlow, "searchFlow");
-        this.createArticleFlow = Objects.requireNonNull(createArticleFlow, "createArticleFlow");
-        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
-        this.myArticlesFlow = Objects.requireNonNull(myArticlesFlow, "myArticlesFlow");
+        this.authoringFlows = Objects.requireNonNull(authoringFlows, "authoringFlows");
         this.reviewerFlows = Objects.requireNonNull(reviewerFlows, "reviewerFlows");
         this.adminFlows = Objects.requireNonNull(adminFlows, "adminFlows");
     }
@@ -43,23 +34,9 @@ public final class MainMenuFactory {
     public Menu forUser(User user) {
         User signedInUser = requireUser(user);
         return switch (signedInUser.role()) {
-            case DEVELOPER -> new DeveloperMenu(
-                    console,
-                    authService,
-                    signedInUser,
-                    searchFlow,
-                    createArticleFlow,
-                    openArticleFlow,
-                    myArticlesFlow);
+            case DEVELOPER -> new DeveloperMenu(console, authService, signedInUser, authoringFlows);
             case REVIEWER -> new ReviewerMenu(
-                    console,
-                    authService,
-                    signedInUser,
-                    searchFlow,
-                    createArticleFlow,
-                    openArticleFlow,
-                    myArticlesFlow,
-                    reviewerFlows);
+                    console, authService, signedInUser, authoringFlows, reviewerFlows);
             case ADMIN -> new AdminMenu(console, authService, signedInUser, adminFlows);
         };
     }
