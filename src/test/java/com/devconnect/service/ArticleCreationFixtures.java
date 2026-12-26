@@ -11,11 +11,13 @@ import com.devconnect.repository.memory.InMemoryArticleRepository;
 import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryContributorRepository;
+import com.devconnect.repository.memory.InMemoryEncounterRepository;
 import com.devconnect.repository.memory.InMemoryRatingRepository;
 import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.repository.memory.InMemoryTagRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.repository.memory.InMemoryVerificationRepository;
+import java.time.Clock;
 import java.util.List;
 
 public final class ArticleCreationFixtures {
@@ -84,6 +86,7 @@ public final class ArticleCreationFixtures {
         public final InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
         public final InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
         public final InMemoryRatingRepository ratings = new InMemoryRatingRepository(store);
+        public final InMemoryEncounterRepository encounters = new InMemoryEncounterRepository(store);
         public final ArticleValidator validator = new ArticleValidator(categories);
         public final ImmediateTransactionManager transactions = new ImmediateTransactionManager();
         public final ArticleRevisionWriter revisionWriter =
@@ -97,9 +100,12 @@ public final class ArticleCreationFixtures {
                 articleVersions,
                 verifications,
                 ratings,
+                encounters,
                 transactions,
                 revisionWriter);
         public final RatingService ratingService = new RatingService(new AccessPolicy(), articles, ratings);
+        public final EncounterService encounterService =
+                new EncounterService(new AccessPolicy(), articles, encounters, Clock.systemDefaultZone());
         public final Category sql;
 
         private WiredArticles() {

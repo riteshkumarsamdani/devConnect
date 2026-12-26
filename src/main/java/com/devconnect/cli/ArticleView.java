@@ -53,6 +53,7 @@ public final class ArticleView {
         appendLine(output, "Contributors: " + joinedOrNone(details.contributorNames()));
         appendLine(output, "Tags: " + tagNamesOrNone(article.tags()));
         appendLine(output, "Rating: " + formatRating(details.ratingSummary()));
+        appendLine(output, "Encounters: " + details.encounterCount());
         appendLine(output, "Created: " + format(article.createdAt()));
         appendLine(output, "Updated: " + format(article.updatedAt()));
         appendBlank(output);

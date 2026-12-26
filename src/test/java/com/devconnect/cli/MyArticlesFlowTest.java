@@ -142,6 +142,7 @@ class MyArticlesFlowTest {
                 wired.articleVersions,
                 wired.verifications,
                 wired.ratings,
+                wired.encounters,
                 transactions,
                 new ArticleRevisionWriter(articles, wired.articleVersions, wired.contributors, transactions));
     }

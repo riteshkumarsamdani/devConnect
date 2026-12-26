@@ -40,6 +40,7 @@ class AppContextTest {
             assertNotNull(context.demoDataService());
             assertNotNull(context.articleService());
             assertNotNull(context.ratingService());
+            assertNotNull(context.encounterService());
             assertNotNull(context.searchService());
             assertNotNull(context.verificationService());
             assertNotNull(context.userAdminService());
@@ -54,6 +55,7 @@ class AppContextTest {
             assertNotNull(context.contributors());
             assertNotNull(context.verifications());
             assertNotNull(context.ratings());
+            assertNotNull(context.encounters());
         }
     }
 

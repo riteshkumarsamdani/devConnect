@@ -5,11 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Article;
+import com.devconnect.domain.Encounter;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.repository.EncounterRepository;
+import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import com.devconnect.service.EncounterService;
+import java.time.Clock;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +26,8 @@ class OpenArticleFlowTest {
     private static final String EDIT_OPTION = "1";
     private static final String VERSION_HISTORY_OPTION = "2";
     private static final String RATE_OPTION = "3";
-    private static final String BACK_OPTION = "4";
+    private static final String ENCOUNTER_OPTION = "4";
+    private static final String BACK_OPTION = "5";
     private static final String GO_BACK_FROM_HISTORY = "0";
     private static final String EDIT_TEXT_OPTION = "1";
     private static final String EDIT_BACK_OPTION = "6";
@@ -48,7 +57,8 @@ class OpenArticleFlowTest {
         assertTrue(printed.contains("1. Edit article"));
         assertTrue(printed.contains("2. Version history"));
         assertTrue(printed.contains("3. Rate article"));
-        assertTrue(printed.contains("4. Back"));
+        assertTrue(printed.contains("4. I encountered this"));
+        assertTrue(printed.contains("5. Back"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -243,6 +253,83 @@ class OpenArticleFlowTest {
         assertFalse(sixPrinted.contains("at com.devconnect"));
     }
 
+    @Test
+    void encounterActionLogsFirstEncounterAndRerendersIncrementedCount() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), ENCOUNTER_OPTION, BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Encounter logged for today."));
+        assertTrue(printed.contains("Encounters: 1"));
+        assertEquals(1, wired.encounters.countFor(saved.id()));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void duplicateEncounterSameDayPrintsAlreadyLoggedTodayWithoutReIncrementing() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), ENCOUNTER_OPTION, ENCOUNTER_OPTION, BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Encounter logged for today."));
+        assertTrue(printed.contains("Already logged today"));
+        assertEquals(1, wired.encounters.countFor(saved.id()));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void authorCanLogEncounterFromOpenArticleFlow() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), ENCOUNTER_OPTION, BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Encounter logged for today."));
+        assertTrue(printed.contains("Encounters: 1"));
+        assertEquals(1, wired.encounters.countFor(saved.id()));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void encounterFailurePrintsMessageWithoutStackTrace() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), ENCOUNTER_OPTION, BACK_OPTION);
+        OpenArticleFlow flow = new OpenArticleFlow(
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService,
+                new EncounterService(
+                        new AccessPolicy(),
+                        wired.articles,
+                        new FailingEncounterRepository(),
+                        Clock.systemDefaultZone()));
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("The encounter could not be saved."));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
     private Article createArticle() {
         return wired.service.createArticle(developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
     }
@@ -254,7 +341,8 @@ class OpenArticleFlowTest {
                 new ArticleView(),
                 new EditArticleFlow(console, wired.service),
                 new VersionHistoryFlow(console, wired.service),
-                wired.ratingService);
+                wired.ratingService,
+                wired.encounterService);
     }
 
     private static int countOccurrences(String text, String fragment) {
@@ -265,5 +353,28 @@ class OpenArticleFlowTest {
             index += fragment.length();
         }
         return count;
+    }
+
+    private static final class FailingEncounterRepository implements EncounterRepository {
+
+        @Override
+        public boolean addIfAbsent(Encounter encounter) {
+            throw new DataAccessException("The encounter could not be saved.");
+        }
+
+        @Override
+        public int countFor(int articleId) {
+            return 0;
+        }
+
+        @Override
+        public List<ArticleSummary> frequentProblems() {
+            return List.of();
+        }
+
+        @Override
+        public List<ArticleSummary> frequentProblemsInCategory(int categoryId) {
+            return List.of();
+        }
     }
 }

@@ -47,8 +47,7 @@ class SearchFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Keyword: "));
         assertTrue(printed.contains(SearchFlow.RESULTS_HEADER));
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED |  | 0"));
-        assertFalse(printed.contains("Encounter"));
+        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED |  | 0 | 0"));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("No ratings yet"));
         assertFalse(printed.contains("Exception"));
@@ -65,7 +64,23 @@ class SearchFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2"));
+        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2 | 0"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void searchResultPrintsEncounterCount() {
+        ArticleSummary encountered = new ArticleSummary(
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, 4.5, 2, 3);
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
+        SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(encountered)));
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(SearchFlow.RESULTS_HEADER));
+        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2 | 3"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }

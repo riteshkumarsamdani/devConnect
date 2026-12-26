@@ -1020,6 +1020,7 @@ class ArticleServiceTest {
                 wired.articleVersions,
                 wired.verifications,
                 wired.ratings,
+                wired.encounters,
                 new ImmediateTransactionManager(),
                 new ArticleRevisionWriter(
                         articles,
@@ -1067,6 +1068,7 @@ class ArticleServiceTest {
                 wired.articleVersions,
                 wired.verifications,
                 wired.ratings,
+                wired.encounters,
                 new ImmediateTransactionManager(),
                 new ArticleRevisionWriter(
                         wired.articles,

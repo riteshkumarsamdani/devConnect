@@ -23,6 +23,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.ArticleVersionRepository;
 import com.devconnect.repository.CategoryRepository;
+import com.devconnect.repository.EncounterRepository;
 import com.devconnect.repository.RatingRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
@@ -64,6 +65,7 @@ public final class ArticleService {
     private final ArticleVersionRepository articleVersions;
     private final VerificationRepository verifications;
     private final RatingRepository ratings;
+    private final EncounterRepository encounters;
     private final TransactionManager transactionManager;
     private final ArticleRevisionWriter revisionWriter;
 
@@ -76,6 +78,7 @@ public final class ArticleService {
             ArticleVersionRepository articleVersions,
             VerificationRepository verifications,
             RatingRepository ratings,
+            EncounterRepository encounters,
             TransactionManager transactionManager,
             ArticleRevisionWriter revisionWriter) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
@@ -86,6 +89,7 @@ public final class ArticleService {
         this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
         this.verifications = Objects.requireNonNull(verifications, "verifications");
         this.ratings = Objects.requireNonNull(ratings, "ratings");
+        this.encounters = Objects.requireNonNull(encounters, "encounters");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
         this.revisionWriter = Objects.requireNonNull(revisionWriter, "revisionWriter");
     }
@@ -106,8 +110,15 @@ public final class ArticleService {
         String authorName = article.author().fullName();
         List<String> contributorNames = article.contributors().stream().map(User::fullName).toList();
         RatingSummary ratingSummary = ratings.summaryFor(articleId);
+        int encounterCount = encounters.countFor(articleId);
         return new ArticleDetails(
-                article, authorName, contributorNames, latestVerification, versions, ratingSummary);
+                article,
+                authorName,
+                contributorNames,
+                latestVerification,
+                versions,
+                ratingSummary,
+                encounterCount);
     }
 
     public Article editArticle(User actor, int articleId, ArticleEdit edit, String changeNote) {

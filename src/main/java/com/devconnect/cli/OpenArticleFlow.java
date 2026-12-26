@@ -8,6 +8,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
+import com.devconnect.service.EncounterService;
 import com.devconnect.service.RatingService;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,9 @@ public final class OpenArticleFlow {
     static final String EDIT_LABEL = "Edit article";
     static final String VERSION_HISTORY_LABEL = "Version history";
     static final String RATE_LABEL = "Rate article";
+    static final String ENCOUNTER_LABEL = "I encountered this";
+    static final String ENCOUNTER_LOGGED_MESSAGE = "Encounter logged for today.";
+    static final String ALREADY_LOGGED_MESSAGE = "Already logged today";
     static final String SCORE_PROMPT = "Score (1-5): ";
     static final String INVALID_SCORE_MESSAGE = "Score must be a whole number from 1 to 5";
     private static final String BACK_LABEL = "Back";
@@ -33,6 +37,7 @@ public final class OpenArticleFlow {
     private final EditArticleFlow editArticleFlow;
     private final VersionHistoryFlow versionHistoryFlow;
     private final RatingService ratingService;
+    private final EncounterService encounterService;
 
     public OpenArticleFlow(
             ConsoleIO console,
@@ -40,13 +45,15 @@ public final class OpenArticleFlow {
             ArticleView articleView,
             EditArticleFlow editArticleFlow,
             VersionHistoryFlow versionHistoryFlow,
-            RatingService ratingService) {
+            RatingService ratingService,
+            EncounterService encounterService) {
         this.console = Objects.requireNonNull(console, "console");
         this.articleService = Objects.requireNonNull(articleService, "articleService");
         this.articleView = Objects.requireNonNull(articleView, "articleView");
         this.editArticleFlow = Objects.requireNonNull(editArticleFlow, "editArticleFlow");
         this.versionHistoryFlow = Objects.requireNonNull(versionHistoryFlow, "versionHistoryFlow");
         this.ratingService = Objects.requireNonNull(ratingService, "ratingService");
+        this.encounterService = Objects.requireNonNull(encounterService, "encounterService");
     }
 
     public void run(User signedInUser) {
@@ -87,6 +94,7 @@ public final class OpenArticleFlow {
                     new MenuOption(EDIT_LABEL, this::editCurrentArticle),
                     new MenuOption(VERSION_HISTORY_LABEL, this::showVersionHistory),
                     new MenuOption(RATE_LABEL, this::rateCurrentArticle),
+                    new MenuOption(ENCOUNTER_LABEL, this::logEncounterForCurrentArticle),
                     new MenuOption(BACK_LABEL, () -> false));
         }
 
@@ -119,6 +127,28 @@ public final class OpenArticleFlow {
                 currentDetails = articleService.getArticleDetails(signedInUser, currentDetails.article().id());
                 console.print(articleView.render(currentDetails));
                 console.print("");
+            } catch (ValidationException
+                    | AuthorizationException
+                    | NotFoundException
+                    | DataAccessException failure) {
+                console.print(failure.getMessage());
+                console.print("");
+            }
+            return true;
+        }
+
+        private boolean logEncounterForCurrentArticle() {
+            try {
+                boolean added = encounterService.logEncounter(currentDetails.article().id(), signedInUser);
+                if (added) {
+                    console.print(ENCOUNTER_LOGGED_MESSAGE);
+                    currentDetails = articleService.getArticleDetails(signedInUser, currentDetails.article().id());
+                    console.print(articleView.render(currentDetails));
+                    console.print("");
+                } else {
+                    console.print(ALREADY_LOGGED_MESSAGE);
+                    console.print("");
+                }
             } catch (ValidationException
                     | AuthorizationException
                     | NotFoundException

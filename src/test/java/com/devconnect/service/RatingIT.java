@@ -22,6 +22,7 @@ import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
+import com.devconnect.repository.sqlite.SqliteEncounterRepository;
 import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
@@ -72,6 +73,7 @@ class RatingIT {
                 articleVersions,
                 verifications,
                 ratings,
+                new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
         ratingService = new RatingService(accessPolicy, articles, ratings);

@@ -25,6 +25,7 @@ import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteEncounterRepository;
 import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
@@ -75,6 +76,7 @@ class OpenArticleIT {
                 articleVersions,
                 verifications,
                 new SqliteRatingRepository(connectionProvider),
+                new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));

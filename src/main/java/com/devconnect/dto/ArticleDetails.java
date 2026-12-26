@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Read model for opening one article. The rating summary is included; encounter values arrive later.
+ * Read model for opening one article. The rating summary and encounter count are included.
  */
 public record ArticleDetails(
         Article article,
@@ -16,7 +16,8 @@ public record ArticleDetails(
         List<String> contributorNames,
         Optional<Verification> latestVerification,
         List<ArticleVersion> versions,
-        RatingSummary ratingSummary) {
+        RatingSummary ratingSummary,
+        int encounterCount) {
 
     public ArticleDetails {
         article = requireArticle(article);
@@ -25,6 +26,9 @@ public record ArticleDetails(
         latestVerification = requireLatestVerification(latestVerification);
         versions = copyVersions(versions);
         ratingSummary = requireRatingSummary(ratingSummary);
+        if (encounterCount < 0) {
+            throw new ValidationException("Encounter count cannot be negative.");
+        }
     }
 
     private static Article requireArticle(Article article) {

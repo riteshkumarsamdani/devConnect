@@ -260,7 +260,8 @@ class RoleMenuTest {
                 new ArticleView(),
                 new EditArticleFlow(console, wired.service),
                 new VersionHistoryFlow(console, wired.service),
-                wired.ratingService);
+                wired.ratingService,
+                wired.encounterService);
     }
 
     private static User signedInUser(Role role) {

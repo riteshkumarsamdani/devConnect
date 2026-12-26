@@ -107,15 +107,21 @@ class ArticleViewTest {
     }
 
     @Test
-    void omitsEncountersAndPasswordHashes() {
+    void rendersZeroEncountersAndOmitsPasswordHashes() {
         String rendered = articleView.render(completeDetails());
 
         assertTrue(rendered.contains("Rating: " + ArticleView.NO_RATINGS));
-        assertFalse(rendered.contains("Encounter"));
-        assertFalse(rendered.contains("encounter"));
+        assertTrue(rendered.contains("Encounters: 0"));
         assertFalse(rendered.contains("0.0"));
         assertFalse(rendered.contains("stored-hash-"));
         assertFalse(rendered.contains("password"));
+    }
+
+    @Test
+    void rendersNonZeroEncounterCount() {
+        String rendered = articleView.render(detailsWithEncounterCount(3));
+
+        assertTrue(rendered.contains("Encounters: 3"));
     }
 
     @Test
@@ -166,7 +172,8 @@ class ArticleViewTest {
                 List.of(contributor.fullName()),
                 Optional.of(verification(article.id(), reviewer, VerificationStatus.VERIFIED)),
                 List.of(history(article.id(), author)),
-                RatingSummary.none());
+                RatingSummary.none(),
+                0);
     }
 
     private static ArticleDetails minimalDetails() {
@@ -183,7 +190,7 @@ class ArticleViewTest {
                 List.of(solutionWithoutSnippet(
                         author, "Lock tables in a fixed order", "Acquire locks from parent to child.")));
         return new ArticleDetails(
-                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none());
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none(), 0);
     }
 
     private static ArticleDetails detailsWithBlankSnippetExplanation() {
@@ -199,7 +206,7 @@ class ArticleViewTest {
                 Set.of(),
                 List.of(solutionWithSnippet(author, new CodeSnippet(1, "SQL", "LOCK TABLE parent;", ""))));
         return new ArticleDetails(
-                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none());
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none(), 0);
     }
 
     private static ArticleDetails unverifiedArticleWithPreviousVerification() {
@@ -222,7 +229,8 @@ class ArticleViewTest {
                 List.of(),
                 Optional.of(verification(article.id(), reviewer, VerificationStatus.VERIFIED)),
                 List.of(),
-                RatingSummary.none());
+                RatingSummary.none(),
+                0);
     }
 
     private static ArticleDetails detailsWithRating(RatingSummary ratingSummary) {
@@ -239,7 +247,30 @@ class ArticleViewTest {
                 List.of(solutionWithoutSnippet(
                         author, "Lock tables in a fixed order", "Acquire locks from parent to child.")));
         return new ArticleDetails(
-                article, author.fullName(), List.of(), Optional.empty(), List.of(), ratingSummary);
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), ratingSummary, 0);
+    }
+
+    private static ArticleDetails detailsWithEncounterCount(int encounterCount) {
+        User author = user(1, "alice", Role.DEVELOPER);
+        Article article = article(
+                1,
+                author,
+                VerificationStatus.UNVERIFIED,
+                1,
+                "",
+                "",
+                List.of(),
+                Set.of(),
+                List.of(solutionWithoutSnippet(
+                        author, "Lock tables in a fixed order", "Acquire locks from parent to child.")));
+        return new ArticleDetails(
+                article,
+                author.fullName(),
+                List.of(),
+                Optional.empty(),
+                List.of(),
+                RatingSummary.none(),
+                encounterCount);
     }
 
     private static Article article(

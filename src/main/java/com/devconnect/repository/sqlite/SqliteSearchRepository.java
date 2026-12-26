@@ -45,7 +45,7 @@ public final class SqliteSearchRepository implements SearchRepository {
                 statusFrom(resultSet.getString("verification_status")),
                 averageRating,
                 ratingCount,
-                0);
+                resultSet.getInt("encounter_count"));
     }
 
     private static VerificationStatus statusFrom(String storedStatus) {

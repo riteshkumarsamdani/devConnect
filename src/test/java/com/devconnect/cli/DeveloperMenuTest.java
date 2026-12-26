@@ -30,7 +30,7 @@ class DeveloperMenuTest {
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String MY_ARTICLES_OPTION = "4";
     private static final String SIGN_OUT_OPTION = "5";
-    private static final String BACK_OPTION = "4";
+    private static final String BACK_OPTION = "5";
 
     @Test
     void developerMenuDisplaysTheCreateArticleOption() {
@@ -168,7 +168,8 @@ class DeveloperMenuTest {
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
                         new VersionHistoryFlow(console, wired.service),
-                        wired.ratingService),
+                        wired.ratingService,
+                        wired.encounterService),
                 new MyArticlesFlow(console, wired.service));
     }
 
