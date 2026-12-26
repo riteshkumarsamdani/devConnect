@@ -105,6 +105,20 @@ public final class ArticleService {
         return revisionWriter.saveRevision(current, actor, note, incoming);
     }
 
+    public List<ArticleVersion> listVersions(User actor, int articleId) {
+        accessPolicy.requireAuthor(actor);
+        requireArticle(articleId);
+        return articleVersions.findByArticle(articleId);
+    }
+
+    public ArticleVersion getVersion(User actor, int articleId, int versionNumber) {
+        accessPolicy.requireAuthor(actor);
+        requireArticle(articleId);
+        return articleVersions.find(articleId, versionNumber)
+                .orElseThrow(() -> new NotFoundException(
+                        "Version " + versionNumber + " was not found."));
+    }
+
     private Article saveNewArticle(User actor, ArticleDraft draft) {
         Category category = requireCategory(draft.categoryId());
         LocalDateTime savedAt = LocalDateTime.now();
@@ -168,6 +182,11 @@ public final class ArticleService {
             resolved.add(tags.findOrCreate(tagName));
         }
         return resolved;
+    }
+
+    private Article requireArticle(int articleId) {
+        return articles.findById(articleId)
+                .orElseThrow(() -> new NotFoundException("Article " + articleId + " was not found."));
     }
 
     private Category requireCategory(Integer categoryId) {

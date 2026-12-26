@@ -7,6 +7,7 @@ import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.SearchFlow;
+import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.DatabaseInitializer;
 import com.devconnect.infra.JdbcTransactionManager;
@@ -123,8 +124,9 @@ public final class AppContext implements AutoCloseable {
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
-        OpenArticleFlow openArticleFlow =
-                new OpenArticleFlow(console, articleService, new ArticleView(), editArticleFlow);
+        VersionHistoryFlow versionHistoryFlow = new VersionHistoryFlow(console, articleService);
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(
+                console, articleService, new ArticleView(), editArticleFlow, versionHistoryFlow);
         SearchFlow searchFlow = new SearchFlow(console, searchService);
         return new MainMenuFactory(console, authService, searchFlow, createArticleFlow, openArticleFlow);
     }

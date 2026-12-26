@@ -169,7 +169,11 @@ class RoleMenuTest {
     private static OpenArticleFlow openArticleFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new OpenArticleFlow(
-                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service));
     }
 
     private static User signedInUser(Role role) {

@@ -16,7 +16,9 @@ import org.junit.jupiter.api.Test;
 class OpenArticleFlowTest {
 
     private static final String EDIT_OPTION = "1";
-    private static final String BACK_OPTION = "2";
+    private static final String VERSION_HISTORY_OPTION = "2";
+    private static final String BACK_OPTION = "3";
+    private static final String GO_BACK_FROM_HISTORY = "0";
 
     private WiredArticles wired;
     private User developer;
@@ -39,7 +41,8 @@ class OpenArticleFlowTest {
         assertTrue(printed.contains("Article #" + saved.id() + ": " + saved.title()));
         assertTrue(printed.contains("Article actions"));
         assertTrue(printed.contains("1. Edit article"));
-        assertTrue(printed.contains("2. Back"));
+        assertTrue(printed.contains("2. Version history"));
+        assertTrue(printed.contains("3. Back"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -125,13 +128,35 @@ class OpenArticleFlowTest {
         assertFalse(printed.contains("at com.devconnect"));
     }
 
+    @Test
+    void selectingVersionHistoryThenGoingBackReturnsToArticleActions() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()),
+                VERSION_HISTORY_OPTION,
+                GO_BACK_FROM_HISTORY,
+                BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(VersionHistoryFlow.HEADING));
+        assertEquals(2, countOccurrences(printed, "Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
     private Article createArticle() {
         return wired.service.createArticle(developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
     }
 
     private OpenArticleFlow openArticleFlow(ScriptedConsoleIO console) {
         return new OpenArticleFlow(
-                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service));
     }
 
     private static int countOccurrences(String text, String fragment) {

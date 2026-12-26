@@ -434,6 +434,95 @@ class ArticleServiceTest {
     }
 
     @Test
+    void listingVersionsAfterTwoEditsReturnsHistoryRowsOneAndTwoWithoutGaps() {
+        Article original = createThreeVersionArticle();
+
+        List<ArticleVersion> history = wired.service.listVersions(developer, original.id());
+        Article current = wired.articles.findById(original.id()).orElseThrow();
+
+        assertEquals(List.of(1, 2), history.stream().map(ArticleVersion::versionNumber).toList());
+        assertEquals(3, current.currentVersion());
+    }
+
+    @Test
+    void firstHistorySnapshotEqualsTheOriginalArticleText() {
+        Article original = createThreeVersionArticle();
+
+        ArticleVersion firstVersion = wired.service.getVersion(developer, original.id(), 1);
+
+        assertEquals(ArticleSnapshotFormatter.format(original), firstVersion.snapshot());
+    }
+
+    @Test
+    void newlyCreatedArticleHasAnEmptyVersionHistory() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        List<ArticleVersion> history = wired.service.listVersions(developer, saved.id());
+
+        assertTrue(history.isEmpty());
+    }
+
+    @Test
+    void missingVersionNumberIsRejected() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class, () -> wired.service.getVersion(developer, saved.id(), 7));
+
+        assertEquals("Version 7 was not found.", exception.getMessage());
+    }
+
+    @Test
+    void listingVersionsForAMissingArticleIsRejected() {
+        NotFoundException exception = assertThrows(
+                NotFoundException.class, () -> wired.service.listVersions(developer, 999));
+
+        assertEquals("Article 999 was not found.", exception.getMessage());
+    }
+
+    @Test
+    void readingAVersionForAMissingArticleIsRejected() {
+        NotFoundException exception = assertThrows(
+                NotFoundException.class, () -> wired.service.getVersion(developer, 999, 1));
+
+        assertEquals("Article 999 was not found.", exception.getMessage());
+    }
+
+    @Test
+    void adminCannotListVersionsBeforeAnyArticleLookup() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class, () -> wired.service.listVersions(admin, 999));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void adminCannotReadAVersionBeforeAnyArticleLookup() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class, () -> wired.service.getVersion(admin, 999, 1));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void nullActorCannotListVersions() {
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> wired.service.listVersions(null, 1));
+
+        assertEquals(AccessPolicy.USER_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void nullActorCannotReadAVersion() {
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> wired.service.getVersion(null, 1, 1));
+
+        assertEquals(AccessPolicy.USER_REQUIRED, exception.getMessage());
+    }
+
+    @Test
     void blankTitleProblemOrStepsInArticleEditAreRejected() {
         ValidationException blankTitle = assertThrows(
                 ValidationException.class,
@@ -467,6 +556,14 @@ class ArticleServiceTest {
 
         assertEquals(ArticleValidator.TITLE_REQUIRED, exception.getMessage());
         assertTrue(wired.articles.findAll().isEmpty());
+    }
+
+    private Article createThreeVersionArticle() {
+        Article created = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        wired.service.editArticle(developer, created.id(), editedTitle("First revision"), "Initial clarification");
+        wired.service.editArticle(reviewer, created.id(), editedTitle("Second revision"), "Second clarification");
+        return created;
     }
 
     private static ArticleEdit editedTitle(String title) {

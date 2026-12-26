@@ -10,6 +10,7 @@ import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.dto.RegistrationRequest;
@@ -218,7 +219,11 @@ class ConsoleAppSmokeTest {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
-                console, wired.service, new ArticleView(), new EditArticleFlow(console, wired.service));
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service));
         SearchFlow searchFlow = new SearchFlow(
                 console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
         return new ConsoleApp(

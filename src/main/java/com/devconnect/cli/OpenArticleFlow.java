@@ -17,6 +17,7 @@ public final class OpenArticleFlow {
 
     static final String ARTICLE_ID_PROMPT = "Article ID: ";
     static final String EDIT_LABEL = "Edit article";
+    static final String VERSION_HISTORY_LABEL = "Version history";
     private static final String BACK_LABEL = "Back";
     private static final String ACTION_MENU_TITLE = "Article actions";
 
@@ -24,16 +25,19 @@ public final class OpenArticleFlow {
     private final ArticleService articleService;
     private final ArticleView articleView;
     private final EditArticleFlow editArticleFlow;
+    private final VersionHistoryFlow versionHistoryFlow;
 
     public OpenArticleFlow(
             ConsoleIO console,
             ArticleService articleService,
             ArticleView articleView,
-            EditArticleFlow editArticleFlow) {
+            EditArticleFlow editArticleFlow,
+            VersionHistoryFlow versionHistoryFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.articleService = Objects.requireNonNull(articleService, "articleService");
         this.articleView = Objects.requireNonNull(articleView, "articleView");
         this.editArticleFlow = Objects.requireNonNull(editArticleFlow, "editArticleFlow");
+        this.versionHistoryFlow = Objects.requireNonNull(versionHistoryFlow, "versionHistoryFlow");
     }
 
     public void run(User signedInUser) {
@@ -72,6 +76,7 @@ public final class OpenArticleFlow {
         protected List<MenuOption> options() {
             return List.of(
                     new MenuOption(EDIT_LABEL, this::editCurrentArticle),
+                    new MenuOption(VERSION_HISTORY_LABEL, this::showVersionHistory),
                     new MenuOption(BACK_LABEL, () -> false));
         }
 
@@ -82,6 +87,11 @@ public final class OpenArticleFlow {
                 console.print(articleView.render(currentDetails));
                 console.print("");
             }
+            return true;
+        }
+
+        private boolean showVersionHistory() {
+            versionHistoryFlow.run(signedInUser, currentDetails.article());
             return true;
         }
     }
