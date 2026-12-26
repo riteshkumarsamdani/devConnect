@@ -79,6 +79,13 @@ public final class InMemoryUserRepository implements UserRepository {
         store.users.put(userId, existing.withActive(active));
     }
 
+    @Override
+    public int countActiveAdmins() {
+        return (int) store.users.values().stream()
+                .filter(user -> user.isAdmin() && user.active())
+                .count();
+    }
+
     private void rejectDuplicateUsername(String username) {
         if (existsByUsername(username)) {
             throw new DuplicateException("Username '" + username + "' is already in use.");

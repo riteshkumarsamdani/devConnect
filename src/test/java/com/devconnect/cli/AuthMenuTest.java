@@ -394,5 +394,10 @@ class AuthMenuTest {
         public void updateActive(int userId, boolean active) {
             throw new NotFoundException("User " + userId + " was not found.");
         }
+
+        @Override
+        public int countActiveAdmins() {
+            return 0;
+        }
     }
 }

@@ -24,7 +24,7 @@ class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "2";
+    private static final String ADMIN_SIGN_OUT_OPTION = "3";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
@@ -50,6 +50,7 @@ class RoleMenuTest {
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("View all users"));
+        assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
@@ -90,14 +91,15 @@ class RoleMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(ADMIN_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.ADMIN);
         AdminMenu menu = new AdminMenu(
-                console, authService(session), signedInUser(Role.ADMIN), userListFlow(console));
+                console, authService(session), signedInUser(Role.ADMIN), adminFlows(console));
 
         menu.show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
         assertTrue(printed.contains("1. " + AdminMenu.VIEW_ALL_USERS_LABEL));
-        assertTrue(printed.contains("2. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("2. " + AdminMenu.CHANGE_ROLE_LABEL));
+        assertTrue(printed.contains("3. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -156,7 +158,7 @@ class RoleMenuTest {
                     openArticleFlow(console),
                     reviewQueueFlow(console),
                     verifyArticleFlow(console));
-            case ADMIN -> new AdminMenu(console, authService, user, userListFlow(console));
+            case ADMIN -> new AdminMenu(console, authService, user, adminFlows(console));
         };
     }
 
@@ -189,8 +191,11 @@ class RoleMenuTest {
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
     }
 
-    private static UserListFlow userListFlow(ConsoleIO console) {
-        return new UserListFlow(console, new UserAdminService(new AccessPolicy(), new InMemoryUserRepository()));
+    private static AdminFlows adminFlows(ConsoleIO console) {
+        UserAdminService userAdminService =
+                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+        return new AdminFlows(
+                new UserListFlow(console, userAdminService), new ChangeRoleFlow(console, userAdminService));
     }
 
     private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {

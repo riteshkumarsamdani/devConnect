@@ -166,5 +166,10 @@ class UserListFlowTest {
         public void updateActive(int userId, boolean active) {
             throw new DataAccessException("Users could not be loaded.");
         }
+
+        @Override
+        public int countActiveAdmins() {
+            throw new DataAccessException("Users could not be loaded.");
+        }
     }
 }

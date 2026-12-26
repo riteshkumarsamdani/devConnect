@@ -7,23 +7,24 @@ import java.util.Objects;
 
 /**
  * Signed-in menu for administration. Admin accounts do not receive article authoring or review options.
- * Exposes user administration through View all users.
+ * Exposes user administration through View all users and Change user role.
  */
 public final class AdminMenu extends AbstractMenu {
 
     static final String TITLE = "Admin menu";
     static final String VIEW_ALL_USERS_LABEL = "View all users";
+    static final String CHANGE_ROLE_LABEL = "Change user role";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
     private final User signedInUser;
-    private final UserListFlow userListFlow;
+    private final AdminFlows adminFlows;
 
-    public AdminMenu(ConsoleIO console, AuthService authService, User signedInUser, UserListFlow userListFlow) {
+    public AdminMenu(ConsoleIO console, AuthService authService, User signedInUser, AdminFlows adminFlows) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
-        this.userListFlow = Objects.requireNonNull(userListFlow, "userListFlow");
+        this.adminFlows = Objects.requireNonNull(adminFlows, "adminFlows");
     }
 
     @Override
@@ -35,11 +36,17 @@ public final class AdminMenu extends AbstractMenu {
     protected List<MenuOption> options() {
         return List.of(
                 new MenuOption(VIEW_ALL_USERS_LABEL, this::viewAllUsers),
+                new MenuOption(CHANGE_ROLE_LABEL, this::changeUserRole),
                 new MenuOption(SIGN_OUT_LABEL, this::signOut));
     }
 
     private boolean viewAllUsers() {
-        userListFlow.run(signedInUser);
+        adminFlows.userList().run(signedInUser);
+        return true;
+    }
+
+    private boolean changeUserRole() {
+        adminFlows.changeRole().run(signedInUser);
         return true;
     }
 

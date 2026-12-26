@@ -424,6 +424,11 @@ class AuthServiceTest {
         public void updateActive(int userId, boolean active) {
             throw new NotFoundException("User " + userId + " was not found.");
         }
+
+        @Override
+        public int countActiveAdmins() {
+            return 0;
+        }
     }
 
     private static final class SaveConflictUserRepository implements UserRepository {
@@ -474,6 +479,11 @@ class AuthServiceTest {
         @Override
         public void updateActive(int userId, boolean active) {
             throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
+        public int countActiveAdmins() {
+            return 0;
         }
     }
 
@@ -530,6 +540,11 @@ class AuthServiceTest {
         @Override
         public void updateActive(int userId, boolean active) {
             throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
+        public int countActiveAdmins() {
+            return 0;
         }
     }
 }

@@ -22,4 +22,6 @@ public interface UserRepository {
     void updateRole(int userId, Role role);
 
     void updateActive(int userId, boolean active);
+
+    int countActiveAdmins();
 }

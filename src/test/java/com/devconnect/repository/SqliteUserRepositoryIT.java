@@ -129,6 +129,18 @@ class SqliteUserRepositoryIT {
     }
 
     @Test
+    void countActiveAdminsCountsOnlyActiveAdminRows() {
+        users.save(user("ada", "ada@devconnect.local", Role.ADMIN, true));
+        users.save(user("dan", "dan@devconnect.local", Role.ADMIN, false));
+        users.save(user("rita", "rita@devconnect.local", Role.REVIEWER, true));
+        users.save(user("alice", "alice@devconnect.local", Role.DEVELOPER, true));
+
+        int activeAdmins = users.countActiveAdmins();
+
+        assertEquals(1, activeAdmins);
+    }
+
+    @Test
     void updateActiveSucceedsWhenTheRequestedFlagIsAlreadyStored() throws SQLException {
         User saved = users.save(RepositoryFixtures.unsavedAlice());
 

@@ -32,7 +32,7 @@ class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "2";
+    private static final String ADMIN_SIGN_OUT_OPTION = "3";
 
     private MainMenuFactory factory;
 
@@ -47,7 +47,7 @@ class MainMenuFactoryTest {
                 openArticleFlow(console),
                 reviewQueueFlow(console),
                 verifyArticleFlow(console),
-                userListFlow(console));
+                adminFlows(console));
     }
 
     @Test
@@ -93,7 +93,7 @@ class MainMenuFactoryTest {
                         openArticleFlow(console),
                         reviewQueueFlow(console),
                         verifyArticleFlow(console),
-                        userListFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -105,6 +105,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
+        assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
@@ -122,7 +123,7 @@ class MainMenuFactoryTest {
                         openArticleFlow(console),
                         reviewQueueFlow(console),
                         verifyArticleFlow(console),
-                        userListFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -134,6 +135,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("View all users"));
+        assertFalse(printed.contains("Change user role"));
     }
 
     @Test
@@ -150,7 +152,7 @@ class MainMenuFactoryTest {
                         openArticleFlow(console, wired),
                         reviewQueueFlow(console, wired),
                         verifyArticleFlow(console, wired),
-                        userListFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -174,7 +176,7 @@ class MainMenuFactoryTest {
                         openArticleFlow(console, wired),
                         reviewQueueFlow(console, wired),
                         verifyArticleFlow(console, wired),
-                        userListFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -196,14 +198,15 @@ class MainMenuFactoryTest {
                         openArticleFlow(console),
                         reviewQueueFlow(console),
                         verifyArticleFlow(console),
-                        userListFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
         assertTrue(printed.contains("1. View all users"));
-        assertTrue(printed.contains("2. Sign out"));
+        assertTrue(printed.contains("2. Change user role"));
+        assertTrue(printed.contains("3. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -260,8 +263,11 @@ class MainMenuFactoryTest {
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
     }
 
-    private static UserListFlow userListFlow(ConsoleIO console) {
-        return new UserListFlow(console, new UserAdminService(new AccessPolicy(), new InMemoryUserRepository()));
+    private static AdminFlows adminFlows(ConsoleIO console) {
+        UserAdminService userAdminService =
+                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+        return new AdminFlows(
+                new UserListFlow(console, userAdminService), new ChangeRoleFlow(console, userAdminService));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {
