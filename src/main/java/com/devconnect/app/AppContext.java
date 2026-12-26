@@ -167,7 +167,7 @@ public final class AppContext implements AutoCloseable {
         ArticleView articleView = new ArticleView();
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
                 console, articleService, articleView, editArticleFlow, versionHistoryFlow);
-        SearchFlow searchFlow = new SearchFlow(console, searchService);
+        SearchFlow searchFlow = new SearchFlow(console, searchService, categories);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);

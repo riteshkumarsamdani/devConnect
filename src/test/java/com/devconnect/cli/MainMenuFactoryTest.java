@@ -229,7 +229,10 @@ class MainMenuFactoryTest {
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {
-        return new SearchFlow(console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
+        return new SearchFlow(
+                console,
+                new SearchService(new AccessPolicy(), new EmptySearchRepository()),
+                new InMemoryCategoryRepository());
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {

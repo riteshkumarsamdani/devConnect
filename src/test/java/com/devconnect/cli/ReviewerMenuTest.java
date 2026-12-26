@@ -11,6 +11,7 @@ import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
+import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
@@ -114,7 +115,8 @@ class ReviewerMenuTest {
         WiredArticles wired = wiredArticles();
         Article saved = wired.service.createArticle(
                 reviewer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
-        ScriptedConsoleIO console = new ScriptedConsoleIO(SEARCH_ARTICLES_OPTION, "deadlock", SIGN_OUT_OPTION);
+        ScriptedConsoleIO console =
+                new ScriptedConsoleIO(SEARCH_ARTICLES_OPTION, "deadlock", "", "", "", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
         ReviewerMenu menu = reviewerMenu(console, session, wired, matchingSearchFlow(console, saved));
 
@@ -257,14 +259,19 @@ class ReviewerMenuTest {
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {
-        return new SearchFlow(console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
+        return new SearchFlow(
+                console,
+                new SearchService(new AccessPolicy(), new EmptySearchRepository()),
+                new InMemoryCategoryRepository());
     }
 
     private static SearchFlow matchingSearchFlow(ScriptedConsoleIO console, Article article) {
         ArticleSummary match = new ArticleSummary(
                 article.id(), article.title(), article.category().name(), article.status(), null, 0, 0);
         return new SearchFlow(
-                console, new SearchService(new AccessPolicy(), new FixedSearchRepository(List.of(match))));
+                console,
+                new SearchService(new AccessPolicy(), new FixedSearchRepository(List.of(match))),
+                new InMemoryCategoryRepository());
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

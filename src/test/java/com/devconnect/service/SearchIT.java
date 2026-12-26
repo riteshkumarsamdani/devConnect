@@ -43,9 +43,11 @@ class SearchIT {
     private ConnectionProvider connectionProvider;
     private ArticleService articleService;
     private SearchService searchService;
+    private SqliteArticleRepository articles;
     private User developer;
     private User admin;
     private Category sql;
+    private Category embedded;
 
     @BeforeEach
     void setUp() {
@@ -54,7 +56,7 @@ class SearchIT {
         SqliteUserRepository users = new SqliteUserRepository(connectionProvider);
         SqliteCategoryRepository categories = new SqliteCategoryRepository(connectionProvider);
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
-        SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
+        articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
@@ -75,6 +77,7 @@ class SearchIT {
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
         sql = categories.findByName("SQL").orElseThrow();
+        embedded = categories.findByName("Embedded").orElseThrow();
     }
 
     @AfterEach
@@ -370,12 +373,234 @@ class SearchIT {
     }
 
     @Test
-    void filterOnlyCriteriaIsRejected() {
-        ValidationException exception = assertThrows(
-                ValidationException.class,
-                () -> searchService.search(developer, new SearchCriteria(null, sql.id(), null, null)));
+    void emptyKeywordWithTechnologyReturnsOnlyMatchingCategory() {
+        createArticle(draft(
+                "SQL category article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        Article embeddedArticle = createArticle(draftFor(
+                embedded,
+                "Embedded category article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
 
-        assertEquals("Search filters are not supported yet.", exception.getMessage());
+        List<ArticleSummary> results =
+                searchService.search(developer, new SearchCriteria(null, embedded.id(), null, null));
+
+        assertEquals(1, results.size());
+        assertEquals(embeddedArticle.id(), results.getFirst().id());
+        assertEquals("Embedded", results.getFirst().technology());
+    }
+
+    @Test
+    void emptyKeywordWithUnnormalizedTagReturnsNormalizedMatches() {
+        Article cmakeArticle = createArticle(draft(
+                "CMake tagged article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("cmake"),
+                genericSolutions()));
+        createArticle(draft(
+                "Cmakes tagged article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("cmakes"),
+                genericSolutions()));
+
+        List<ArticleSummary> results =
+                searchService.search(developer, new SearchCriteria(null, null, " CMake ", null));
+
+        assertEquals(1, results.size());
+        assertEquals(cmakeArticle.id(), results.getFirst().id());
+    }
+
+    @Test
+    void emptyKeywordWithStatusVerifiedReturnsOnlyVerifiedArticles() {
+        Article verified = createArticle(draft(
+                "Verified status article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        createArticle(draft(
+                "Unverified status article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        markVerified(verified);
+
+        List<ArticleSummary> results = searchService.search(
+                developer, new SearchCriteria(null, null, null, VerificationStatus.VERIFIED));
+
+        assertEquals(1, results.size());
+        assertEquals(verified.id(), results.getFirst().id());
+        assertEquals(VerificationStatus.VERIFIED, results.getFirst().status());
+    }
+
+    @Test
+    void emptyKeywordWithStatusUnverifiedReturnsOnlyUnverifiedArticles() {
+        Article verified = createArticle(draft(
+                "Already verified article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        Article unverified = createArticle(draft(
+                "Still unverified article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        markVerified(verified);
+
+        List<ArticleSummary> results = searchService.search(
+                developer, new SearchCriteria(null, null, null, VerificationStatus.UNVERIFIED));
+
+        assertEquals(1, results.size());
+        assertEquals(unverified.id(), results.getFirst().id());
+        assertEquals(VerificationStatus.UNVERIFIED, results.getFirst().status());
+    }
+
+    @Test
+    void combinedKeywordTechnologyTagAndVerifiedStatusMatchesIntersectionOnly() {
+        Article matching = createArticle(draft(
+                "Nightly deadlock in SQL batch",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch"),
+                genericSolutions()));
+        markVerified(matching);
+        Article wrongTechnology = createArticle(draftFor(
+                embedded,
+                "Nightly deadlock in Embedded batch",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch"),
+                genericSolutions()));
+        markVerified(wrongTechnology);
+        Article missingKeyword = createArticle(draft(
+                "Nightly SQL batch without the token",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch"),
+                genericSolutions()));
+        markVerified(missingKeyword);
+        Article missingTag = createArticle(draft(
+                "Nightly deadlock in SQL without batch tag",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("cmake"),
+                genericSolutions()));
+        markVerified(missingTag);
+        createArticle(draft(
+                "Nightly deadlock in SQL batch unverified",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch"),
+                genericSolutions()));
+
+        List<ArticleSummary> results = searchService.search(
+                developer,
+                new SearchCriteria("deadlock", sql.id(), "batch", VerificationStatus.VERIFIED));
+
+        assertEquals(1, results.size());
+        assertEquals(matching.id(), results.getFirst().id());
+    }
+
+    @Test
+    void keywordWithStatusAnyReturnsVerifiedAndUnverifiedArticles() {
+        Article verified = createArticle(draft(
+                "Verified deadlock article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        Article unverified = createArticle(draft(
+                "Unverified deadlock article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+        markVerified(verified);
+
+        List<ArticleSummary> results =
+                searchService.search(developer, new SearchCriteria("deadlock", null, null, null));
+
+        assertEquals(2, results.size());
+        assertEquals(verified.id(), results.get(0).id());
+        assertEquals(unverified.id(), results.get(1).id());
+        assertEquals(VerificationStatus.VERIFIED, results.get(0).status());
+        assertEquals(VerificationStatus.UNVERIFIED, results.get(1).status());
+    }
+
+    @Test
+    void keywordMatchingOneTagCombinedWithDifferentTagFilterStillMatches() {
+        Article saved = createArticle(draft(
+                genericTitle(),
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch", "deadlock"),
+                genericSolutions()));
+
+        List<ArticleSummary> results =
+                searchService.search(developer, new SearchCriteria("deadlock", null, "batch", null));
+
+        assertEquals(1, results.size());
+        assertEquals(saved.id(), results.getFirst().id());
+    }
+
+    @Test
+    void nonMatchingFilterCombinationReturnsEmptyList() {
+        createArticle(draft(
+                "SQL deadlock article",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("batch"),
+                genericSolutions()));
+
+        List<ArticleSummary> results = searchService.search(
+                developer, new SearchCriteria("deadlock", embedded.id(), "batch", null));
+
+        assertTrue(results.isEmpty());
     }
 
     @Test
@@ -413,7 +638,24 @@ class SearchIT {
             String steps,
             List<String> tags,
             List<SolutionDraft> solutions) {
-        return new ArticleDraft(title, sql.id(), problem, environment, rootCause, steps, tags, solutions);
+        return draftFor(sql, title, problem, environment, rootCause, steps, tags, solutions);
+    }
+
+    private ArticleDraft draftFor(
+            Category category,
+            String title,
+            String problem,
+            String environment,
+            String rootCause,
+            String steps,
+            List<String> tags,
+            List<SolutionDraft> solutions) {
+        return new ArticleDraft(
+                title, category.id(), problem, environment, rootCause, steps, tags, solutions);
+    }
+
+    private void markVerified(Article article) {
+        articles.updateVerificationStatus(article.id(), VerificationStatus.VERIFIED);
     }
 
     private static SearchCriteria keywordCriteria(String keyword) {

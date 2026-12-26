@@ -94,6 +94,45 @@ class SearchServiceTest {
     }
 
     @Test
+    void filterOnlyCategoryCriteriaDelegatesToRepository() {
+        RecordingSearchRepository searches = new RecordingSearchRepository(List.of(sampleMatch()));
+        SearchService searchService = new SearchService(new AccessPolicy(), searches);
+        SearchCriteria criteria = new SearchCriteria(null, 1, null, null);
+
+        List<ArticleSummary> results = searchService.search(developer, criteria);
+
+        assertEquals(List.of(sampleMatch()), results);
+        assertEquals(criteria, searches.lastCriteria());
+        assertTrue(searches.wasCalled());
+    }
+
+    @Test
+    void filterOnlyTagCriteriaDelegatesToRepository() {
+        RecordingSearchRepository searches = new RecordingSearchRepository(List.of(sampleMatch()));
+        SearchService searchService = new SearchService(new AccessPolicy(), searches);
+        SearchCriteria criteria = new SearchCriteria(null, null, "batch", null);
+
+        List<ArticleSummary> results = searchService.search(developer, criteria);
+
+        assertEquals(List.of(sampleMatch()), results);
+        assertEquals(criteria, searches.lastCriteria());
+        assertTrue(searches.wasCalled());
+    }
+
+    @Test
+    void filterOnlyStatusCriteriaDelegatesToRepository() {
+        RecordingSearchRepository searches = new RecordingSearchRepository(List.of(sampleMatch()));
+        SearchService searchService = new SearchService(new AccessPolicy(), searches);
+        SearchCriteria criteria = new SearchCriteria(null, null, null, VerificationStatus.VERIFIED);
+
+        List<ArticleSummary> results = searchService.search(developer, criteria);
+
+        assertEquals(List.of(sampleMatch()), results);
+        assertEquals(criteria, searches.lastCriteria());
+        assertTrue(searches.wasCalled());
+    }
+
+    @Test
     void adminIsRejectedWithoutQueryingTheRepository() {
         FailOnSearchRepository searches = new FailOnSearchRepository();
         SearchService searchService = new SearchService(new AccessPolicy(), searches);

@@ -302,7 +302,9 @@ class ConsoleAppSmokeTest {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
         SearchFlow searchFlow = new SearchFlow(
-                console, new SearchService(new AccessPolicy(), new EmptySearchRepository()));
+                console,
+                new SearchService(new AccessPolicy(), new EmptySearchRepository()),
+                wired.categories);
         VerificationService verificationService = new VerificationService(
                 new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);

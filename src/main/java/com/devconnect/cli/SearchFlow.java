@@ -1,41 +1,124 @@
 package com.devconnect.cli;
 
+import com.devconnect.domain.Category;
 import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
+import com.devconnect.repository.CategoryRepository;
 import com.devconnect.service.SearchService;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Collects a search keyword, prints matching article rows, and returns to the caller menu.
+ * Collects a search keyword and optional technology, tag, and status filters,
+ * prints matching article rows, and returns to the caller menu.
  */
 public final class SearchFlow {
 
     static final String KEYWORD_PROMPT = "Keyword: ";
     static final String NO_RESULTS_MESSAGE = "No articles found";
     static final String RESULTS_HEADER = "ID | Title | Technology | Status";
+    static final String TECHNOLOGY_PROMPT = "Technology (blank for any): ";
+    static final String TAG_PROMPT = "Tag (blank for any): ";
+    static final String STATUS_PROMPT = "Status (blank for any): ";
+    static final String INVALID_NUMBER_MESSAGE = "Please enter a number.";
+    static final String INVALID_OPTION_MESSAGE = "Invalid option";
+    private static final String ANY_STATUS_OPTION = "1. Any";
+    private static final String VERIFIED_STATUS_OPTION = "2. Verified";
+    private static final String UNVERIFIED_STATUS_OPTION = "3. Unverified";
 
     private final ConsoleIO console;
     private final SearchService searchService;
+    private final CategoryRepository categories;
 
-    public SearchFlow(ConsoleIO console, SearchService searchService) {
+    public SearchFlow(ConsoleIO console, SearchService searchService, CategoryRepository categories) {
         this.console = Objects.requireNonNull(console, "console");
         this.searchService = Objects.requireNonNull(searchService, "searchService");
+        this.categories = Objects.requireNonNull(categories, "categories");
     }
 
     public void run(User signedInUser) {
         try {
             String keyword = console.readOptional(KEYWORD_PROMPT);
+            Integer categoryId = readCategoryId();
+            String tag = console.readOptional(TAG_PROMPT);
+            VerificationStatus status = readStatus();
             List<ArticleSummary> results =
-                    searchService.search(signedInUser, new SearchCriteria(keyword, null, null, null));
+                    searchService.search(signedInUser, new SearchCriteria(keyword, categoryId, tag, status));
             printResults(results);
         } catch (ValidationException | AuthorizationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
+        }
+    }
+
+    private Integer readCategoryId() {
+        List<Category> available = categories.findAll();
+        if (available.isEmpty()) {
+            return null;
+        }
+        printCategories(available);
+        while (true) {
+            String rawChoice = console.readOptional(TECHNOLOGY_PROMPT);
+            if (rawChoice.isEmpty()) {
+                return null;
+            }
+            Integer categoryId = selectedCategoryId(rawChoice, available);
+            if (categoryId != null) {
+                return categoryId;
+            }
+        }
+    }
+
+    private void printCategories(List<Category> available) {
+        for (int index = 0; index < available.size(); index++) {
+            console.print((index + 1) + ". " + available.get(index).name());
+        }
+    }
+
+    private Integer selectedCategoryId(String rawChoice, List<Category> available) {
+        try {
+            int choice = Integer.parseInt(rawChoice);
+            if (choice < 1 || choice > available.size()) {
+                console.print(INVALID_OPTION_MESSAGE);
+                return null;
+            }
+            return available.get(choice - 1).id();
+        } catch (NumberFormatException invalidNumber) {
+            console.print(INVALID_NUMBER_MESSAGE);
+            return null;
+        }
+    }
+
+    private VerificationStatus readStatus() {
+        console.print(ANY_STATUS_OPTION);
+        console.print(VERIFIED_STATUS_OPTION);
+        console.print(UNVERIFIED_STATUS_OPTION);
+        while (true) {
+            String rawChoice = console.readOptional(STATUS_PROMPT);
+            if (rawChoice.isEmpty() || "1".equals(rawChoice)) {
+                return null;
+            }
+            if ("2".equals(rawChoice)) {
+                return VerificationStatus.VERIFIED;
+            }
+            if ("3".equals(rawChoice)) {
+                return VerificationStatus.UNVERIFIED;
+            }
+            printInvalidStatusChoice(rawChoice);
+        }
+    }
+
+    private void printInvalidStatusChoice(String rawChoice) {
+        try {
+            Integer.parseInt(rawChoice);
+            console.print(INVALID_OPTION_MESSAGE);
+        } catch (NumberFormatException invalidNumber) {
+            console.print(INVALID_NUMBER_MESSAGE);
         }
     }
 
