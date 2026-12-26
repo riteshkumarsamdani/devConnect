@@ -21,6 +21,7 @@ import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.UserAdminService;
 import com.devconnect.service.VerificationService;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,7 @@ class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
+    private static final String ADMIN_SIGN_OUT_OPTION = "2";
 
     private MainMenuFactory factory;
 
@@ -44,7 +46,8 @@ class MainMenuFactoryTest {
                 createArticleFlow(console),
                 openArticleFlow(console),
                 reviewQueueFlow(console),
-                verifyArticleFlow(console));
+                verifyArticleFlow(console),
+                userListFlow(console));
     }
 
     @Test
@@ -89,7 +92,8 @@ class MainMenuFactoryTest {
                         createArticleFlow(console),
                         openArticleFlow(console),
                         reviewQueueFlow(console),
-                        verifyArticleFlow(console));
+                        verifyArticleFlow(console),
+                        userListFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -117,7 +121,8 @@ class MainMenuFactoryTest {
                         createArticleFlow(console),
                         openArticleFlow(console),
                         reviewQueueFlow(console),
-                        verifyArticleFlow(console));
+                        verifyArticleFlow(console),
+                        userListFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -128,6 +133,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertFalse(printed.contains("View all users"));
     }
 
     @Test
@@ -143,7 +149,8 @@ class MainMenuFactoryTest {
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
                         reviewQueueFlow(console, wired),
-                        verifyArticleFlow(console, wired));
+                        verifyArticleFlow(console, wired),
+                        userListFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -166,7 +173,8 @@ class MainMenuFactoryTest {
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
                         reviewQueueFlow(console, wired),
-                        verifyArticleFlow(console, wired));
+                        verifyArticleFlow(console, wired),
+                        userListFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -178,7 +186,7 @@ class MainMenuFactoryTest {
 
     @Test
     void adminMenuOmitsAuthoringOptions() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("1");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(ADMIN_SIGN_OUT_OPTION);
         MainMenuFactory menuFactory =
                 new MainMenuFactory(
                         console,
@@ -187,12 +195,15 @@ class MainMenuFactoryTest {
                         createArticleFlow(console),
                         openArticleFlow(console),
                         reviewQueueFlow(console),
-                        verifyArticleFlow(console));
+                        verifyArticleFlow(console),
+                        userListFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
+        assertTrue(printed.contains("1. View all users"));
+        assertTrue(printed.contains("2. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -247,6 +258,10 @@ class MainMenuFactoryTest {
 
     private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console, WiredArticles wired) {
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
+    }
+
+    private static UserListFlow userListFlow(ConsoleIO console) {
+        return new UserListFlow(console, new UserAdminService(new AccessPolicy(), new InMemoryUserRepository()));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {

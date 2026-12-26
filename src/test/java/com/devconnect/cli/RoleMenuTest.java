@@ -15,6 +15,7 @@ import com.devconnect.service.AuthService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.UserAdminService;
 import com.devconnect.service.VerificationService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "1";
+    private static final String ADMIN_SIGN_OUT_OPTION = "2";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
@@ -88,13 +89,15 @@ class RoleMenuTest {
     void adminMenuContainsAdministrationOperationsOnly() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(ADMIN_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.ADMIN);
-        AdminMenu menu = new AdminMenu(console, authService(session), signedInUser(Role.ADMIN));
+        AdminMenu menu = new AdminMenu(
+                console, authService(session), signedInUser(Role.ADMIN), userListFlow(console));
 
         menu.show();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(AdminMenu.TITLE));
-        assertTrue(printed.contains("1. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("1. " + AdminMenu.VIEW_ALL_USERS_LABEL));
+        assertTrue(printed.contains("2. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -153,7 +156,7 @@ class RoleMenuTest {
                     openArticleFlow(console),
                     reviewQueueFlow(console),
                     verifyArticleFlow(console));
-            case ADMIN -> new AdminMenu(console, authService, user);
+            case ADMIN -> new AdminMenu(console, authService, user, userListFlow(console));
         };
     }
 
@@ -184,6 +187,10 @@ class RoleMenuTest {
     private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
+    }
+
+    private static UserListFlow userListFlow(ConsoleIO console) {
+        return new UserListFlow(console, new UserAdminService(new AccessPolicy(), new InMemoryUserRepository()));
     }
 
     private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {

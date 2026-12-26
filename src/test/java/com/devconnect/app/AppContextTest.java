@@ -41,6 +41,7 @@ class AppContextTest {
             assertNotNull(context.articleService());
             assertNotNull(context.searchService());
             assertNotNull(context.verificationService());
+            assertNotNull(context.userAdminService());
             assertNotNull(context.searches());
             assertNotNull(context.transactionManager());
             assertNotNull(context.users());

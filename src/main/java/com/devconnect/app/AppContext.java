@@ -8,6 +8,7 @@ import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.SearchFlow;
+import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.infra.ConnectionProvider;
@@ -41,6 +42,7 @@ import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.Pbkdf2PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.UserAdminService;
 import java.util.Objects;
 
 /**
@@ -66,6 +68,7 @@ public final class AppContext implements AutoCloseable {
     private final ArticleService articleService;
     private final SearchService searchService;
     private final VerificationService verificationService;
+    private final UserAdminService userAdminService;
 
     public AppContext() {
         this(new ConnectionProvider());
@@ -104,6 +107,7 @@ public final class AppContext implements AutoCloseable {
         this.searchService = new SearchService(accessPolicy, searches);
         this.verificationService =
                 new VerificationService(accessPolicy, articles, verifications, transactionManager);
+        this.userAdminService = new UserAdminService(accessPolicy, users);
     }
 
     public void initialize() {
@@ -138,6 +142,10 @@ public final class AppContext implements AutoCloseable {
         return verificationService;
     }
 
+    public UserAdminService userAdminService() {
+        return userAdminService;
+    }
+
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
@@ -149,6 +157,7 @@ public final class AppContext implements AutoCloseable {
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
+        UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         return new MainMenuFactory(
                 console,
                 authService,
@@ -156,7 +165,8 @@ public final class AppContext implements AutoCloseable {
                 createArticleFlow,
                 openArticleFlow,
                 reviewQueueFlow,
-                verifyArticleFlow);
+                verifyArticleFlow,
+                userListFlow);
     }
 
     TransactionManager transactionManager() {

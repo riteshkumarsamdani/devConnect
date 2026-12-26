@@ -11,6 +11,7 @@ import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
+import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
 import com.devconnect.cli.VersionHistoryFlow;
 import com.devconnect.domain.Role;
@@ -29,6 +30,7 @@ import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.UserAdminService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -105,6 +107,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains(PASSWORD));
         assertFalse(printed.contains("Review unverified articles"));
         assertFalse(printed.contains("Verify article"));
+        assertFalse(printed.contains("View all users"));
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -127,6 +130,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Verify article"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Admin menu"));
+        assertFalse(printed.contains("View all users"));
         assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
     }
@@ -138,12 +142,13 @@ class ConsoleAppSmokeTest {
         AuthService authService = new AuthService(users, new SmokePasswordHasher(), session);
         saveUser(users, "Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN);
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                SIGN_IN_OPTION, "admin", PASSWORD, "1", EXIT_OPTION);
+                SIGN_IN_OPTION, "admin", PASSWORD, "2", EXIT_OPTION);
 
         consoleApp(console, authService, session).run();
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Admin menu"));
+        assertTrue(printed.contains("View all users"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Developer menu"));
         assertFalse(printed.contains("Search articles"));
@@ -286,6 +291,8 @@ class ConsoleAppSmokeTest {
                 new VersionHistoryFlow(console, wired.service));
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);
+        UserListFlow userListFlow = new UserListFlow(
+                console, new UserAdminService(new AccessPolicy(), new InMemoryUserRepository()));
         return new ConsoleApp(
                 console,
                 authService,
@@ -298,7 +305,8 @@ class ConsoleAppSmokeTest {
                         createArticleFlow,
                         openArticleFlow,
                         reviewQueueFlow,
-                        verifyArticleFlow));
+                        verifyArticleFlow,
+                        userListFlow));
     }
 
     private static User registerAda(AuthService authService) {

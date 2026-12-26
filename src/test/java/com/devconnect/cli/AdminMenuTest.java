@@ -1,0 +1,141 @@
+package com.devconnect.cli;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.devconnect.domain.Role;
+import com.devconnect.domain.User;
+import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.AuthService;
+import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.SessionContext;
+import com.devconnect.service.UserAdminService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class AdminMenuTest {
+
+    private static final String SENTINEL_HASH = "secret-hash-value";
+    private static final String VIEW_ALL_USERS_OPTION = "1";
+    private static final String SIGN_OUT_OPTION = "2";
+
+    private InMemoryUserRepository users;
+    private User admin;
+    private User rita;
+    private User alice;
+    private User bob;
+
+    @BeforeEach
+    void setUp() {
+        users = new InMemoryUserRepository();
+        admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        rita = saveUser("Rita Reviewer", "rita", "rita@devconnect.local", Role.REVIEWER, true);
+        alice = saveUser("Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, true);
+        bob = saveUser("Bob Dev", "bob", "bob@devconnect.local", Role.DEVELOPER, false);
+    }
+
+    @Test
+    void adminMenuDisplaysViewAllUsersAndSignOutOnly() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("1. View all users"));
+        assertTrue(printed.contains("2. Sign out"));
+        assertFalse(printed.contains("Search articles"));
+        assertFalse(printed.contains("Create article"));
+        assertFalse(printed.contains("Open article by id"));
+        assertFalse(printed.contains("Review unverified articles"));
+        assertFalse(printed.contains("Verify article"));
+    }
+
+    @Test
+    void selectingViewAllUsersPrintsAllUsersWithoutHashesAndReturnsToAdminMenu() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(VIEW_ALL_USERS_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(row(admin, "Active")));
+        assertTrue(printed.contains(row(rita, "Active")));
+        assertTrue(printed.contains(row(alice, "Active")));
+        assertTrue(printed.contains(row(bob, "Deactivated")));
+        assertFalse(printed.contains(SENTINEL_HASH));
+        assertEqualsAdminMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void adminSignOutClearsTheSession() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    private AdminMenu adminMenu(ScriptedConsoleIO console, SessionContext session) {
+        AuthService authService = new AuthService(users, new UnusedPasswordHasher(), session);
+        UserListFlow userListFlow = new UserListFlow(console, new UserAdminService(new AccessPolicy(), users));
+        return new AdminMenu(console, authService, admin, userListFlow);
+    }
+
+    private SessionContext signedInSession() {
+        SessionContext session = new SessionContext();
+        session.login(admin);
+        return session;
+    }
+
+    private User saveUser(String fullName, String username, String email, Role role, boolean active) {
+        User saved = users.save(new User(0, fullName, username, email, SENTINEL_HASH, role, true));
+        if (!active) {
+            users.updateActive(saved.id(), false);
+            return saved.withActive(false);
+        }
+        return saved;
+    }
+
+    private static String row(User user, String status) {
+        return user.id()
+                + " | "
+                + user.fullName()
+                + " | "
+                + user.username()
+                + " | "
+                + user.email()
+                + " | "
+                + user.role()
+                + " | "
+                + status;
+    }
+
+    private static void assertEqualsAdminMenuShownTwice(String printed) {
+        int first = printed.indexOf(AdminMenu.TITLE);
+        int second = printed.indexOf(AdminMenu.TITLE, first + AdminMenu.TITLE.length());
+        assertTrue(first >= 0);
+        assertTrue(second > first);
+    }
+
+    private static final class UnusedPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return SENTINEL_HASH;
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return false;
+        }
+    }
+}

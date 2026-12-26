@@ -19,6 +19,7 @@ public final class MainMenuFactory {
     private final OpenArticleFlow openArticleFlow;
     private final ReviewQueueFlow reviewQueueFlow;
     private final VerifyArticleFlow verifyArticleFlow;
+    private final UserListFlow userListFlow;
 
     public MainMenuFactory(
             ConsoleIO console,
@@ -27,7 +28,8 @@ public final class MainMenuFactory {
             CreateArticleFlow createArticleFlow,
             OpenArticleFlow openArticleFlow,
             ReviewQueueFlow reviewQueueFlow,
-            VerifyArticleFlow verifyArticleFlow) {
+            VerifyArticleFlow verifyArticleFlow,
+            UserListFlow userListFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.authService = Objects.requireNonNull(authService, "authService");
         this.searchFlow = Objects.requireNonNull(searchFlow, "searchFlow");
@@ -35,6 +37,7 @@ public final class MainMenuFactory {
         this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
         this.reviewQueueFlow = Objects.requireNonNull(reviewQueueFlow, "reviewQueueFlow");
         this.verifyArticleFlow = Objects.requireNonNull(verifyArticleFlow, "verifyArticleFlow");
+        this.userListFlow = Objects.requireNonNull(userListFlow, "userListFlow");
     }
 
     public Menu forUser(User user) {
@@ -51,7 +54,7 @@ public final class MainMenuFactory {
                     openArticleFlow,
                     reviewQueueFlow,
                     verifyArticleFlow);
-            case ADMIN -> new AdminMenu(console, authService, signedInUser);
+            case ADMIN -> new AdminMenu(console, authService, signedInUser, userListFlow);
         };
     }
 
