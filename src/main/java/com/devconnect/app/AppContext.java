@@ -3,13 +3,16 @@ package com.devconnect.app;
 import com.devconnect.cli.ActivationFlow;
 import com.devconnect.cli.AdminFlows;
 import com.devconnect.cli.ArticleView;
+import com.devconnect.cli.CategoriesFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
+import com.devconnect.cli.ManageCategoriesFlow;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
+import com.devconnect.cli.ReviewerFlows;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.UserListFlow;
 import com.devconnect.cli.VerifyArticleFlow;
@@ -39,6 +42,7 @@ import com.devconnect.service.ArticleRevisionWriter;
 import com.devconnect.service.ArticleService;
 import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.DemoDataService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
@@ -72,6 +76,7 @@ public final class AppContext implements AutoCloseable {
     private final SearchService searchService;
     private final VerificationService verificationService;
     private final UserAdminService userAdminService;
+    private final CategoryService categoryService;
 
     public AppContext() {
         this(new ConnectionProvider());
@@ -111,6 +116,7 @@ public final class AppContext implements AutoCloseable {
         this.verificationService =
                 new VerificationService(accessPolicy, articles, verifications, transactionManager);
         this.userAdminService = new UserAdminService(accessPolicy, users);
+        this.categoryService = new CategoryService(accessPolicy, categories);
     }
 
     public void initialize() {
@@ -149,6 +155,10 @@ public final class AppContext implements AutoCloseable {
         return userAdminService;
     }
 
+    public CategoryService categoryService() {
+        return categoryService;
+    }
+
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
@@ -160,18 +170,20 @@ public final class AppContext implements AutoCloseable {
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
+        CategoriesFlow categoriesFlow = new CategoriesFlow(console, categoryService);
+        ReviewerFlows reviewerFlows = new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow);
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         ChangeRoleFlow changeRoleFlow = new ChangeRoleFlow(console, userAdminService);
         ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
-        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow, activationFlow);
+        ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(console, categoryService);
+        AdminFlows adminFlows = new AdminFlows(userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow);
         return new MainMenuFactory(
                 console,
                 authService,
                 searchFlow,
                 createArticleFlow,
                 openArticleFlow,
-                reviewQueueFlow,
-                verifyArticleFlow,
+                reviewerFlows,
                 adminFlows);
     }
 

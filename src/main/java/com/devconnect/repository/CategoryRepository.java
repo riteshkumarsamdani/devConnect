@@ -13,4 +13,6 @@ public interface CategoryRepository {
     Optional<Category> findByName(String name);
 
     List<Category> findAll();
+
+    void rename(int categoryId, String newName);
 }

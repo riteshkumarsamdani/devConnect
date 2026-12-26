@@ -8,10 +8,12 @@ import com.devconnect.domain.User;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
+import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
@@ -23,8 +25,8 @@ import org.junit.jupiter.api.Test;
 class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "4";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "7";
+    private static final String ADMIN_SIGN_OUT_OPTION = "5";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
@@ -53,6 +55,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("Manage categories"));
+        assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
     }
@@ -68,8 +71,7 @@ class RoleMenuTest {
                 searchFlow(console),
                 createArticleFlow(console),
                 openArticleFlow(console),
-                reviewQueueFlow(console),
-                verifyArticleFlow(console));
+                reviewerFlows(console));
 
         menu.show();
 
@@ -80,10 +82,12 @@ class RoleMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
+        assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
     }
@@ -102,7 +106,9 @@ class RoleMenuTest {
         assertTrue(printed.contains("1. " + AdminMenu.VIEW_ALL_USERS_LABEL));
         assertTrue(printed.contains("2. " + AdminMenu.CHANGE_ROLE_LABEL));
         assertTrue(printed.contains("3. " + AdminMenu.ACTIVATION_LABEL));
-        assertTrue(printed.contains("4. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("4. " + AdminMenu.MANAGE_CATEGORIES_LABEL));
+        assertTrue(printed.contains("5. " + AdminMenu.SIGN_OUT_LABEL));
+        assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -159,8 +165,7 @@ class RoleMenuTest {
                     searchFlow(console),
                     createArticleFlow(console),
                     openArticleFlow(console),
-                    reviewQueueFlow(console),
-                    verifyArticleFlow(console));
+                    reviewerFlows(console));
             case ADMIN -> new AdminMenu(console, authService, user, adminFlows(console));
         };
     }
@@ -194,13 +199,24 @@ class RoleMenuTest {
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
     }
 
+    private static ReviewerFlows reviewerFlows(ConsoleIO console) {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        return new ReviewerFlows(
+                reviewQueueFlow(console),
+                verifyArticleFlow(console),
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
+    }
+
     private static AdminFlows adminFlows(ConsoleIO console) {
         UserAdminService userAdminService =
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+        CategoryService categoryService =
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
-                new ActivationFlow(console, userAdminService));
+                new ActivationFlow(console, userAdminService),
+                new ManageCategoriesFlow(console, categoryService));
     }
 
     private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {

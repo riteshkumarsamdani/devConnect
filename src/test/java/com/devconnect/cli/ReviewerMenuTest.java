@@ -16,6 +16,7 @@ import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.SessionContext;
@@ -31,8 +32,11 @@ class ReviewerMenuTest {
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String REVIEW_QUEUE_OPTION = "4";
     private static final String VERIFY_ARTICLE_OPTION = "5";
-    private static final String SIGN_OUT_OPTION = "6";
+    private static final String CATEGORIES_OPTION = "6";
+    private static final String SIGN_OUT_OPTION = "7";
     private static final String BACK_OPTION = "3";
+    private static final String CATEGORIES_BACK_OPTION = "3";
+    private static final String ADD_CATEGORY_OPTION = "2";
 
     @Test
     void reviewerMenuDisplaysTheCreateArticleOption() {
@@ -49,9 +53,13 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
+        assertFalse(printed.contains("Manage categories"));
+        assertFalse(printed.contains("Rename"));
+        assertFalse(printed.contains("Delete"));
     }
 
     @Test
@@ -96,7 +104,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains("5. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
-        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + ReviewerMenu.CATEGORIES_LABEL));
+        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(session.isSignedIn());
     }
 
@@ -177,6 +186,23 @@ class ReviewerMenuTest {
     }
 
     @Test
+    void selectingCategoriesAddsCategoryAndReturnsToMenu() {
+        WiredArticles wired = wiredArticles();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                CATEGORIES_OPTION, ADD_CATEGORY_OPTION, " Rust ", CATEGORIES_BACK_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession(reviewer());
+        ReviewerMenu menu = reviewerMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Category added: Rust."));
+        assertEquals("Rust", wired.categories.findByName("Rust").orElseThrow().name());
+        assertEquals(2, countOccurrences(printed, ReviewerMenu.TITLE));
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
     void reviewerSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
@@ -207,8 +233,14 @@ class ReviewerMenuTest {
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
                         new VersionHistoryFlow(console, wired.service)),
+                reviewerFlows(console, wired));
+    }
+
+    private static ReviewerFlows reviewerFlows(ScriptedConsoleIO console, WiredArticles wired) {
+        return new ReviewerFlows(
                 reviewQueueFlow(console, wired),
-                verifyArticleFlow(console, wired));
+                verifyArticleFlow(console, wired),
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, WiredArticles wired) {

@@ -8,11 +8,13 @@ import java.util.Objects;
 public record AdminFlows(
         UserListFlow userList,
         ChangeRoleFlow changeRole,
-        ActivationFlow activation) {
+        ActivationFlow activation,
+        ManageCategoriesFlow categories) {
 
     public AdminFlows {
         Objects.requireNonNull(userList, "userList");
         Objects.requireNonNull(changeRole, "changeRole");
         Objects.requireNonNull(activation, "activation");
+        Objects.requireNonNull(categories, "categories");
     }
 }

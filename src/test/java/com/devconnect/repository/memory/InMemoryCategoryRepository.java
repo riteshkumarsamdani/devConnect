@@ -2,6 +2,7 @@ package com.devconnect.repository.memory;
 
 import com.devconnect.domain.Category;
 import com.devconnect.exception.DuplicateException;
+import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.CategoryRepository;
 import java.util.Comparator;
@@ -54,6 +55,21 @@ public final class InMemoryCategoryRepository implements CategoryRepository {
         return store.categories.values().stream()
                 .sorted(Comparator.comparing(category -> Category.normalizeName(category.name())))
                 .toList();
+    }
+
+    @Override
+    public void rename(int categoryId, String newName) {
+        String displayName = new Category(0, newName).name();
+        Category existing = store.categories.get(categoryId);
+        if (existing == null) {
+            throw new NotFoundException("Category " + categoryId + " was not found.");
+        }
+        findByName(displayName).ifPresent(other -> {
+            if (other.id() != categoryId) {
+                throw new DuplicateException("Category '" + displayName + "' is already in use.");
+            }
+        });
+        store.categories.put(categoryId, new Category(categoryId, displayName));
     }
 
     private static Category requireCategory(Category category) {

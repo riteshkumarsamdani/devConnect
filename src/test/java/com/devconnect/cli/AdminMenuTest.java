@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.domain.Category;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
@@ -21,9 +24,13 @@ class AdminMenuTest {
     private static final String VIEW_ALL_USERS_OPTION = "1";
     private static final String CHANGE_ROLE_OPTION = "2";
     private static final String ACTIVATION_OPTION = "3";
-    private static final String SIGN_OUT_OPTION = "4";
+    private static final String MANAGE_CATEGORIES_OPTION = "4";
+    private static final String SIGN_OUT_OPTION = "5";
+    private static final String RENAME_CATEGORY_OPTION = "3";
+    private static final String MANAGE_CATEGORIES_BACK_OPTION = "4";
 
     private InMemoryUserRepository users;
+    private InMemoryCategoryRepository categories;
     private User admin;
     private User rita;
     private User alice;
@@ -32,6 +39,7 @@ class AdminMenuTest {
     @BeforeEach
     void setUp() {
         users = new InMemoryUserRepository();
+        categories = new InMemoryCategoryRepository();
         admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
         rita = saveUser("Rita Reviewer", "rita", "rita@devconnect.local", Role.REVIEWER, true);
         alice = saveUser("Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, true);
@@ -50,12 +58,14 @@ class AdminMenuTest {
         assertTrue(printed.contains("1. View all users"));
         assertTrue(printed.contains("2. Change user role"));
         assertTrue(printed.contains("3. Activate or deactivate user"));
-        assertTrue(printed.contains("4. Sign out"));
+        assertTrue(printed.contains("4. Manage categories"));
+        assertTrue(printed.contains("5. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
         assertFalse(printed.contains("Review unverified articles"));
         assertFalse(printed.contains("Verify article"));
+        assertFalse(printed.contains("Delete"));
     }
 
     @Test
@@ -112,6 +122,29 @@ class AdminMenuTest {
     }
 
     @Test
+    void selectingManageCategoriesRenamesCategoryAndReturnsToMenu() {
+        Category sql = categories.save(new Category(0, "SQL"));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                MANAGE_CATEGORIES_OPTION,
+                RENAME_CATEGORY_OPTION,
+                String.valueOf(sql.id()),
+                "Sql",
+                MANAGE_CATEGORIES_BACK_OPTION,
+                SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Category renamed: Sql."));
+        assertEquals("Sql", categories.findById(sql.id()).orElseThrow().name());
+        assertEqualsAdminMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
     void adminSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession();
@@ -126,10 +159,12 @@ class AdminMenuTest {
     private AdminMenu adminMenu(ScriptedConsoleIO console, SessionContext session) {
         AuthService authService = new AuthService(users, new UnusedPasswordHasher(), session);
         UserAdminService userAdminService = new UserAdminService(new AccessPolicy(), users);
+        CategoryService categoryService = new CategoryService(new AccessPolicy(), categories);
         AdminFlows adminFlows = new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
-                new ActivationFlow(console, userAdminService));
+                new ActivationFlow(console, userAdminService),
+                new ManageCategoriesFlow(console, categoryService));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
 

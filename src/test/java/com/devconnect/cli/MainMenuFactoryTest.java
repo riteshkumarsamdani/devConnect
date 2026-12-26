@@ -14,8 +14,10 @@ import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
+import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
@@ -31,8 +33,8 @@ import org.junit.jupiter.api.Test;
 class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "6";
-    private static final String ADMIN_SIGN_OUT_OPTION = "4";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "7";
+    private static final String ADMIN_SIGN_OUT_OPTION = "5";
 
     private MainMenuFactory factory;
 
@@ -45,8 +47,7 @@ class MainMenuFactoryTest {
                 searchFlow(console),
                 createArticleFlow(console),
                 openArticleFlow(console),
-                reviewQueueFlow(console),
-                verifyArticleFlow(console),
+                reviewerFlows(console),
                 adminFlows(console));
     }
 
@@ -91,8 +92,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console),
-                        verifyArticleFlow(console),
+                        reviewerFlows(console),
                         adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
@@ -122,8 +122,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console),
-                        verifyArticleFlow(console),
+                        reviewerFlows(console),
                         adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
@@ -135,6 +134,8 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertTrue(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
+        assertTrue(printed.contains(ReviewerMenu.CATEGORIES_LABEL));
+        assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
@@ -152,8 +153,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
-                        reviewQueueFlow(console, wired),
-                        verifyArticleFlow(console, wired),
+                        reviewerFlows(console, wired),
                         adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
@@ -176,8 +176,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console, wired),
                         openArticleFlow(console, wired),
-                        reviewQueueFlow(console, wired),
-                        verifyArticleFlow(console, wired),
+                        reviewerFlows(console, wired),
                         adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
@@ -198,8 +197,7 @@ class MainMenuFactoryTest {
                         searchFlow(console),
                         createArticleFlow(console),
                         openArticleFlow(console),
-                        reviewQueueFlow(console),
-                        verifyArticleFlow(console),
+                        reviewerFlows(console),
                         adminFlows(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
@@ -209,7 +207,9 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains("1. View all users"));
         assertTrue(printed.contains("2. Change user role"));
         assertTrue(printed.contains("3. Activate or deactivate user"));
-        assertTrue(printed.contains("4. Sign out"));
+        assertTrue(printed.contains("4. Manage categories"));
+        assertTrue(printed.contains("5. Sign out"));
+        assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -266,13 +266,27 @@ class MainMenuFactoryTest {
         return new VerifyArticleFlow(console, wired.service, verificationService(wired), new ArticleView());
     }
 
+    private static ReviewerFlows reviewerFlows(ConsoleIO console) {
+        return reviewerFlows(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static ReviewerFlows reviewerFlows(ConsoleIO console, WiredArticles wired) {
+        return new ReviewerFlows(
+                reviewQueueFlow(console, wired),
+                verifyArticleFlow(console, wired),
+                new CategoriesFlow(console, new CategoryService(new AccessPolicy(), wired.categories)));
+    }
+
     private static AdminFlows adminFlows(ConsoleIO console) {
         UserAdminService userAdminService =
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+        CategoryService categoryService =
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
-                new ActivationFlow(console, userAdminService));
+                new ActivationFlow(console, userAdminService),
+                new ManageCategoriesFlow(console, categoryService));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {

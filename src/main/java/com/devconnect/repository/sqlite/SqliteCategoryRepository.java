@@ -1,6 +1,8 @@
 package com.devconnect.repository.sqlite;
 
 import com.devconnect.domain.Category;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.SqlExecutor;
@@ -18,6 +20,7 @@ public final class SqliteCategoryRepository implements CategoryRepository {
     private static final String FIND_BY_ID = "SELECT id, name FROM categories WHERE id = ?";
     private static final String FIND_BY_NAME = "SELECT id, name FROM categories WHERE name = ?";
     private static final String FIND_ALL = "SELECT id, name FROM categories ORDER BY name";
+    private static final String RENAME_CATEGORY = "UPDATE categories SET name = ? WHERE id = ?";
 
     private final SqlExecutor sqlExecutor;
 
@@ -52,6 +55,19 @@ public final class SqliteCategoryRepository implements CategoryRepository {
     @Override
     public List<Category> findAll() {
         return sqlExecutor.query(FIND_ALL, "Categories could not be loaded.", this::mapCategory);
+    }
+
+    @Override
+    public void rename(int categoryId, String newName) {
+        String displayName = storedName(newName);
+        int updatedRows = sqlExecutor.update(
+                RENAME_CATEGORY, "The category could not be renamed.", displayName, categoryId);
+        if (updatedRows == 0) {
+            throw new NotFoundException("Category " + categoryId + " was not found.");
+        }
+        if (updatedRows != 1) {
+            throw new DataAccessException("The category could not be renamed.");
+        }
     }
 
     private Category mapCategory(ResultSet resultSet) throws SQLException {
