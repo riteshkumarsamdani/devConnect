@@ -3,6 +3,7 @@ package com.devconnect.repository;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.AuthoredArticleItem;
@@ -23,6 +24,8 @@ public interface ArticleRepository {
     CodeSnippet addSnippet(int solutionId, CodeSnippet snippet);
 
     void updateSolution(Solution solution);
+
+    void addTag(int articleId, Tag tag);
 
     List<AuthoredArticleItem> findByAuthor(int authorId);
 

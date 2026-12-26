@@ -12,6 +12,7 @@ import com.devconnect.repository.ContributorRepository;
 import com.devconnect.repository.TransactionManager;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Persists one article revision: history snapshot first, then the updated article row,
@@ -45,28 +46,59 @@ public final class ArticleRevisionWriter {
         ArticleEdit requiredEdit = Objects.requireNonNull(edit, "edit");
         String note = requireChangeNote(changeNote);
         return transactionManager.inTransaction(
-                () -> persistRevision(requiredCurrent, requiredEditor, note, requiredEdit));
+                () -> persistRevision(requiredCurrent, requiredEditor, note, requiredEdit, null));
     }
 
-    private Article persistRevision(Article current, User editor, String changeNote, ArticleEdit edit) {
+    Article saveRevision(
+            Article current, User editor, String changeNote, Consumer<LocalDateTime> childChange) {
+        Article requiredCurrent = Objects.requireNonNull(current, "current");
+        User requiredEditor = Objects.requireNonNull(editor, "editor");
+        Consumer<LocalDateTime> requiredChildChange = Objects.requireNonNull(childChange, "childChange");
+        String note = requireChangeNote(changeNote);
+        return transactionManager.inTransaction(
+                () -> persistRevision(requiredCurrent, requiredEditor, note, null, requiredChildChange));
+    }
+
+    private Article persistRevision(
+            Article current,
+            User editor,
+            String changeNote,
+            ArticleEdit edit,
+            Consumer<LocalDateTime> childChange) {
         LocalDateTime savedAt = LocalDateTime.now();
         String snapshot = ArticleSnapshotFormatter.format(current);
         ArticleVersion history = new ArticleVersion(
                 0, current.id(), current.currentVersion(), snapshot, changeNote, editor, savedAt);
         articleVersions.insert(history);
-        Article updated = current.withRevisedContent(
-                edit.title(),
-                edit.problemDescription(),
-                edit.environment(),
-                edit.rootCause(),
-                edit.troubleshootingSteps(),
-                savedAt);
+        Article updated = revisedArticle(current, edit, savedAt);
         articles.updateContent(updated);
+        if (childChange != null) {
+            childChange.accept(savedAt);
+        }
         if (!current.isAuthoredBy(editor)) {
             contributors.addIfAbsent(current.id(), editor.id());
         }
         return articles.findById(current.id())
                 .orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));
+    }
+
+    private static Article revisedArticle(Article current, ArticleEdit edit, LocalDateTime savedAt) {
+        if (edit != null) {
+            return current.withRevisedContent(
+                    edit.title(),
+                    edit.problemDescription(),
+                    edit.environment(),
+                    edit.rootCause(),
+                    edit.troubleshootingSteps(),
+                    savedAt);
+        }
+        return current.withRevisedContent(
+                current.title(),
+                current.problemDescription(),
+                current.environment(),
+                current.rootCause(),
+                current.troubleshootingSteps(),
+                savedAt);
     }
 
     private static String requireChangeNote(String changeNote) {

@@ -9,6 +9,7 @@ import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
@@ -382,6 +383,11 @@ class VerificationServiceTest {
 
         @Override
         public void updateSolution(Solution solution) {
+            throw new AssertionError("Article repository must not be called.");
+        }
+
+        @Override
+        public void addTag(int articleId, Tag tag) {
             throw new AssertionError("Article repository must not be called.");
         }
 

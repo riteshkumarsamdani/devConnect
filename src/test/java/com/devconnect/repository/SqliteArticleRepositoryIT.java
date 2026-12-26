@@ -219,6 +219,31 @@ class SqliteArticleRepositoryIT {
     }
 
     @Test
+    void addTagLinksTagAndIgnoresDuplicateLink() throws SQLException {
+        int articleId = articles.insert(namedArticle("Tagged article", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
+        Tag postgres = new Tag(0, "postgres");
+
+        articles.addTag(articleId, postgres);
+        Article loaded = articles.findById(articleId).orElseThrow();
+        articles.addTag(articleId, postgres);
+        Article reloaded = articles.findById(articleId).orElseThrow();
+
+        assertEquals(2, loaded.tags().size());
+        assertTrue(loaded.tags().stream().anyMatch(tag -> tag.name().equals("postgres")));
+        assertEquals(2, reloaded.tags().size());
+        assertEquals(1, reloaded.tags().stream().filter(tag -> tag.name().equals("postgres")).count());
+        assertEquals(2, tagLinkCount(articleId));
+    }
+
+    @Test
+    void addTagThrowsNotFoundForMissingArticle() {
+        NotFoundException exception = assertThrows(
+                NotFoundException.class, () -> articles.addTag(UNKNOWN_ID, new Tag(0, "postgres")));
+
+        assertEquals("Article 999 was not found.", exception.getMessage());
+    }
+
+    @Test
     void findByAuthorReturnsOnlyThatAuthorsItemsInIdOrder() {
         int firstId = articles.insert(
                 namedArticle("Alice first", alice, CREATED_AT, VerificationStatus.UNVERIFIED));

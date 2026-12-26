@@ -56,11 +56,11 @@ public final class ArticleValidator {
             throw new ValidationException(SOLUTION_REQUIRED);
         }
         for (SolutionDraft solution : solutions) {
-            requireSolution(solution);
+            validateSolution(solution);
         }
     }
 
-    private static void requireSolution(SolutionDraft solution) {
+    static void validateSolution(SolutionDraft solution) {
         if (solution == null) {
             throw new ValidationException(SOLUTION_MISSING);
         }
@@ -74,11 +74,11 @@ public final class ArticleValidator {
             return;
         }
         for (SnippetDraft snippet : snippets) {
-            requireSnippet(snippet);
+            validateSnippet(snippet);
         }
     }
 
-    private static void requireSnippet(SnippetDraft snippet) {
+    static void validateSnippet(SnippetDraft snippet) {
         if (snippet == null) {
             throw new ValidationException(SNIPPET_MISSING);
         }

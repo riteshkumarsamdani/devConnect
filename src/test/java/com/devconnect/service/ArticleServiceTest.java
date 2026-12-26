@@ -20,6 +20,7 @@ import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.SnippetDraft;
+import com.devconnect.dto.SolutionDraft;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
@@ -27,6 +28,7 @@ import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -542,6 +544,284 @@ class ArticleServiceTest {
     }
 
     @Test
+    void addSolutionIncrementsVersionResetsStatusPreservesOldSolutionsInSnapshotAndRecordsNonAuthorContributor() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        markVerified(saved);
+
+        Article updated = wired.service.addSolution(
+                savedReviewer,
+                saved.id(),
+                new SolutionDraft("Retry with backoff", "Wait and retry the transaction.", List.of()),
+                "Added a retry strategy");
+
+        ArticleVersion history = wired.articleVersions.find(saved.id(), 1).orElseThrow();
+        assertEquals(2, updated.currentVersion());
+        assertEquals(VerificationStatus.UNVERIFIED, updated.status());
+        assertEquals(2, updated.solutions().size());
+        assertEquals("Lock tables in a fixed order", updated.solutions().getFirst().title());
+        assertEquals("Retry with backoff", updated.solutions().get(1).title());
+        assertTrue(history.snapshot().contains("Lock tables in a fixed order"));
+        assertEquals(List.of(savedReviewer.fullName()),
+                wired.service.getArticleDetails(savedDeveloper, saved.id()).contributorNames());
+    }
+
+    @Test
+    void addSolutionWithBlankExplanationIsRefusedWithoutWrites() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.addSolution(
+                        developer, saved.id(), new SolutionDraft("Retry", "  ", List.of()), "Note"));
+
+        assertEquals(ArticleValidator.SOLUTION_EXPLANATION_REQUIRED, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().solutions().size());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void addSolutionWithNullSnippetIsRefusedWithoutWrites() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        List<SnippetDraft> snippets = new ArrayList<>();
+        snippets.add(null);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.addSolution(
+                        developer,
+                        saved.id(),
+                        new SolutionDraft("Retry", "Wait and retry.", snippets),
+                        "Note"));
+
+        assertEquals(ArticleValidator.SNIPPET_MISSING, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void addSnippetIncrementsVersionResetsStatusSavesSnapshotAndRecordsContributor() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        markVerified(saved);
+        int solutionId = saved.solutions().getFirst().id();
+
+        Article updated = wired.service.addSnippet(
+                savedReviewer,
+                saved.id(),
+                solutionId,
+                new SnippetDraft("SQL", "SET lock_timeout = '5s';", "Fail faster."),
+                "Added a timeout snippet");
+
+        ArticleVersion history = wired.articleVersions.find(saved.id(), 1).orElseThrow();
+        assertEquals(2, updated.currentVersion());
+        assertEquals(VerificationStatus.UNVERIFIED, updated.status());
+        assertEquals(1, updated.solutions().getFirst().snippets().size());
+        assertEquals("SET lock_timeout = '5s';", updated.solutions().getFirst().snippets().getFirst().codeText());
+        assertTrue(history.snapshot().contains("Lock tables in a fixed order"));
+        assertEquals(List.of(savedReviewer.fullName()),
+                wired.service.getArticleDetails(savedDeveloper, saved.id()).contributorNames());
+    }
+
+    @Test
+    void addSnippetRejectsSolutionBelongingToAnotherArticle() {
+        Article first = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        Article second = wired.service.createArticle(
+                developer, namedDraft("Second article"));
+        int foreignSolutionId = second.solutions().getFirst().id();
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> wired.service.addSnippet(
+                        developer,
+                        first.id(),
+                        foreignSolutionId,
+                        new SnippetDraft("SQL", "SELECT 1;", ""),
+                        "Note"));
+
+        assertEquals("Solution " + foreignSolutionId + " was not found.", exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(first.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(first.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void editSolutionUpdatesTitleAndExplanationIncrementsVersionResetsStatusAndKeepsSnippets() {
+        Article saved = wired.service.createArticle(
+                developer,
+                ArticleCreationFixtures.completeDraft(
+                        wired.sql.id(),
+                        List.of("deadlock"),
+                        List.of(ArticleCreationFixtures.solutionWithSnippets(
+                                ArticleCreationFixtures.snippet("SQL", "LOCK TABLE parent;")))));
+        markVerified(saved);
+        Solution original = saved.solutions().getFirst();
+
+        Article updated = wired.service.editSolution(
+                developer,
+                saved.id(),
+                original.id(),
+                "Use a single lock order",
+                "Always lock parent, then child.",
+                "Clarified the lock order");
+
+        Solution edited = updated.solutions().getFirst();
+        assertEquals(2, updated.currentVersion());
+        assertEquals(VerificationStatus.UNVERIFIED, updated.status());
+        assertEquals("Use a single lock order", edited.title());
+        assertEquals("Always lock parent, then child.", edited.explanation());
+        assertEquals(original.createdBy(), edited.createdBy());
+        assertEquals(original.createdAt(), edited.createdAt());
+        assertEquals(1, edited.snippets().size());
+        assertEquals("LOCK TABLE parent;", edited.snippets().getFirst().codeText());
+    }
+
+    @Test
+    void editSolutionWithNoChangesIsRefusedWithoutVersionBump() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        Solution original = saved.solutions().getFirst();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editSolution(
+                        developer,
+                        saved.id(),
+                        original.id(),
+                        "  " + original.title() + "  ",
+                        "  " + original.explanation() + "  ",
+                        "Note"));
+
+        assertEquals(ArticleService.NO_CHANGES_MESSAGE, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void editSolutionWithBlankExplanationIsRefusedWithoutWrites() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        Solution original = saved.solutions().getFirst();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.editSolution(
+                        developer, saved.id(), original.id(), original.title(), "  ", "Note"));
+
+        assertEquals("Solution explanation is required.", exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(original.explanation(),
+                wired.articles.findById(saved.id()).orElseThrow().solutions().getFirst().explanation());
+    }
+
+    @Test
+    void editSolutionRejectsSolutionBelongingToAnotherArticle() {
+        Article first = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        Article second = wired.service.createArticle(developer, namedDraft("Second article"));
+        int foreignSolutionId = second.solutions().getFirst().id();
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> wired.service.editSolution(
+                        developer, first.id(), foreignSolutionId, "New title", "New explanation", "Note"));
+
+        assertEquals("Solution " + foreignSolutionId + " was not found.", exception.getMessage());
+        assertEquals(1, wired.articles.findById(first.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void addTagsAddsOnlyNewNormalizedTagsIncrementsVersionResetsStatusAndRecordsContributor() {
+        User savedDeveloper = wired.users.save(developer);
+        User savedReviewer = wired.users.save(reviewer);
+        Article saved = wired.service.createArticle(
+                savedDeveloper, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        markVerified(saved);
+
+        Article updated = wired.service.addTags(
+                savedReviewer, saved.id(), List.of(" Deadlock ", "locking", "LOCKING"), "Added locking tag");
+
+        assertEquals(2, updated.currentVersion());
+        assertEquals(VerificationStatus.UNVERIFIED, updated.status());
+        assertEquals(List.of("deadlock", "locking"), updated.tags().stream().map(Tag::name).toList());
+        assertEquals(List.of(savedReviewer.fullName()),
+                wired.service.getArticleDetails(savedDeveloper, saved.id()).contributorNames());
+    }
+
+    @Test
+    void addTagsWhenAllTagsAlreadyExistIsRefusedWithoutVersionBump() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.addTags(developer, saved.id(), List.of("DEADLOCK"), "Note"));
+
+        assertEquals(ArticleService.NO_NEW_TAGS_MESSAGE, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+    }
+
+    @Test
+    void addTagsWithBlankOnlyInputIsRefusedWithoutWrites() {
+        Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> wired.service.addTags(developer, saved.id(), List.of("  ", ""), "Note"));
+
+        assertEquals(ArticleService.TAGS_REQUIRED, exception.getMessage());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().tags().size());
+    }
+
+    @Test
+    void adminCannotAddSolution() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> wired.service.addSolution(
+                        admin, 999, ArticleCreationFixtures.solutionWithoutSnippets(), "Note"));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void adminCannotAddSnippet() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> wired.service.addSnippet(
+                        admin, 999, 1, new SnippetDraft("SQL", "SELECT 1;", ""), "Note"));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void adminCannotEditSolution() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> wired.service.editSolution(admin, 999, 1, "Title", "Explanation", "Note"));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
+    void adminCannotAddTags() {
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> wired.service.addTags(admin, 999, List.of("locking"), "Note"));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+    }
+
+    @Test
     void missingTitleDoesNotWriteAnyArticle() {
         ArticleDraft draft = new ArticleDraft(
                 "",
@@ -853,6 +1133,11 @@ class ArticleServiceTest {
         }
 
         @Override
+        public void addTag(int articleId, Tag tag) {
+            delegate.addTag(articleId, tag);
+        }
+
+        @Override
         public List<AuthoredArticleItem> findByAuthor(int authorId) {
             return delegate.findByAuthor(authorId);
         }
@@ -914,6 +1199,11 @@ class ArticleServiceTest {
         @Override
         public void updateSolution(Solution solution) {
             delegate.updateSolution(solution);
+        }
+
+        @Override
+        public void addTag(int articleId, Tag tag) {
+            delegate.addTag(articleId, tag);
         }
 
         @Override
@@ -979,6 +1269,11 @@ class ArticleServiceTest {
         @Override
         public void updateSolution(Solution solution) {
             delegate.updateSolution(solution);
+        }
+
+        @Override
+        public void addTag(int articleId, Tag tag) {
+            delegate.addTag(articleId, tag);
         }
 
         @Override

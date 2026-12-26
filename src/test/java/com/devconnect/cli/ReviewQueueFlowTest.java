@@ -7,6 +7,7 @@ import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
@@ -225,6 +226,11 @@ class ReviewQueueFlowTest {
 
         @Override
         public void updateSolution(Solution solution) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public void addTag(int articleId, Tag tag) {
             throw new DataAccessException("Articles could not be loaded.");
         }
 

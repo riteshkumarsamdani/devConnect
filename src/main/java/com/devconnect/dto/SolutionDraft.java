@@ -1,5 +1,7 @@
 package com.devconnect.dto;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -8,6 +10,8 @@ import java.util.List;
 public record SolutionDraft(String title, String explanation, List<SnippetDraft> snippets) {
 
     public SolutionDraft {
-        snippets = snippets == null ? List.of() : List.copyOf(snippets);
+        snippets = snippets == null
+                ? List.of()
+                : Collections.unmodifiableList(new ArrayList<>(snippets));
     }
 }

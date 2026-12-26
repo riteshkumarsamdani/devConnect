@@ -14,6 +14,13 @@ import org.junit.jupiter.api.Test;
 
 class EditArticleFlowTest {
 
+    private static final String EDIT_TEXT_OPTION = "1";
+    private static final String ADD_SOLUTION_OPTION = "2";
+    private static final String ADD_SNIPPET_OPTION = "3";
+    private static final String EDIT_SOLUTION_OPTION = "4";
+    private static final String ADD_TAGS_OPTION = "5";
+    private static final String BACK_OPTION = "6";
+
     private WiredArticles wired;
     private User developer;
     private User admin;
@@ -29,7 +36,7 @@ class EditArticleFlowTest {
     void editingTitleWhileKeepingOtherFieldsSavesVersionTwo() {
         Article saved = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                "Updated deadlock title", "", "", "", "", "Clarified the title");
+                EDIT_TEXT_OPTION, "Updated deadlock title", "", "", "", "", "Clarified the title", BACK_OPTION);
         EditArticleFlow flow = new EditArticleFlow(console, wired.service);
 
         boolean savedEdit = flow.run(developer, saved);
@@ -49,7 +56,8 @@ class EditArticleFlowTest {
     @Test
     void keepingAllFieldsPrintsNoChangesAndLeavesVersionOne() {
         Article saved = createArticle();
-        ScriptedConsoleIO console = new ScriptedConsoleIO("", "", "", "", "", "");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                EDIT_TEXT_OPTION, "", "", "", "", "", "", BACK_OPTION);
         EditArticleFlow flow = new EditArticleFlow(console, wired.service);
 
         boolean savedEdit = flow.run(developer, saved);
@@ -66,7 +74,8 @@ class EditArticleFlowTest {
     @Test
     void changedTitleWithBlankNoteIsRefusedAndLeavesVersionOne() {
         Article saved = createArticle();
-        ScriptedConsoleIO console = new ScriptedConsoleIO("Updated deadlock title", "", "", "", "", "");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                EDIT_TEXT_OPTION, "Updated deadlock title", "", "", "", "", "", BACK_OPTION);
         EditArticleFlow flow = new EditArticleFlow(console, wired.service);
 
         boolean savedEdit = flow.run(developer, saved);
@@ -84,7 +93,7 @@ class EditArticleFlowTest {
     void authorizationFailurePrintsTheMessageWithoutAStackTrace() {
         Article saved = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                "Admin rewrite", "", "", "", "", "Should not save");
+                EDIT_TEXT_OPTION, "Admin rewrite", "", "", "", "", "Should not save", BACK_OPTION);
         EditArticleFlow flow = new EditArticleFlow(console, wired.service);
 
         boolean savedEdit = flow.run(admin, saved);
@@ -98,7 +107,161 @@ class EditArticleFlowTest {
         assertFalse(printed.contains("at com.devconnect"));
     }
 
+    @Test
+    void displaysAllSixEditSubmenuOptions() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        flow.run(developer, saved);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("1. Edit text"));
+        assertTrue(printed.contains("2. Add solution"));
+        assertTrue(printed.contains("3. Add snippet"));
+        assertTrue(printed.contains("4. Edit solution text"));
+        assertTrue(printed.contains("5. Add tags"));
+        assertTrue(printed.contains("6. Back"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void addSolutionThenAddSnippetUsesFreshUpdatedArticleAndReturnsTrue() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_SOLUTION_OPTION,
+                "Retry with backoff",
+                "Wait and retry the transaction.",
+                "n",
+                "Added a retry strategy",
+                ADD_SNIPPET_OPTION,
+                "2",
+                "SQL",
+                "SET lock_timeout = '5s';",
+                "Fail faster.",
+                "Added a timeout snippet",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        assertTrue(savedEdit);
+        assertEquals(3, updated.currentVersion());
+        assertEquals(2, updated.solutions().size());
+        assertEquals("Retry with backoff", updated.solutions().get(1).title());
+        assertEquals(1, updated.solutions().get(1).snippets().size());
+        assertEquals("SET lock_timeout = '5s';", updated.solutions().get(1).snippets().getFirst().codeText());
+        assertTrue(console.capturedOutput().contains("Article updated. Version: 3"));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
+    }
+
+    @Test
+    void editSolutionTextUpdatesTitleAndExplanation() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                EDIT_SOLUTION_OPTION,
+                "1",
+                "Use a single lock order",
+                "Always lock parent, then child.",
+                "Clarified the lock order",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        assertTrue(savedEdit);
+        assertEquals("Use a single lock order", updated.solutions().getFirst().title());
+        assertEquals("Always lock parent, then child.", updated.solutions().getFirst().explanation());
+        assertTrue(console.capturedOutput().contains("Article updated. Version: 2"));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
+    }
+
+    @Test
+    void addTagsSplitsCommaSeparatedTagsAndPrintsNewVersion() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_TAGS_OPTION, "locking, postgres", "Added related tags", BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        assertTrue(savedEdit);
+        assertEquals(2, updated.currentVersion());
+        assertEquals(3, updated.tags().size());
+        assertTrue(console.capturedOutput().contains("Article updated. Version: 2"));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
+    }
+
+    @Test
+    void invalidSolutionExplanationPrintsMessageWithoutStackTraceAndStaysInSubmenu() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_SOLUTION_OPTION, "Retry with backoff", "", "n", "Should not save", BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        String printed = console.capturedOutput();
+        assertFalse(savedEdit);
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+        assertTrue(printed.contains("Solution explanation is required."));
+        assertEquals(2, countOccurrences(printed, "Edit article"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void invalidSolutionChoiceRepromptsBeforeEditing() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                EDIT_SOLUTION_OPTION,
+                "abc",
+                "9",
+                "1",
+                "",
+                "",
+                "",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        String printed = console.capturedOutput();
+        assertFalse(savedEdit);
+        assertTrue(printed.contains("Please enter a number."));
+        assertTrue(printed.contains("Invalid option"));
+        assertTrue(printed.contains("No changes to save"));
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void backWithoutChangesReturnsFalse() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        assertFalse(savedEdit);
+        assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
+        assertTrue(wired.articleVersions.findByArticle(saved.id()).isEmpty());
+    }
+
     private Article createArticle() {
         return wired.service.createArticle(developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+    }
+
+    private static int countOccurrences(String text, String fragment) {
+        int count = 0;
+        int index = 0;
+        while ((index = text.indexOf(fragment, index)) >= 0) {
+            count++;
+            index += fragment.length();
+        }
+        return count;
     }
 }

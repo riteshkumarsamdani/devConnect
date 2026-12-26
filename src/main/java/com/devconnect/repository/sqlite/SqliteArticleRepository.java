@@ -55,6 +55,10 @@ public final class SqliteArticleRepository implements ArticleRepository {
     private static final String INSERT_ARTICLE_TAG = """
             INSERT INTO article_tags (article_id, tag_id) VALUES (?, ?)
             """;
+    private static final String INSERT_ARTICLE_TAG_IF_ABSENT = """
+            INSERT INTO article_tags (article_id, tag_id) VALUES (?, ?)
+            ON CONFLICT(article_id, tag_id) DO NOTHING
+            """;
     private static final String INSERT_CONTRIBUTOR = """
             INSERT INTO article_contributors (article_id, user_id, first_contributed_at)
             VALUES (?, ?, ?)
@@ -254,6 +258,19 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 incoming.explanation(),
                 incoming.id());
         requireUpdatedSolution(incoming.id(), updatedRows);
+    }
+
+    @Override
+    public void addTag(int articleId, Tag tag) {
+        if (tag == null) {
+            throw new ValidationException("Tag is required.");
+        }
+        requireExistingArticle(articleId);
+        sqlExecutor.update(
+                INSERT_ARTICLE_TAG_IF_ABSENT,
+                "The article tag could not be saved.",
+                articleId,
+                resolveTagId(tag));
     }
 
     @Override

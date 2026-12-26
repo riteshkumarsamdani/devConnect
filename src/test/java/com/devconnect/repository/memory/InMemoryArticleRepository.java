@@ -3,6 +3,7 @@ package com.devconnect.repository.memory;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.AdminArticleItem;
@@ -135,6 +136,21 @@ public final class InMemoryArticleRepository implements ArticleRepository {
     }
 
     @Override
+    public void addTag(int articleId, Tag tag) {
+        if (tag == null) {
+            throw new ValidationException("Tag is required.");
+        }
+        Article stored = requireExisting(articleId);
+        if (alreadyAttached(stored, tag)) {
+            return;
+        }
+        List<Tag> tags = new ArrayList<>(stored.tags());
+        tags.add(tag);
+        store.articles.put(articleId, MemoryArticles.copy(
+                stored, stored.id(), stored.solutions(), tags, MemoryArticles.contributorsOf(articleId, store)));
+    }
+
+    @Override
     public List<AuthoredArticleItem> findByAuthor(int authorId) {
         return store.articles.values().stream()
                 .filter(article -> article.author().id() == authorId)
@@ -238,6 +254,11 @@ public final class InMemoryArticleRepository implements ArticleRepository {
                 .filter(article -> article.solutions().stream().anyMatch(solution -> solution.id() == solutionId))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("Solution " + solutionId + " was not found."));
+    }
+
+    private static boolean alreadyAttached(Article stored, Tag tag) {
+        String normalized = Tag.normalize(tag.name());
+        return stored.tags().stream().anyMatch(existing -> Tag.normalize(existing.name()).equals(normalized));
     }
 
     private static Article requireArticle(Article article) {

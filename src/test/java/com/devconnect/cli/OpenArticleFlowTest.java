@@ -19,6 +19,8 @@ class OpenArticleFlowTest {
     private static final String VERSION_HISTORY_OPTION = "2";
     private static final String BACK_OPTION = "3";
     private static final String GO_BACK_FROM_HISTORY = "0";
+    private static final String EDIT_TEXT_OPTION = "1";
+    private static final String EDIT_BACK_OPTION = "6";
 
     private WiredArticles wired;
     private User developer;
@@ -107,12 +109,14 @@ class OpenArticleFlowTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 String.valueOf(saved.id()),
                 EDIT_OPTION,
+                EDIT_TEXT_OPTION,
                 "Updated deadlock title",
                 "",
                 "",
                 "",
                 "",
                 "Clarified the title",
+                EDIT_BACK_OPTION,
                 BACK_OPTION);
         OpenArticleFlow flow = openArticleFlow(console);
 

@@ -27,7 +27,10 @@ import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.VerificationRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -42,6 +45,10 @@ public final class ArticleService {
     static final String EDIT_REQUIRED = "Article edit is required.";
     static final String CHANGE_NOTE_REQUIRED = "Change note is required.";
     static final String NO_CHANGES_MESSAGE = "No changes to save";
+    static final String SOLUTION_REQUIRED = "Solution is required.";
+    static final String SNIPPET_REQUIRED = "Code snippet is required.";
+    static final String TAGS_REQUIRED = "At least one tag is required.";
+    static final String NO_NEW_TAGS_MESSAGE = "No new tags to add";
     private static final int UNSAVED_ID = 0;
     private static final int FIRST_VERSION = 1;
     private static final String CATEGORY_INVALID = ArticleValidator.CATEGORY_INVALID;
@@ -106,6 +113,55 @@ public final class ArticleService {
         }
         String note = requireChangeNote(changeNote);
         return revisionWriter.saveRevision(current, actor, note, incoming);
+    }
+
+    public Article addSolution(User actor, int articleId, SolutionDraft draft, String changeNote) {
+        accessPolicy.requireAuthor(actor);
+        if (draft == null) {
+            throw new ValidationException(SOLUTION_REQUIRED);
+        }
+        Article current = requireArticle(articleId);
+        ArticleValidator.validateSolution(draft);
+        String note = requireChangeNote(changeNote);
+        return revisionWriter.saveRevision(
+                current, actor, note, savedAt -> articles.addSolution(current.id(), toSolution(draft, actor, savedAt)));
+    }
+
+    public Article addSnippet(
+            User actor, int articleId, int solutionId, SnippetDraft draft, String changeNote) {
+        accessPolicy.requireAuthor(actor);
+        if (draft == null) {
+            throw new ValidationException(SNIPPET_REQUIRED);
+        }
+        Article current = requireArticle(articleId);
+        requireSolutionInArticle(current, solutionId);
+        ArticleValidator.validateSnippet(draft);
+        String note = requireChangeNote(changeNote);
+        return revisionWriter.saveRevision(
+                current, actor, note, savedAt -> articles.addSnippet(solutionId, toSnippet(draft)));
+    }
+
+    public Article editSolution(
+            User actor, int articleId, int solutionId, String title, String explanation, String changeNote) {
+        accessPolicy.requireAuthor(actor);
+        Article current = requireArticle(articleId);
+        Solution existing = requireSolutionInArticle(current, solutionId);
+        Solution updated = new Solution(
+                existing.id(), title, explanation, existing.createdBy(), existing.createdAt(), existing.snippets());
+        if (updated.title().equals(existing.title()) && updated.explanation().equals(existing.explanation())) {
+            throw new ValidationException(NO_CHANGES_MESSAGE);
+        }
+        String note = requireChangeNote(changeNote);
+        return revisionWriter.saveRevision(current, actor, note, savedAt -> articles.updateSolution(updated));
+    }
+
+    public Article addTags(User actor, int articleId, List<String> tagNames, String changeNote) {
+        accessPolicy.requireAuthor(actor);
+        List<String> nonBlank = collectNonBlankTags(tagNames);
+        Article current = requireArticle(articleId);
+        List<String> newTags = filterNewUniqueTags(current, nonBlank);
+        String note = requireChangeNote(changeNote);
+        return revisionWriter.saveRevision(current, actor, note, savedAt -> attachTags(current.id(), newTags));
     }
 
     public List<ArticleVersion> listVersions(User actor, int articleId) {
@@ -181,9 +237,61 @@ public final class ArticleService {
     private static List<CodeSnippet> toSnippets(List<SnippetDraft> drafts) {
         List<CodeSnippet> snippets = new ArrayList<>();
         for (SnippetDraft draft : drafts) {
-            snippets.add(new CodeSnippet(UNSAVED_ID, draft.language(), draft.codeText(), draft.explanation()));
+            snippets.add(toSnippet(draft));
         }
         return snippets;
+    }
+
+    private static CodeSnippet toSnippet(SnippetDraft draft) {
+        return new CodeSnippet(UNSAVED_ID, draft.language(), draft.codeText(), draft.explanation());
+    }
+
+    private static Solution requireSolutionInArticle(Article current, int solutionId) {
+        return current.solutions().stream()
+                .filter(solution -> solution.id() == solutionId)
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Solution " + solutionId + " was not found."));
+    }
+
+    private static List<String> collectNonBlankTags(List<String> tagNames) {
+        if (tagNames == null) {
+            throw new ValidationException(TAGS_REQUIRED);
+        }
+        Map<String, String> uniqueTags = new LinkedHashMap<>();
+        for (String tagName : tagNames) {
+            if (tagName == null || tagName.isBlank()) {
+                continue;
+            }
+            uniqueTags.putIfAbsent(Tag.normalize(tagName), tagName.trim());
+        }
+        if (uniqueTags.isEmpty()) {
+            throw new ValidationException(TAGS_REQUIRED);
+        }
+        return List.copyOf(uniqueTags.values());
+    }
+
+    private static List<String> filterNewUniqueTags(Article current, List<String> tagNames) {
+        Set<String> attached = new LinkedHashSet<>();
+        for (Tag tag : current.tags()) {
+            attached.add(Tag.normalize(tag.name()));
+        }
+        List<String> newTags = new ArrayList<>();
+        for (String tagName : tagNames) {
+            if (!attached.contains(Tag.normalize(tagName))) {
+                newTags.add(tagName);
+            }
+        }
+        if (newTags.isEmpty()) {
+            throw new ValidationException(NO_NEW_TAGS_MESSAGE);
+        }
+        return newTags;
+    }
+
+    private void attachTags(int articleId, List<String> tagNames) {
+        for (String tagName : tagNames) {
+            Tag saved = tags.findOrCreate(tagName);
+            articles.addTag(articleId, saved);
+        }
     }
 
     private List<Tag> resolveTags(List<String> tagNames) {
