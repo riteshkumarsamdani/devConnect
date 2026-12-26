@@ -19,10 +19,12 @@ import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
 import com.devconnect.repository.SearchRepository;
+import com.devconnect.repository.memory.ImmediateTransactionManager;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.DemoDataService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
@@ -33,8 +35,10 @@ import org.junit.jupiter.api.Test;
 class ConsoleAppSmokeTest {
 
     private static final String PASSWORD = "correct-horse";
-    private static final String EXIT_OPTION = "3";
+    private static final String DEMO_PASSWORD = "rita-demo-123";
+    private static final String EXIT_OPTION = "4";
     private static final String SIGN_IN_OPTION = "1";
+    private static final String LOAD_DEMO_OPTION = "3";
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "6";
 
@@ -50,6 +54,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Entry menu"));
         assertTrue(printed.contains("Sign in"));
         assertTrue(printed.contains("Register"));
+        assertTrue(printed.contains("Load demo data"));
         assertTrue(printed.contains("Exit"));
         assertTrue(printed.contains("Goodbye."));
         assertFalse(printed.contains("Invalid option"));
@@ -218,6 +223,37 @@ class ConsoleAppSmokeTest {
         assertFalse(console.capturedOutput().contains(PASSWORD));
     }
 
+    @Test
+    void loadDemoDataThenSignInAsRitaShowsReviewerMenuAndExitsCleanly() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        PasswordHasher passwordHasher = new DemoAwarePasswordHasher();
+        AuthService authService = new AuthService(users, passwordHasher, session);
+        DemoDataService demoDataService =
+                new DemoDataService(users, passwordHasher, new ImmediateTransactionManager());
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                LOAD_DEMO_OPTION,
+                SIGN_IN_OPTION,
+                "rita",
+                DEMO_PASSWORD,
+                REVIEWER_SIGN_OUT_OPTION,
+                EXIT_OPTION);
+
+        consoleApp(console, authService, session, demoDataService).run();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertTrue(printed.contains("Reviewer menu"));
+        assertTrue(printed.contains("Review unverified articles"));
+        assertTrue(printed.contains("Sign out"));
+        assertFalse(printed.contains(DEMO_PASSWORD));
+        assertFalse(printed.contains("admin-demo-123"));
+        assertFalse(printed.contains("alice-demo-123"));
+        assertFalse(printed.contains("bob-demo-123"));
+        assertFalse(session.isSignedIn());
+        assertTrue(printed.contains("Goodbye."));
+    }
+
     private static void assertEqualsEntryMenuShownTwice(String printed) {
         int first = printed.indexOf("Entry menu");
         int second = printed.indexOf("Entry menu", first + "Entry menu".length());
@@ -226,6 +262,14 @@ class ConsoleAppSmokeTest {
     }
 
     private static ConsoleApp consoleApp(ScriptedConsoleIO console, AuthService authService, SessionContext session) {
+        return consoleApp(console, authService, session, unusedDemoDataService());
+    }
+
+    private static ConsoleApp consoleApp(
+            ScriptedConsoleIO console,
+            AuthService authService,
+            SessionContext session,
+            DemoDataService demoDataService) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, wired.service, wired.categories);
         SearchFlow searchFlow = new SearchFlow(
@@ -245,6 +289,7 @@ class ConsoleAppSmokeTest {
         return new ConsoleApp(
                 console,
                 authService,
+                demoDataService,
                 session,
                 new MainMenuFactory(
                         console,
@@ -270,6 +315,11 @@ class ConsoleAppSmokeTest {
         return new AuthService(new InMemoryUserRepository(), new SmokePasswordHasher(), session);
     }
 
+    private static DemoDataService unusedDemoDataService() {
+        return new DemoDataService(
+                new InMemoryUserRepository(), new SmokePasswordHasher(), new ImmediateTransactionManager());
+    }
+
     private static final class SmokePasswordHasher implements PasswordHasher {
 
         @Override
@@ -281,6 +331,21 @@ class ConsoleAppSmokeTest {
         public boolean matches(char[] password, String encodedHash) {
             return password != null
                     && PASSWORD.equals(new String(password))
+                    && "hashed-password-value".equals(encodedHash);
+        }
+    }
+
+    private static final class DemoAwarePasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return "hashed-password-value";
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return password != null
+                    && DEMO_PASSWORD.equals(new String(password))
                     && "hashed-password-value".equals(encodedHash);
         }
     }

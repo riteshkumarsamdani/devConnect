@@ -10,8 +10,10 @@ import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.repository.UserRepository;
+import com.devconnect.repository.memory.ImmediateTransactionManager;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.DemoDataService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
 import java.util.List;
@@ -21,14 +23,15 @@ import org.junit.jupiter.api.Test;
 class AuthMenuTest {
 
     private static final String PASSWORD = "correct-horse";
-    private static final String EXIT_OPTION = "3";
+    private static final String EXIT_OPTION = "4";
     private static final String SIGN_IN_OPTION = "1";
     private static final String REGISTER_OPTION = "2";
+    private static final String LOAD_DEMO_OPTION = "3";
 
     @Test
-    void showDisplaysTheSignInRegisterAndExitOptions() {
+    void showDisplaysTheSignInRegisterLoadDemoDataAndExitOptions() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
+        AuthMenu menu = entryMenu(console, authService(new SessionContext()));
 
         menu.show();
 
@@ -36,7 +39,8 @@ class AuthMenuTest {
         assertTrue(printed.contains(AuthMenu.TITLE));
         assertTrue(printed.contains("1. " + AuthMenu.SIGN_IN_LABEL));
         assertTrue(printed.contains("2. " + AuthMenu.REGISTER_LABEL));
-        assertTrue(printed.contains("3. " + AuthMenu.EXIT_LABEL));
+        assertTrue(printed.contains("3. " + AuthMenu.LOAD_DEMO_DATA_LABEL));
+        assertTrue(printed.contains("4. " + AuthMenu.EXIT_LABEL));
     }
 
     @Test
@@ -45,7 +49,7 @@ class AuthMenuTest {
                 REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
         InMemoryUserRepository users = new InMemoryUserRepository();
         SessionContext session = new SessionContext();
-        AuthMenu menu = new AuthMenu(console, new AuthService(users, new StubPasswordHasher(), session));
+        AuthMenu menu = entryMenu(console, new AuthService(users, new StubPasswordHasher(), session), users);
 
         menu.show();
 
@@ -63,7 +67,7 @@ class AuthMenuTest {
     void successfulRegistrationReturnsToTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
+        AuthMenu menu = entryMenu(console, authService(new SessionContext()));
 
         menu.show();
 
@@ -78,8 +82,8 @@ class AuthMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 REGISTER_OPTION, "  ", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
         InMemoryUserRepository users = new InMemoryUserRepository();
-        AuthMenu menu = new AuthMenu(
-                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()));
+        AuthMenu menu = entryMenu(
+                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()), users);
 
         menu.show();
 
@@ -104,7 +108,7 @@ class AuthMenuTest {
                 "clone@devconnect.local",
                 PASSWORD,
                 EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService(new SessionContext()));
+        AuthMenu menu = entryMenu(console, authService(new SessionContext()));
 
         menu.show();
 
@@ -120,7 +124,7 @@ class AuthMenuTest {
                 REGISTER_OPTION, "Ada Lovelace", "ada", "ada@devconnect.local", PASSWORD, EXIT_OPTION);
         AuthService failingAuthService = new AuthService(
                 new FailingSaveUserRepository(), new StubPasswordHasher(), new SessionContext());
-        AuthMenu menu = new AuthMenu(console, failingAuthService);
+        AuthMenu menu = entryMenu(console, failingAuthService);
 
         menu.show();
 
@@ -138,7 +142,7 @@ class AuthMenuTest {
         AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
         authService.register(registrationRequest());
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD);
-        AuthMenu menu = new AuthMenu(console, authService);
+        AuthMenu menu = entryMenu(console, authService, users);
 
         menu.show();
 
@@ -157,7 +161,7 @@ class AuthMenuTest {
         authService.register(registrationRequest());
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "ada", "wrong-password", EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService);
+        AuthMenu menu = entryMenu(console, authService, users);
 
         menu.show();
 
@@ -174,7 +178,7 @@ class AuthMenuTest {
         SessionContext session = new SessionContext();
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 SIGN_IN_OPTION, "unknown", PASSWORD, EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService(session));
+        AuthMenu menu = entryMenu(console, authService(session));
 
         menu.show();
 
@@ -193,7 +197,7 @@ class AuthMenuTest {
         User registered = authService.register(registrationRequest());
         users.updateActive(registered.id(), false);
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", PASSWORD, EXIT_OPTION);
-        AuthMenu menu = new AuthMenu(console, authService);
+        AuthMenu menu = entryMenu(console, authService, users);
 
         menu.show();
 
@@ -212,7 +216,7 @@ class AuthMenuTest {
         SessionContext session = new SessionContext();
         AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
         authService.register(registrationRequest());
-        AuthMenu menu = new AuthMenu(console, authService);
+        AuthMenu menu = entryMenu(console, authService, users);
 
         menu.show();
 
@@ -222,8 +226,62 @@ class AuthMenuTest {
         assertTrue(session.isSignedIn());
     }
 
+    @Test
+    void loadDemoDataDisplaysCreatedUsernamesAndReturnsToEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(LOAD_DEMO_OPTION, EXIT_OPTION);
+        AuthMenu menu = entryMenu(console, authService(users, session), users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertFalse(printed.contains("admin-demo-123"));
+        assertFalse(printed.contains("rita-demo-123"));
+        assertFalse(printed.contains("alice-demo-123"));
+        assertFalse(printed.contains("bob-demo-123"));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertEquals(4, users.findAll().size());
+        assertFalse(session.isSignedIn());
+    }
+
+    @Test
+    void repeatedLoadDemoDataDisplaysAlreadyLoadedMessageAndReturnsToEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(LOAD_DEMO_OPTION, LOAD_DEMO_OPTION, EXIT_OPTION);
+        AuthMenu menu = entryMenu(console, authService(users, session), users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Demo users loaded: admin, rita, alice, bob."));
+        assertTrue(printed.contains("Demo data is already loaded"));
+        assertEquals(3, countOccurrences(printed, AuthMenu.TITLE));
+        assertEquals(4, users.findAll().size());
+        assertFalse(printed.contains("admin-demo-123"));
+        assertFalse(session.isSignedIn());
+    }
+
     private static AuthService authService(SessionContext session) {
-        return new AuthService(new InMemoryUserRepository(), new StubPasswordHasher(), session);
+        return authService(new InMemoryUserRepository(), session);
+    }
+
+    private static AuthService authService(InMemoryUserRepository users, SessionContext session) {
+        return new AuthService(users, new StubPasswordHasher(), session);
+    }
+
+    private static AuthMenu entryMenu(ConsoleIO console, AuthService authService) {
+        return entryMenu(console, authService, new InMemoryUserRepository());
+    }
+
+    private static AuthMenu entryMenu(ConsoleIO console, AuthService authService, InMemoryUserRepository users) {
+        return new AuthMenu(console, authService, demoDataService(users));
+    }
+
+    private static DemoDataService demoDataService(InMemoryUserRepository users) {
+        return new DemoDataService(users, new StubPasswordHasher(), new ImmediateTransactionManager());
     }
 
     private static RegistrationRequest registrationRequest() {

@@ -9,6 +9,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.EndOfInputException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.DemoDataService;
 import com.devconnect.service.SessionContext;
 import java.util.Objects;
 
@@ -19,16 +20,19 @@ public final class ConsoleApp {
 
     private final ConsoleIO console;
     private final AuthService authService;
+    private final DemoDataService demoDataService;
     private final SessionContext session;
     private final MainMenuFactory mainMenuFactory;
 
     ConsoleApp(
             ConsoleIO console,
             AuthService authService,
+            DemoDataService demoDataService,
             SessionContext session,
             MainMenuFactory mainMenuFactory) {
         this.console = Objects.requireNonNull(console, "console");
         this.authService = Objects.requireNonNull(authService, "authService");
+        this.demoDataService = Objects.requireNonNull(demoDataService, "demoDataService");
         this.session = Objects.requireNonNull(session, "session");
         this.mainMenuFactory = Objects.requireNonNull(mainMenuFactory, "mainMenuFactory");
     }
@@ -40,6 +44,7 @@ public final class ConsoleApp {
             new ConsoleApp(
                     console,
                     context.authService(),
+                    context.demoDataService(),
                     context.session(),
                     context.mainMenuFactory(console))
                     .run();
@@ -71,7 +76,7 @@ public final class ConsoleApp {
             if (session.isSignedIn()) {
                 showSignedInMenu();
             } else {
-                new AuthMenu(console, authService).show();
+                new AuthMenu(console, authService, demoDataService).show();
                 if (!session.isSignedIn()) {
                     return;
                 }

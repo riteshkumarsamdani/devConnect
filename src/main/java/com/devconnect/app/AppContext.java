@@ -35,6 +35,7 @@ import com.devconnect.service.ArticleRevisionWriter;
 import com.devconnect.service.ArticleService;
 import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.DemoDataService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
@@ -60,6 +61,7 @@ public final class AppContext implements AutoCloseable {
     private final SearchRepository searches;
     private final SessionContext session;
     private final AuthService authService;
+    private final DemoDataService demoDataService;
     private final AccessPolicy accessPolicy;
     private final ArticleService articleService;
     private final SearchService searchService;
@@ -84,6 +86,7 @@ public final class AppContext implements AutoCloseable {
         this.session = new SessionContext();
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         this.authService = new AuthService(users, passwordHasher, session);
+        this.demoDataService = new DemoDataService(users, passwordHasher, transactionManager);
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
         ArticleRevisionWriter revisionWriter =
@@ -109,6 +112,10 @@ public final class AppContext implements AutoCloseable {
 
     public AuthService authService() {
         return authService;
+    }
+
+    public DemoDataService demoDataService() {
+        return demoDataService;
     }
 
     public SessionContext session() {

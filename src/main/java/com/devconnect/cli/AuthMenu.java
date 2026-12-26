@@ -6,6 +6,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.DemoDataService;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -18,6 +19,7 @@ public final class AuthMenu extends AbstractMenu {
     static final String TITLE = "Entry menu";
     static final String SIGN_IN_LABEL = "Sign in";
     static final String REGISTER_LABEL = "Register";
+    static final String LOAD_DEMO_DATA_LABEL = "Load demo data";
     static final String EXIT_LABEL = "Exit";
     static final String REGISTRATION_SUCCESS = "Registration successful.";
     private static final String FULL_NAME_PROMPT = "Full name: ";
@@ -26,10 +28,12 @@ public final class AuthMenu extends AbstractMenu {
     private static final String PASSWORD_PROMPT = "Password: ";
 
     private final AuthService authService;
+    private final DemoDataService demoDataService;
 
-    public AuthMenu(ConsoleIO console, AuthService authService) {
+    public AuthMenu(ConsoleIO console, AuthService authService, DemoDataService demoDataService) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
+        this.demoDataService = Objects.requireNonNull(demoDataService, "demoDataService");
     }
 
     @Override
@@ -42,6 +46,7 @@ public final class AuthMenu extends AbstractMenu {
         return List.of(
                 new MenuOption(SIGN_IN_LABEL, this::signIn),
                 new MenuOption(REGISTER_LABEL, this::register),
+                new MenuOption(LOAD_DEMO_DATA_LABEL, this::loadDemoData),
                 new MenuOption(EXIT_LABEL, this::exit));
     }
 
@@ -75,6 +80,18 @@ public final class AuthMenu extends AbstractMenu {
             console().print("");
         } finally {
             Arrays.fill(password, '\0');
+        }
+        return true;
+    }
+
+    private boolean loadDemoData() {
+        try {
+            List<String> loaded = demoDataService.load();
+            console().print("Demo users loaded: " + String.join(", ", loaded) + ".");
+            console().print("");
+        } catch (DuplicateException | DataAccessException failure) {
+            console().print(failure.getMessage());
+            console().print("");
         }
         return true;
     }
