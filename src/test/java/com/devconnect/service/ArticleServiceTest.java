@@ -13,6 +13,7 @@ import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleEdit;
 import com.devconnect.dto.ArticleSummary;
@@ -559,12 +560,131 @@ class ArticleServiceTest {
         assertTrue(wired.articles.findAll().isEmpty());
     }
 
+    @Test
+    void adminListsAllArticlesInMixedStatusOrderedById() {
+        User bob = ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER);
+        Article first = wired.service.createArticle(developer, namedDraft("Alice unverified"));
+        Article second = wired.service.createArticle(bob, namedDraft("Bob unverified"));
+        Article third = wired.service.createArticle(developer, namedDraft("Alice verified"));
+        Article fourth = wired.service.createArticle(bob, namedDraft("Bob verified"));
+        Article fifth = wired.service.createArticle(developer, namedDraft("Alice edited"));
+        wired.articles.updateVerificationStatus(third.id(), VerificationStatus.VERIFIED);
+        wired.articles.updateVerificationStatus(fourth.id(), VerificationStatus.VERIFIED);
+        wired.service.editArticle(reviewer, fifth.id(), editedTitle("Alice edited v2"), "Clarified the lock order");
+
+        List<AdminArticleItem> listed = wired.service.listAll(admin);
+
+        assertEquals(5, listed.size());
+        assertEquals(
+                new AdminArticleItem(
+                        first.id(),
+                        "Alice unverified",
+                        "SQL",
+                        VerificationStatus.UNVERIFIED,
+                        developer.fullName(),
+                        1),
+                listed.get(0));
+        assertEquals(
+                new AdminArticleItem(
+                        second.id(), "Bob unverified", "SQL", VerificationStatus.UNVERIFIED, bob.fullName(), 1),
+                listed.get(1));
+        assertEquals(
+                new AdminArticleItem(
+                        third.id(), "Alice verified", "SQL", VerificationStatus.VERIFIED, developer.fullName(), 1),
+                listed.get(2));
+        assertEquals(
+                new AdminArticleItem(
+                        fourth.id(), "Bob verified", "SQL", VerificationStatus.VERIFIED, bob.fullName(), 1),
+                listed.get(3));
+        assertEquals(
+                new AdminArticleItem(
+                        fifth.id(),
+                        "Alice edited v2",
+                        "SQL",
+                        VerificationStatus.UNVERIFIED,
+                        developer.fullName(),
+                        2),
+                listed.get(4));
+    }
+
+    @Test
+    void listAllReturnsEmptyListWhenNoArticlesExist() {
+        List<AdminArticleItem> listed = wired.service.listAll(admin);
+
+        assertTrue(listed.isEmpty());
+    }
+
+    @Test
+    void developerCannotListAllArticlesBeforeAnyRepositoryCall() {
+        RejectingFindAllArticleRepository articles = new RejectingFindAllArticleRepository(wired.articles);
+        ArticleService service = articleService(articles);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> service.listAll(developer));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, articles.findAllCalls());
+    }
+
+    @Test
+    void reviewerCannotListAllArticlesBeforeAnyRepositoryCall() {
+        RejectingFindAllArticleRepository articles = new RejectingFindAllArticleRepository(wired.articles);
+        ArticleService service = articleService(articles);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> service.listAll(reviewer));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, articles.findAllCalls());
+    }
+
+    @Test
+    void nullActorCannotListAllArticlesBeforeAnyRepositoryCall() {
+        RejectingFindAllArticleRepository articles = new RejectingFindAllArticleRepository(wired.articles);
+        ArticleService service = articleService(articles);
+
+        ValidationException exception = assertThrows(ValidationException.class, () -> service.listAll(null));
+
+        assertEquals("User is required.", exception.getMessage());
+        assertEquals(0, articles.findAllCalls());
+    }
+
     private Article createThreeVersionArticle() {
         Article created = wired.service.createArticle(
                 developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
         wired.service.editArticle(developer, created.id(), editedTitle("First revision"), "Initial clarification");
         wired.service.editArticle(reviewer, created.id(), editedTitle("Second revision"), "Second clarification");
         return created;
+    }
+
+    private ArticleDraft namedDraft(String title) {
+        ArticleDraft draft = ArticleCreationFixtures.completeDraft(wired.sql.id());
+        return new ArticleDraft(
+                title,
+                draft.categoryId(),
+                draft.problemDescription(),
+                draft.environment(),
+                draft.rootCause(),
+                draft.troubleshootingSteps(),
+                draft.tags(),
+                draft.solutions());
+    }
+
+    private ArticleService articleService(ArticleRepository articles) {
+        return new ArticleService(
+                new AccessPolicy(),
+                wired.validator,
+                articles,
+                wired.tags,
+                wired.categories,
+                wired.articleVersions,
+                wired.verifications,
+                new ImmediateTransactionManager(),
+                new ArticleRevisionWriter(
+                        articles,
+                        wired.articleVersions,
+                        wired.contributors,
+                        new ImmediateTransactionManager()));
     }
 
     private static ArticleEdit editedTitle(String title) {
@@ -678,8 +798,73 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findAll() {
+        public List<AdminArticleItem> findAll() {
             return delegate.findAll();
+        }
+
+        @Override
+        public List<ReviewQueueItem> findUnverified() {
+            return delegate.findUnverified();
+        }
+
+        @Override
+        public void updateVerificationStatus(int articleId, VerificationStatus status) {
+            delegate.updateVerificationStatus(articleId, status);
+        }
+    }
+
+    private static final class RejectingFindAllArticleRepository implements ArticleRepository {
+
+        private final ArticleRepository delegate;
+        private int findAllCalls;
+
+        private RejectingFindAllArticleRepository(ArticleRepository delegate) {
+            this.delegate = delegate;
+        }
+
+        int findAllCalls() {
+            return findAllCalls;
+        }
+
+        @Override
+        public int insert(Article article) {
+            return delegate.insert(article);
+        }
+
+        @Override
+        public Optional<Article> findById(int articleId) {
+            return delegate.findById(articleId);
+        }
+
+        @Override
+        public void updateContent(Article article) {
+            delegate.updateContent(article);
+        }
+
+        @Override
+        public Solution addSolution(int articleId, Solution solution) {
+            return delegate.addSolution(articleId, solution);
+        }
+
+        @Override
+        public CodeSnippet addSnippet(int solutionId, CodeSnippet snippet) {
+            return delegate.addSnippet(solutionId, snippet);
+        }
+
+        @Override
+        public void updateSolution(Solution solution) {
+            delegate.updateSolution(solution);
+        }
+
+        @Override
+        public List<ArticleSummary> findByAuthor(int authorId) {
+            return delegate.findByAuthor(authorId);
+        }
+
+        @Override
+        public List<AdminArticleItem> findAll() {
+            findAllCalls++;
+            throw new AssertionError("findAll must not be called before authorization.");
         }
 
         @Override

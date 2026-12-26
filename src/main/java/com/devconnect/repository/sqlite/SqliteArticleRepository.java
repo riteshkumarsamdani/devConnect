@@ -8,6 +8,7 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
@@ -165,24 +166,17 @@ public final class SqliteArticleRepository implements ArticleRepository {
             GROUP BY a.id, a.title, c.name, a.verification_status, enc.encounter_count
             ORDER BY a.id
             """;
-    private static final String FIND_ALL_SUMMARIES = """
+    private static final String FIND_ALL_ADMIN_ITEMS = """
             SELECT
               a.id,
               a.title,
               c.name AS technology,
               a.verification_status,
-              AVG(r.score) AS average_rating,
-              COUNT(r.id) AS rating_count,
-              COALESCE(enc.encounter_count, 0) AS encounter_count
+              u.full_name AS author_name,
+              a.current_version
             FROM articles a
             JOIN categories c ON c.id = a.category_id
-            LEFT JOIN ratings r ON r.article_id = a.id
-            LEFT JOIN (
-              SELECT article_id, COUNT(*) AS encounter_count
-              FROM encounters
-              GROUP BY article_id
-            ) enc ON enc.article_id = a.id
-            GROUP BY a.id, a.title, c.name, a.verification_status, enc.encounter_count
+            JOIN users u ON u.id = a.author_id
             ORDER BY a.id
             """;
     private static final String FIND_REVIEW_QUEUE = """
@@ -279,8 +273,9 @@ public final class SqliteArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ArticleSummary> findAll() {
-        return sqlExecutor.query(FIND_ALL_SUMMARIES, "Articles could not be loaded.", this::mapSummary);
+    public List<AdminArticleItem> findAll() {
+        return sqlExecutor.query(
+                FIND_ALL_ADMIN_ITEMS, "Articles could not be loaded.", this::mapAdminArticleItem);
     }
 
     @Override
@@ -558,6 +553,16 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getString(prefix + "password_hash"),
                 roleFrom(resultSet.getString(prefix + "role")),
                 resultSet.getInt(prefix + "is_active") == ACTIVE_FLAG);
+    }
+
+    private AdminArticleItem mapAdminArticleItem(ResultSet resultSet) throws SQLException {
+        return new AdminArticleItem(
+                resultSet.getInt("id"),
+                resultSet.getString("title"),
+                resultSet.getString("technology"),
+                statusFrom(resultSet.getString("verification_status")),
+                resultSet.getString("author_name"),
+                resultSet.getInt("current_version"));
     }
 
     private ReviewQueueItem mapReviewQueueItem(ResultSet resultSet) throws SQLException {

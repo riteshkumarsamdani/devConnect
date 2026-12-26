@@ -26,7 +26,7 @@ class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "7";
-    private static final String ADMIN_SIGN_OUT_OPTION = "5";
+    private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
@@ -55,6 +55,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("Manage categories"));
+        assertFalse(printed.contains("View all articles"));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
@@ -88,6 +89,7 @@ class RoleMenuTest {
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
         assertFalse(printed.contains("Manage categories"));
+        assertFalse(printed.contains("View all articles"));
         assertFalse(printed.contains(AdminMenu.TITLE));
         assertFalse(session.isSignedIn());
     }
@@ -107,7 +109,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("2. " + AdminMenu.CHANGE_ROLE_LABEL));
         assertTrue(printed.contains("3. " + AdminMenu.ACTIVATION_LABEL));
         assertTrue(printed.contains("4. " + AdminMenu.MANAGE_CATEGORIES_LABEL));
-        assertTrue(printed.contains("5. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("5. " + AdminMenu.ALL_ARTICLES_LABEL));
+        assertTrue(printed.contains("6. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
@@ -212,11 +215,13 @@ class RoleMenuTest {
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
         CategoryService categoryService =
                 new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
-                new ManageCategoriesFlow(console, categoryService));
+                new ManageCategoriesFlow(console, categoryService),
+                new AllArticlesFlow(console, wired.service));
     }
 
     private static VerificationService verificationService(ArticleCreationFixtures.WiredArticles wired) {

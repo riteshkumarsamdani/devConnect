@@ -13,6 +13,7 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
@@ -231,15 +232,23 @@ class SqliteArticleRepositoryIT {
     }
 
     @Test
-    void findAllReturnsEverySummaryInIdOrder() {
-        articles.insert(namedArticle("First article", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
-        articles.insert(namedArticle("Second article", bob, UPDATED_AT, VerificationStatus.VERIFIED));
+    void findAllReturnsEveryAdminItemInIdOrder() {
+        int firstId = articles.insert(
+                namedArticle("First article", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
+        int secondId = articles.insert(
+                namedArticle("Second article", bob, UPDATED_AT, VerificationStatus.VERIFIED));
 
-        List<ArticleSummary> listed = articles.findAll();
+        List<AdminArticleItem> listed = articles.findAll();
 
-        assertEquals(List.of("First article", "Second article"), titles(listed));
-        assertEquals(VerificationStatus.UNVERIFIED, listed.getFirst().status());
-        assertEquals(VerificationStatus.VERIFIED, listed.get(1).status());
+        assertEquals(2, listed.size());
+        assertEquals(
+                new AdminArticleItem(
+                        firstId, "First article", "SQL", VerificationStatus.UNVERIFIED, alice.fullName(), 1),
+                listed.getFirst());
+        assertEquals(
+                new AdminArticleItem(
+                        secondId, "Second article", "SQL", VerificationStatus.VERIFIED, bob.fullName(), 1),
+                listed.get(1));
     }
 
     @Test
@@ -300,7 +309,7 @@ class SqliteArticleRepositoryIT {
         insertRating(articleId, alice.id(), 5);
         insertEncounter(articleId, bob.id(), "2026-12-22");
 
-        ArticleSummary summary = articles.findAll().getFirst();
+        ArticleSummary summary = articles.findByAuthor(alice.id()).getFirst();
 
         assertEquals(2, summary.ratingCount());
         assertEquals(4.5, summary.averageRating());

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.cli.ActivationFlow;
 import com.devconnect.cli.AdminFlows;
+import com.devconnect.cli.AllArticlesFlow;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CategoriesFlow;
 import com.devconnect.cli.ChangeRoleFlow;
@@ -51,7 +52,7 @@ class ConsoleAppSmokeTest {
     private static final String LOAD_DEMO_OPTION = "3";
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "7";
-    private static final String ADMIN_SIGN_OUT_OPTION = "5";
+    private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -121,6 +122,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
+        assertFalse(printed.contains("View all articles"));
         assertTrue(printed.contains("Goodbye."));
     }
 
@@ -148,6 +150,7 @@ class ConsoleAppSmokeTest {
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
+        assertFalse(printed.contains("View all articles"));
         assertFalse(session.isSignedIn());
         assertTrue(printed.contains("Goodbye."));
     }
@@ -169,6 +172,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains("Change user role"));
         assertTrue(printed.contains("Activate or deactivate user"));
         assertTrue(printed.contains("Manage categories"));
+        assertTrue(printed.contains("View all articles"));
         assertTrue(printed.contains("Sign out"));
         assertFalse(printed.contains("Developer menu"));
         assertFalse(printed.contains("Search articles"));
@@ -321,8 +325,9 @@ class ConsoleAppSmokeTest {
         ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
         ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(
                 console, new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
+        AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, wired.service);
         AdminFlows adminFlows = new AdminFlows(
-                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow);
+                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow);
         return new ConsoleApp(
                 console,
                 authService,

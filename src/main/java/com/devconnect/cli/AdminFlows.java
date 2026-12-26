@@ -9,12 +9,14 @@ public record AdminFlows(
         UserListFlow userList,
         ChangeRoleFlow changeRole,
         ActivationFlow activation,
-        ManageCategoriesFlow categories) {
+        ManageCategoriesFlow categories,
+        AllArticlesFlow allArticles) {
 
     public AdminFlows {
         Objects.requireNonNull(userList, "userList");
         Objects.requireNonNull(changeRole, "changeRole");
         Objects.requireNonNull(activation, "activation");
         Objects.requireNonNull(categories, "categories");
+        Objects.requireNonNull(allArticles, "allArticles");
     }
 }

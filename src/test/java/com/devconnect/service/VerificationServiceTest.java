@@ -12,6 +12,7 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
@@ -334,6 +335,7 @@ class VerificationServiceTest {
 
         private int findUnverifiedCalls;
         private int findByIdCalls;
+        private int findAllCalls;
         private int updateVerificationStatusCalls;
 
         int findUnverifiedCalls() {
@@ -342,6 +344,10 @@ class VerificationServiceTest {
 
         int findByIdCalls() {
             return findByIdCalls;
+        }
+
+        int findAllCalls() {
+            return findAllCalls;
         }
 
         int updateVerificationStatusCalls() {
@@ -385,7 +391,8 @@ class VerificationServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findAll() {
+        public List<AdminArticleItem> findAll() {
+            findAllCalls++;
             throw new AssertionError("Article repository must not be called.");
         }
 

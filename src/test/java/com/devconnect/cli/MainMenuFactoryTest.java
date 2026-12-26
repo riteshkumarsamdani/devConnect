@@ -34,7 +34,7 @@ class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
     private static final String REVIEWER_SIGN_OUT_OPTION = "7";
-    private static final String ADMIN_SIGN_OUT_OPTION = "5";
+    private static final String ADMIN_SIGN_OUT_OPTION = "6";
 
     private MainMenuFactory factory;
 
@@ -107,6 +107,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
+        assertFalse(printed.contains("View all articles"));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
@@ -139,6 +140,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
+        assertFalse(printed.contains("View all articles"));
     }
 
     @Test
@@ -208,7 +210,8 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains("2. Change user role"));
         assertTrue(printed.contains("3. Activate or deactivate user"));
         assertTrue(printed.contains("4. Manage categories"));
-        assertTrue(printed.contains("5. Sign out"));
+        assertTrue(printed.contains("5. View all articles"));
+        assertTrue(printed.contains("6. Sign out"));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -282,11 +285,13 @@ class MainMenuFactoryTest {
                 new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
         CategoryService categoryService =
                 new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
-                new ManageCategoriesFlow(console, categoryService));
+                new ManageCategoriesFlow(console, categoryService),
+                new AllArticlesFlow(console, wired.service));
     }
 
     private static VerificationService verificationService(WiredArticles wired) {

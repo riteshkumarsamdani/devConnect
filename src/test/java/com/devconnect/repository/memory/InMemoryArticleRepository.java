@@ -5,6 +5,7 @@ import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DuplicateException;
@@ -140,8 +141,11 @@ public final class InMemoryArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ArticleSummary> findAll() {
-        return summariesMatching(article -> true);
+    public List<AdminArticleItem> findAll() {
+        return store.articles.values().stream()
+                .sorted(Comparator.comparingInt(Article::id))
+                .map(InMemoryArticleRepository::adminArticleItem)
+                .toList();
     }
 
     @Override
@@ -177,6 +181,16 @@ public final class InMemoryArticleRepository implements ArticleRepository {
                 stored.solutions(),
                 stored.tags(),
                 MemoryArticles.contributorsOf(stored.id(), store));
+    }
+
+    private static AdminArticleItem adminArticleItem(Article article) {
+        return new AdminArticleItem(
+                article.id(),
+                article.title(),
+                article.category().name(),
+                article.status(),
+                article.author().fullName(),
+                article.currentVersion());
     }
 
     private static ReviewQueueItem reviewQueueItem(Article article) {

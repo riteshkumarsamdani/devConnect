@@ -9,6 +9,7 @@ import com.devconnect.domain.Role;
 import com.devconnect.domain.Solution;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.AdminArticleItem;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.ReviewQueueItem;
@@ -233,7 +234,7 @@ class ReviewQueueFlowTest {
         }
 
         @Override
-        public List<ArticleSummary> findAll() {
+        public List<AdminArticleItem> findAll() {
             throw new DataAccessException("Articles could not be loaded.");
         }
 

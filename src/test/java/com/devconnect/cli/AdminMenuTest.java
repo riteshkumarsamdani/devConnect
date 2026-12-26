@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.devconnect.domain.Article;
 import com.devconnect.domain.Category;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
@@ -25,7 +28,8 @@ class AdminMenuTest {
     private static final String CHANGE_ROLE_OPTION = "2";
     private static final String ACTIVATION_OPTION = "3";
     private static final String MANAGE_CATEGORIES_OPTION = "4";
-    private static final String SIGN_OUT_OPTION = "5";
+    private static final String ALL_ARTICLES_OPTION = "5";
+    private static final String SIGN_OUT_OPTION = "6";
     private static final String RENAME_CATEGORY_OPTION = "3";
     private static final String MANAGE_CATEGORIES_BACK_OPTION = "4";
 
@@ -59,7 +63,8 @@ class AdminMenuTest {
         assertTrue(printed.contains("2. Change user role"));
         assertTrue(printed.contains("3. Activate or deactivate user"));
         assertTrue(printed.contains("4. Manage categories"));
-        assertTrue(printed.contains("5. Sign out"));
+        assertTrue(printed.contains("5. View all articles"));
+        assertTrue(printed.contains("6. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -145,6 +150,28 @@ class AdminMenuTest {
     }
 
     @Test
+    void selectingViewAllArticlesPrintsArticlesAndReturnsToAdminMenu() {
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        Article saved = wired.service.createArticle(
+                alice, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(ALL_ARTICLES_OPTION, SIGN_OUT_OPTION);
+        SessionContext session = signedInSession();
+        AdminMenu menu = adminMenu(console, session, wired);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(AllArticlesFlow.HEADING));
+        assertTrue(printed.contains(AllArticlesFlow.TABLE_HEADER));
+        assertTrue(printed.contains(saved.id() + " | " + saved.title() + " | SQL | UNVERIFIED | "
+                + alice.fullName() + " | v1"));
+        assertFalse(printed.contains(SENTINEL_HASH));
+        assertEqualsAdminMenuShownTwice(printed);
+        assertFalse(session.isSignedIn());
+        assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
     void adminSignOutClearsTheSession() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
         SessionContext session = signedInSession();
@@ -157,6 +184,10 @@ class AdminMenuTest {
     }
 
     private AdminMenu adminMenu(ScriptedConsoleIO console, SessionContext session) {
+        return adminMenu(console, session, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private AdminMenu adminMenu(ScriptedConsoleIO console, SessionContext session, WiredArticles wired) {
         AuthService authService = new AuthService(users, new UnusedPasswordHasher(), session);
         UserAdminService userAdminService = new UserAdminService(new AccessPolicy(), users);
         CategoryService categoryService = new CategoryService(new AccessPolicy(), categories);
@@ -164,7 +195,8 @@ class AdminMenuTest {
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
-                new ManageCategoriesFlow(console, categoryService));
+                new ManageCategoriesFlow(console, categoryService),
+                new AllArticlesFlow(console, wired.service));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
 
