@@ -8,14 +8,15 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Read model for opening one article. Rating and encounter values are added later.
+ * Read model for opening one article. The rating summary is included; encounter values arrive later.
  */
 public record ArticleDetails(
         Article article,
         String authorName,
         List<String> contributorNames,
         Optional<Verification> latestVerification,
-        List<ArticleVersion> versions) {
+        List<ArticleVersion> versions,
+        RatingSummary ratingSummary) {
 
     public ArticleDetails {
         article = requireArticle(article);
@@ -23,6 +24,7 @@ public record ArticleDetails(
         contributorNames = copyContributorNames(contributorNames);
         latestVerification = requireLatestVerification(latestVerification);
         versions = copyVersions(versions);
+        ratingSummary = requireRatingSummary(ratingSummary);
     }
 
     private static Article requireArticle(Article article) {
@@ -66,5 +68,12 @@ public record ArticleDetails(
             throw new ValidationException("Article versions cannot contain a missing version.");
         }
         return List.copyOf(versions);
+    }
+
+    private static RatingSummary requireRatingSummary(RatingSummary ratingSummary) {
+        if (ratingSummary == null) {
+            throw new ValidationException("Rating summary is required.");
+        }
+        return ratingSummary;
     }
 }

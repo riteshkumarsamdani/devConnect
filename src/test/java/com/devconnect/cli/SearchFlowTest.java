@@ -38,7 +38,7 @@ class SearchFlowTest {
     }
 
     @Test
-    void matchingKeywordPrintsIdentityColumnsAndOmitsRatingPlaceholders() {
+    void matchingKeywordPrintsIdentityColumnsAndBlankUnratedAverage() {
         ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(sampleMatch())));
 
@@ -47,11 +47,25 @@ class SearchFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Keyword: "));
         assertTrue(printed.contains(SearchFlow.RESULTS_HEADER));
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED"));
-        assertFalse(printed.contains("Rating"));
+        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED |  | 0"));
         assertFalse(printed.contains("Encounter"));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("No ratings yet"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void ratedSearchResultPrintsAverageAndRatingCount() {
+        ArticleSummary rated = new ArticleSummary(
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, 4.5, 2, 0);
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
+        SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(rated)));
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }

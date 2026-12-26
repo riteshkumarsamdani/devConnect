@@ -26,6 +26,7 @@ import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.ArticleVersionRepository;
 import com.devconnect.repository.CategoryRepository;
 import com.devconnect.repository.ContributorRepository;
+import com.devconnect.repository.RatingRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.UserRepository;
@@ -35,6 +36,7 @@ import com.devconnect.repository.sqlite.SqliteArticleRepository;
 import com.devconnect.repository.sqlite.SqliteArticleVersionRepository;
 import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
+import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
@@ -46,6 +48,7 @@ import com.devconnect.service.ArticleValidator;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.DemoDataService;
+import com.devconnect.service.RatingService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.VerificationService;
 import com.devconnect.service.PasswordHasher;
@@ -69,12 +72,14 @@ public final class AppContext implements AutoCloseable {
     private final ArticleVersionRepository articleVersions;
     private final ContributorRepository contributors;
     private final VerificationRepository verifications;
+    private final RatingRepository ratings;
     private final SearchRepository searches;
     private final SessionContext session;
     private final AuthService authService;
     private final DemoDataService demoDataService;
     private final AccessPolicy accessPolicy;
     private final ArticleService articleService;
+    private final RatingService ratingService;
     private final SearchService searchService;
     private final VerificationService verificationService;
     private final UserAdminService userAdminService;
@@ -95,6 +100,7 @@ public final class AppContext implements AutoCloseable {
         this.articleVersions = new SqliteArticleVersionRepository(connectionProvider);
         this.contributors = new SqliteContributorRepository(connectionProvider);
         this.verifications = new SqliteVerificationRepository(connectionProvider);
+        this.ratings = new SqliteRatingRepository(connectionProvider);
         this.searches = new SqliteSearchRepository(connectionProvider);
         this.session = new SessionContext();
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
@@ -112,8 +118,10 @@ public final class AppContext implements AutoCloseable {
                 categories,
                 articleVersions,
                 verifications,
+                ratings,
                 transactionManager,
                 revisionWriter);
+        this.ratingService = new RatingService(accessPolicy, articles, ratings);
         this.searchService = new SearchService(accessPolicy, searches);
         this.verificationService =
                 new VerificationService(accessPolicy, articles, verifications, transactionManager);
@@ -145,6 +153,10 @@ public final class AppContext implements AutoCloseable {
         return articleService;
     }
 
+    public RatingService ratingService() {
+        return ratingService;
+    }
+
     public SearchService searchService() {
         return searchService;
     }
@@ -167,7 +179,7 @@ public final class AppContext implements AutoCloseable {
         VersionHistoryFlow versionHistoryFlow = new VersionHistoryFlow(console, articleService);
         ArticleView articleView = new ArticleView();
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
-                console, articleService, articleView, editArticleFlow, versionHistoryFlow);
+                console, articleService, articleView, editArticleFlow, versionHistoryFlow, ratingService);
         SearchFlow searchFlow = new SearchFlow(console, searchService, categories);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
@@ -223,6 +235,10 @@ public final class AppContext implements AutoCloseable {
 
     VerificationRepository verifications() {
         return verifications;
+    }
+
+    RatingRepository ratings() {
+        return ratings;
     }
 
     SearchRepository searches() {

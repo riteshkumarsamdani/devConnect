@@ -11,6 +11,7 @@ import com.devconnect.repository.memory.InMemoryArticleRepository;
 import com.devconnect.repository.memory.InMemoryArticleVersionRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.repository.memory.InMemoryContributorRepository;
+import com.devconnect.repository.memory.InMemoryRatingRepository;
 import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.repository.memory.InMemoryTagRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
@@ -82,6 +83,7 @@ public final class ArticleCreationFixtures {
                 new InMemoryArticleVersionRepository(store);
         public final InMemoryContributorRepository contributors = new InMemoryContributorRepository(store);
         public final InMemoryVerificationRepository verifications = new InMemoryVerificationRepository(store);
+        public final InMemoryRatingRepository ratings = new InMemoryRatingRepository(store);
         public final ArticleValidator validator = new ArticleValidator(categories);
         public final ImmediateTransactionManager transactions = new ImmediateTransactionManager();
         public final ArticleRevisionWriter revisionWriter =
@@ -94,8 +96,10 @@ public final class ArticleCreationFixtures {
                 categories,
                 articleVersions,
                 verifications,
+                ratings,
                 transactions,
                 revisionWriter);
+        public final RatingService ratingService = new RatingService(new AccessPolicy(), articles, ratings);
         public final Category sql;
 
         private WiredArticles() {

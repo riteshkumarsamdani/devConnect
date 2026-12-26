@@ -14,6 +14,7 @@ import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleDetails;
+import com.devconnect.dto.RatingSummary;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -106,17 +107,38 @@ class ArticleViewTest {
     }
 
     @Test
-    void omitsRatingsEncountersAndPasswordHashes() {
+    void omitsEncountersAndPasswordHashes() {
         String rendered = articleView.render(completeDetails());
 
-        assertFalse(rendered.contains("Rating"));
-        assertFalse(rendered.contains("rating"));
+        assertTrue(rendered.contains("Rating: " + ArticleView.NO_RATINGS));
         assertFalse(rendered.contains("Encounter"));
         assertFalse(rendered.contains("encounter"));
         assertFalse(rendered.contains("0.0"));
-        assertFalse(rendered.contains("No ratings yet"));
         assertFalse(rendered.contains("stored-hash-"));
         assertFalse(rendered.contains("password"));
+    }
+
+    @Test
+    void unratedArticleRendersNoRatingsYet() {
+        String rendered = articleView.render(minimalDetails());
+
+        assertTrue(rendered.contains("Rating: " + ArticleView.NO_RATINGS));
+        assertFalse(rendered.contains("0.0"));
+    }
+
+    @Test
+    void singleRatingRendersSingularRatingLabel() {
+        String rendered = articleView.render(detailsWithRating(new RatingSummary(Optional.of(4.0), 1)));
+
+        assertTrue(rendered.contains("Rating: 4.0 (1 rating)"));
+        assertFalse(rendered.contains("1 ratings"));
+    }
+
+    @Test
+    void multipleRatingsRenderPluralRatingsLabelAndOneDecimal() {
+        String rendered = articleView.render(detailsWithRating(new RatingSummary(Optional.of(4.5), 2)));
+
+        assertTrue(rendered.contains("Rating: 4.5 (2 ratings)"));
     }
 
     private static ArticleDetails completeDetails() {
@@ -143,7 +165,8 @@ class ArticleViewTest {
                 author.fullName(),
                 List.of(contributor.fullName()),
                 Optional.of(verification(article.id(), reviewer, VerificationStatus.VERIFIED)),
-                List.of(history(article.id(), author)));
+                List.of(history(article.id(), author)),
+                RatingSummary.none());
     }
 
     private static ArticleDetails minimalDetails() {
@@ -159,7 +182,8 @@ class ArticleViewTest {
                 Set.of(),
                 List.of(solutionWithoutSnippet(
                         author, "Lock tables in a fixed order", "Acquire locks from parent to child.")));
-        return new ArticleDetails(article, author.fullName(), List.of(), Optional.empty(), List.of());
+        return new ArticleDetails(
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none());
     }
 
     private static ArticleDetails detailsWithBlankSnippetExplanation() {
@@ -174,7 +198,8 @@ class ArticleViewTest {
                 List.of(),
                 Set.of(),
                 List.of(solutionWithSnippet(author, new CodeSnippet(1, "SQL", "LOCK TABLE parent;", ""))));
-        return new ArticleDetails(article, author.fullName(), List.of(), Optional.empty(), List.of());
+        return new ArticleDetails(
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), RatingSummary.none());
     }
 
     private static ArticleDetails unverifiedArticleWithPreviousVerification() {
@@ -196,7 +221,25 @@ class ArticleViewTest {
                 author.fullName(),
                 List.of(),
                 Optional.of(verification(article.id(), reviewer, VerificationStatus.VERIFIED)),
-                List.of());
+                List.of(),
+                RatingSummary.none());
+    }
+
+    private static ArticleDetails detailsWithRating(RatingSummary ratingSummary) {
+        User author = user(1, "alice", Role.DEVELOPER);
+        Article article = article(
+                1,
+                author,
+                VerificationStatus.UNVERIFIED,
+                1,
+                "",
+                "",
+                List.of(),
+                Set.of(),
+                List.of(solutionWithoutSnippet(
+                        author, "Lock tables in a fixed order", "Acquire locks from parent to child.")));
+        return new ArticleDetails(
+                article, author.fullName(), List.of(), Optional.empty(), List.of(), ratingSummary);
     }
 
     private static Article article(

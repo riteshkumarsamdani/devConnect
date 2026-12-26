@@ -1019,6 +1019,7 @@ class ArticleServiceTest {
                 wired.categories,
                 wired.articleVersions,
                 wired.verifications,
+                wired.ratings,
                 new ImmediateTransactionManager(),
                 new ArticleRevisionWriter(
                         articles,
@@ -1065,6 +1066,7 @@ class ArticleServiceTest {
                 wired.categories,
                 wired.articleVersions,
                 wired.verifications,
+                wired.ratings,
                 new ImmediateTransactionManager(),
                 new ArticleRevisionWriter(
                         wired.articles,

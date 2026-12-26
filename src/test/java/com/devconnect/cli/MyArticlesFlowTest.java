@@ -141,6 +141,7 @@ class MyArticlesFlowTest {
                 wired.categories,
                 wired.articleVersions,
                 wired.verifications,
+                wired.ratings,
                 transactions,
                 new ArticleRevisionWriter(articles, wired.articleVersions, wired.contributors, transactions));
     }

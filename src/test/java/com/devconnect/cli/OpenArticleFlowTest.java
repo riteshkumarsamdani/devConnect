@@ -17,18 +17,21 @@ class OpenArticleFlowTest {
 
     private static final String EDIT_OPTION = "1";
     private static final String VERSION_HISTORY_OPTION = "2";
-    private static final String BACK_OPTION = "3";
+    private static final String RATE_OPTION = "3";
+    private static final String BACK_OPTION = "4";
     private static final String GO_BACK_FROM_HISTORY = "0";
     private static final String EDIT_TEXT_OPTION = "1";
     private static final String EDIT_BACK_OPTION = "6";
 
     private WiredArticles wired;
     private User developer;
+    private User bob;
 
     @BeforeEach
     void setUp() {
         wired = ArticleCreationFixtures.wiredArticles();
         developer = ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER);
+        bob = ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER);
     }
 
     @Test
@@ -44,7 +47,8 @@ class OpenArticleFlowTest {
         assertTrue(printed.contains("Article actions"));
         assertTrue(printed.contains("1. Edit article"));
         assertTrue(printed.contains("2. Version history"));
-        assertTrue(printed.contains("3. Back"));
+        assertTrue(printed.contains("3. Rate article"));
+        assertTrue(printed.contains("4. Back"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -150,6 +154,95 @@ class OpenArticleFlowTest {
         assertFalse(printed.contains("at com.devconnect"));
     }
 
+    @Test
+    void rateActionSavesRatingPrintsSummaryAndRerendersArticleView() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "4", BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Rating saved: 4.0 (1 rating)"));
+        assertTrue(printed.contains("Rating: 4.0 (1 rating)"));
+        assertEquals(1, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void reRatingUpdatesExistingRatingAndRerendersNewAverage() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "4", RATE_OPTION, "2", BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Rating saved: 2.0 (1 rating)"));
+        assertTrue(printed.contains("Rating: 2.0 (1 rating)"));
+        assertEquals(1, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertEquals(2.0, wired.ratings.summaryFor(saved.id()).averageScore().orElseThrow());
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void authorSelfRatingPrintsRefusalWithoutStackTrace() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "4", BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("You cannot rate your own article"));
+        assertEquals(0, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void nonNumericScorePrintsExactRangeMessageWithoutStackTrace() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "abc", BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Score must be a whole number from 1 to 5"));
+        assertEquals(0, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+        assertFalse(printed.contains("Please enter a number."));
+    }
+
+    @Test
+    void outOfRangeScorePrintsExactRangeMessageWithoutStackTrace() {
+        Article saved = createArticle();
+        ScriptedConsoleIO zeroConsole = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "0", BACK_OPTION);
+        ScriptedConsoleIO sixConsole = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "6", BACK_OPTION);
+
+        openArticleFlow(zeroConsole).run(bob);
+        openArticleFlow(sixConsole).run(bob);
+
+        String zeroPrinted = zeroConsole.capturedOutput();
+        String sixPrinted = sixConsole.capturedOutput();
+        assertTrue(zeroPrinted.contains("Score must be a whole number from 1 to 5"));
+        assertTrue(sixPrinted.contains("Score must be a whole number from 1 to 5"));
+        assertEquals(0, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertFalse(zeroPrinted.contains("Exception"));
+        assertFalse(sixPrinted.contains("Exception"));
+        assertFalse(zeroPrinted.contains("at com.devconnect"));
+        assertFalse(sixPrinted.contains("at com.devconnect"));
+    }
+
     private Article createArticle() {
         return wired.service.createArticle(developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
     }
@@ -160,7 +253,8 @@ class OpenArticleFlowTest {
                 wired.service,
                 new ArticleView(),
                 new EditArticleFlow(console, wired.service),
-                new VersionHistoryFlow(console, wired.service));
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService);
     }
 
     private static int countOccurrences(String text, String fragment) {

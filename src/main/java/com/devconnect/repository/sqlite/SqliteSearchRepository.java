@@ -15,6 +15,7 @@ import java.util.Objects;
 public final class SqliteSearchRepository implements SearchRepository {
 
     private static final String SEARCH_FAILED = "Articles could not be searched.";
+    private static final double RATING_SCALE = 10.0;
 
     private final SqlExecutor sqlExecutor;
 
@@ -33,13 +34,17 @@ public final class SqliteSearchRepository implements SearchRepository {
     }
 
     private ArticleSummary mapSummary(ResultSet resultSet) throws SQLException {
+        int ratingCount = resultSet.getInt("rating_count");
+        Double averageRating = ratingCount == 0
+                ? null
+                : Math.round(resultSet.getDouble("average_rating") * RATING_SCALE) / RATING_SCALE;
         return new ArticleSummary(
                 resultSet.getInt("id"),
                 resultSet.getString("title"),
                 resultSet.getString("technology"),
                 statusFrom(resultSet.getString("verification_status")),
-                null,
-                0,
+                averageRating,
+                ratingCount,
                 0);
     }
 

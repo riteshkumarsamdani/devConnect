@@ -2,12 +2,15 @@ package com.devconnect.cli;
 
 import com.devconnect.domain.User;
 import com.devconnect.dto.ArticleDetails;
+import com.devconnect.dto.RatingSummary;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
+import com.devconnect.service.RatingService;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -18,6 +21,9 @@ public final class OpenArticleFlow {
     static final String ARTICLE_ID_PROMPT = "Article ID: ";
     static final String EDIT_LABEL = "Edit article";
     static final String VERSION_HISTORY_LABEL = "Version history";
+    static final String RATE_LABEL = "Rate article";
+    static final String SCORE_PROMPT = "Score (1-5): ";
+    static final String INVALID_SCORE_MESSAGE = "Score must be a whole number from 1 to 5";
     private static final String BACK_LABEL = "Back";
     private static final String ACTION_MENU_TITLE = "Article actions";
 
@@ -26,18 +32,21 @@ public final class OpenArticleFlow {
     private final ArticleView articleView;
     private final EditArticleFlow editArticleFlow;
     private final VersionHistoryFlow versionHistoryFlow;
+    private final RatingService ratingService;
 
     public OpenArticleFlow(
             ConsoleIO console,
             ArticleService articleService,
             ArticleView articleView,
             EditArticleFlow editArticleFlow,
-            VersionHistoryFlow versionHistoryFlow) {
+            VersionHistoryFlow versionHistoryFlow,
+            RatingService ratingService) {
         this.console = Objects.requireNonNull(console, "console");
         this.articleService = Objects.requireNonNull(articleService, "articleService");
         this.articleView = Objects.requireNonNull(articleView, "articleView");
         this.editArticleFlow = Objects.requireNonNull(editArticleFlow, "editArticleFlow");
         this.versionHistoryFlow = Objects.requireNonNull(versionHistoryFlow, "versionHistoryFlow");
+        this.ratingService = Objects.requireNonNull(ratingService, "ratingService");
     }
 
     public void run(User signedInUser) {
@@ -77,6 +86,7 @@ public final class OpenArticleFlow {
             return List.of(
                     new MenuOption(EDIT_LABEL, this::editCurrentArticle),
                     new MenuOption(VERSION_HISTORY_LABEL, this::showVersionHistory),
+                    new MenuOption(RATE_LABEL, this::rateCurrentArticle),
                     new MenuOption(BACK_LABEL, () -> false));
         }
 
@@ -93,6 +103,36 @@ public final class OpenArticleFlow {
         private boolean showVersionHistory() {
             versionHistoryFlow.run(signedInUser, currentDetails.article());
             return true;
+        }
+
+        private boolean rateCurrentArticle() {
+            try {
+                String rawScore = console.readOptional(SCORE_PROMPT);
+                int score;
+                try {
+                    score = Integer.parseInt(rawScore);
+                } catch (NumberFormatException invalidScore) {
+                    throw new ValidationException(INVALID_SCORE_MESSAGE);
+                }
+                RatingSummary summary = ratingService.rate(currentDetails.article().id(), signedInUser, score);
+                console.print("Rating saved: " + formatSavedRating(summary));
+                currentDetails = articleService.getArticleDetails(signedInUser, currentDetails.article().id());
+                console.print(articleView.render(currentDetails));
+                console.print("");
+            } catch (ValidationException
+                    | AuthorizationException
+                    | NotFoundException
+                    | DataAccessException failure) {
+                console.print(failure.getMessage());
+                console.print("");
+            }
+            return true;
+        }
+
+        private static String formatSavedRating(RatingSummary summary) {
+            String formattedAverage = String.format(Locale.ROOT, "%.1f", summary.averageScore().orElseThrow());
+            String unit = summary.ratingCount() == 1 ? "rating" : "ratings";
+            return formattedAverage + " (" + summary.ratingCount() + " " + unit + ")";
         }
     }
 }

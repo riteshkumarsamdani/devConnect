@@ -11,6 +11,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.CategoryRepository;
 import com.devconnect.service.SearchService;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -21,7 +22,7 @@ public final class SearchFlow {
 
     static final String KEYWORD_PROMPT = "Keyword: ";
     static final String NO_RESULTS_MESSAGE = "No articles found";
-    static final String RESULTS_HEADER = "ID | Title | Technology | Status";
+    static final String RESULTS_HEADER = "ID | Title | Technology | Status | Avg rating | Ratings";
     static final String TECHNOLOGY_PROMPT = "Technology (blank for any): ";
     static final String TAG_PROMPT = "Tag (blank for any): ";
     static final String STATUS_PROMPT = "Status (blank for any): ";
@@ -142,6 +143,17 @@ public final class SearchFlow {
                 + " | "
                 + result.technology()
                 + " | "
-                + result.status();
+                + result.status()
+                + " | "
+                + formatAverageRating(result.averageRating())
+                + " | "
+                + result.ratingCount();
+    }
+
+    private static String formatAverageRating(Double averageRating) {
+        if (averageRating == null) {
+            return "";
+        }
+        return String.format(Locale.ROOT, "%.1f", averageRating);
     }
 }

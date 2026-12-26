@@ -318,7 +318,8 @@ class ConsoleAppSmokeTest {
                 wired.service,
                 articleView,
                 new EditArticleFlow(console, wired.service),
-                new VersionHistoryFlow(console, wired.service));
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);

@@ -14,6 +14,7 @@ import com.devconnect.dto.AuthoredArticleItem;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.ArticleEdit;
+import com.devconnect.dto.RatingSummary;
 import com.devconnect.dto.SnippetDraft;
 import com.devconnect.dto.SolutionDraft;
 import com.devconnect.exception.DataAccessException;
@@ -22,6 +23,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.ArticleVersionRepository;
 import com.devconnect.repository.CategoryRepository;
+import com.devconnect.repository.RatingRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.VerificationRepository;
@@ -61,6 +63,7 @@ public final class ArticleService {
     private final CategoryRepository categories;
     private final ArticleVersionRepository articleVersions;
     private final VerificationRepository verifications;
+    private final RatingRepository ratings;
     private final TransactionManager transactionManager;
     private final ArticleRevisionWriter revisionWriter;
 
@@ -72,6 +75,7 @@ public final class ArticleService {
             CategoryRepository categories,
             ArticleVersionRepository articleVersions,
             VerificationRepository verifications,
+            RatingRepository ratings,
             TransactionManager transactionManager,
             ArticleRevisionWriter revisionWriter) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
@@ -81,6 +85,7 @@ public final class ArticleService {
         this.categories = Objects.requireNonNull(categories, "categories");
         this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
         this.verifications = Objects.requireNonNull(verifications, "verifications");
+        this.ratings = Objects.requireNonNull(ratings, "ratings");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
         this.revisionWriter = Objects.requireNonNull(revisionWriter, "revisionWriter");
     }
@@ -100,7 +105,9 @@ public final class ArticleService {
         List<ArticleVersion> versions = articleVersions.findByArticle(articleId);
         String authorName = article.author().fullName();
         List<String> contributorNames = article.contributors().stream().map(User::fullName).toList();
-        return new ArticleDetails(article, authorName, contributorNames, latestVerification, versions);
+        RatingSummary ratingSummary = ratings.summaryFor(articleId);
+        return new ArticleDetails(
+                article, authorName, contributorNames, latestVerification, versions, ratingSummary);
     }
 
     public Article editArticle(User actor, int articleId, ArticleEdit edit, String changeNote) {

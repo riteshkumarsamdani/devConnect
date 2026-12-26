@@ -262,7 +262,8 @@ class MainMenuFactoryTest {
                 wired.service,
                 new ArticleView(),
                 new EditArticleFlow(console, wired.service),
-                new VersionHistoryFlow(console, wired.service));
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService);
     }
 
     private static MyArticlesFlow myArticlesFlow(ConsoleIO console) {

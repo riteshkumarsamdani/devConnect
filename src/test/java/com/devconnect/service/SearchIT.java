@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Category;
+import com.devconnect.domain.Rating;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
@@ -27,8 +28,10 @@ import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteSearchRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +47,10 @@ class SearchIT {
     private ArticleService articleService;
     private SearchService searchService;
     private SqliteArticleRepository articles;
+    private SqliteRatingRepository ratings;
     private User developer;
+    private User bob;
+    private User rita;
     private User admin;
     private Category sql;
     private Category embedded;
@@ -67,14 +73,18 @@ class SearchIT {
                 categories,
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
+                new SqliteRatingRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(
                         articles,
                         articleVersions,
                         new SqliteContributorRepository(connectionProvider),
                         transactionManager));
+        ratings = new SqliteRatingRepository(connectionProvider);
         searchService = new SearchService(new AccessPolicy(), new SqliteSearchRepository(connectionProvider));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
+        bob = users.save(unsavedUser("bob", Role.DEVELOPER));
+        rita = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
         sql = categories.findByName("SQL").orElseThrow();
         embedded = categories.findByName("Embedded").orElseThrow();
@@ -601,6 +611,53 @@ class SearchIT {
                 developer, new SearchCriteria("deadlock", embedded.id(), "batch", null));
 
         assertTrue(results.isEmpty());
+    }
+
+    @Test
+    void searchIncludesRatingAverageAndCountWithoutCartesianMultiplication() {
+        Article saved = createArticle(draft(
+                genericTitle(),
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of("deadlock", "locking"),
+                List.of(
+                        new SolutionDraft(
+                                "First solution",
+                                "First explanation",
+                                List.of(new SnippetDraft("Java", "int a = 1;", "First snippet"))),
+                        new SolutionDraft(
+                                "Second solution",
+                                "Second explanation",
+                                List.of(new SnippetDraft("SQL", "SELECT 1;", "Second snippet"))))));
+        LocalDateTime ratedAt = LocalDateTime.of(2026, 12, 21, 11, 0);
+        ratings.saveOrUpdate(new Rating(0, saved.id(), bob, 4, ratedAt));
+        ratings.saveOrUpdate(new Rating(0, saved.id(), rita, 5, ratedAt));
+
+        ArticleSummary result = search(genericTitle().toLowerCase()).getFirst();
+
+        assertEquals(saved.id(), result.id());
+        assertEquals(2, result.ratingCount());
+        assertEquals(4.5, result.averageRating());
+    }
+
+    @Test
+    void unratedArticleInSearchHasNullAverageAndZeroCount() {
+        Article saved = createArticle(draft(
+                "UnratedTokenMike",
+                genericProblem(),
+                genericEnvironment(),
+                genericRootCause(),
+                genericSteps(),
+                List.of(),
+                genericSolutions()));
+
+        ArticleSummary result = search("unratedtokenmike").getFirst();
+
+        assertEquals(saved.id(), result.id());
+        assertNull(result.averageRating());
+        assertEquals(0, result.ratingCount());
     }
 
     @Test

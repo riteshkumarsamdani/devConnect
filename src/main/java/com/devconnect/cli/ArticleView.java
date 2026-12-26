@@ -7,9 +7,11 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.Tag;
 import com.devconnect.domain.Verification;
 import com.devconnect.dto.ArticleDetails;
+import com.devconnect.dto.RatingSummary;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -21,6 +23,7 @@ public final class ArticleView {
 
     static final String NONE = "None";
     static final String NOT_SPECIFIED = "Not specified";
+    static final String NO_RATINGS = "No ratings yet";
     static final String NO_VERIFICATION = "No verification record yet.";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final String CURRENT_VERSION_SUFFIX = " (current)";
@@ -49,6 +52,7 @@ public final class ArticleView {
         appendLine(output, "Author: " + details.authorName());
         appendLine(output, "Contributors: " + joinedOrNone(details.contributorNames()));
         appendLine(output, "Tags: " + tagNamesOrNone(article.tags()));
+        appendLine(output, "Rating: " + formatRating(details.ratingSummary()));
         appendLine(output, "Created: " + format(article.createdAt()));
         appendLine(output, "Updated: " + format(article.updatedAt()));
         appendBlank(output);
@@ -126,6 +130,15 @@ public final class ArticleView {
         appendLine(output, heading + ":");
         appendLine(output, body);
         appendBlank(output);
+    }
+
+    private static String formatRating(RatingSummary summary) {
+        if (summary.ratingCount() == 0) {
+            return NO_RATINGS;
+        }
+        String formattedAverage = String.format(Locale.ROOT, "%.1f", summary.averageScore().orElseThrow());
+        String unit = summary.ratingCount() == 1 ? "rating" : "ratings";
+        return formattedAverage + " (" + summary.ratingCount() + " " + unit + ")";
     }
 
     private static String tagNamesOrNone(List<Tag> tags) {

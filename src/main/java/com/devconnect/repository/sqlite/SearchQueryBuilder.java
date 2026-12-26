@@ -15,7 +15,9 @@ final class SearchQueryBuilder {
               a.id,
               a.title,
               c.name AS technology,
-              a.verification_status
+              a.verification_status,
+              (SELECT AVG(r.score) FROM ratings r WHERE r.article_id = a.id) AS average_rating,
+              (SELECT COUNT(*) FROM ratings r WHERE r.article_id = a.id) AS rating_count
             FROM articles a
             JOIN categories c ON c.id = a.category_id
             LEFT JOIN solutions s ON s.article_id = a.id

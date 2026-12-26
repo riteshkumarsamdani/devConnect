@@ -35,7 +35,7 @@ class ReviewerMenuTest {
     private static final String VERIFY_ARTICLE_OPTION = "6";
     private static final String CATEGORIES_OPTION = "7";
     private static final String SIGN_OUT_OPTION = "8";
-    private static final String BACK_OPTION = "3";
+    private static final String BACK_OPTION = "4";
     private static final String CATEGORIES_BACK_OPTION = "3";
     private static final String ADD_CATEGORY_OPTION = "2";
 
@@ -236,7 +236,8 @@ class ReviewerMenuTest {
                         wired.service,
                         new ArticleView(),
                         new EditArticleFlow(console, wired.service),
-                        new VersionHistoryFlow(console, wired.service)),
+                        new VersionHistoryFlow(console, wired.service),
+                        wired.ratingService),
                 new MyArticlesFlow(console, wired.service),
                 reviewerFlows(console, wired));
     }

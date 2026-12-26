@@ -25,6 +25,7 @@ import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
@@ -70,6 +71,7 @@ class EditDetailsIT {
                 categories,
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
+                new SqliteRatingRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));

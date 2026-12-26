@@ -21,6 +21,7 @@ import com.devconnect.repository.sqlite.SqliteCategoryRepository;
 import com.devconnect.repository.sqlite.SqliteContributorRepository;
 import com.devconnect.repository.sqlite.SqliteTagRepository;
 import com.devconnect.repository.sqlite.SqliteUserRepository;
+import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
 import java.util.List;
@@ -64,6 +65,7 @@ class CategoryManagementIT {
                 categories,
                 articleVersions,
                 new SqliteVerificationRepository(connectionProvider),
+                new SqliteRatingRepository(connectionProvider),
                 transactionManager,
                 new ArticleRevisionWriter(
                         articles,
