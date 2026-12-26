@@ -15,12 +15,14 @@ import com.devconnect.service.AuthService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.VerificationService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class RoleMenuTest {
 
     private static final String DEVELOPER_SIGN_OUT_OPTION = "4";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "5";
     private static final String ADMIN_SIGN_OUT_OPTION = "1";
 
     @Test
@@ -53,7 +55,7 @@ class RoleMenuTest {
 
     @Test
     void reviewerMenuIncludesDeveloperAndReviewerOperations() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO(DEVELOPER_SIGN_OUT_OPTION);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEWER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.REVIEWER);
         ReviewerMenu menu = new ReviewerMenu(
                 console,
@@ -61,7 +63,8 @@ class RoleMenuTest {
                 signedInUser(Role.REVIEWER),
                 searchFlow(console),
                 createArticleFlow(console),
-                openArticleFlow(console));
+                openArticleFlow(console),
+                reviewQueueFlow(console));
 
         menu.show();
 
@@ -70,7 +73,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("1. " + DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains("2. " + DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
-        assertTrue(printed.contains("4. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("4. " + ReviewerMenu.REVIEW_QUEUE_LABEL));
+        assertTrue(printed.contains("5. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains(AdminMenu.TITLE));
@@ -116,7 +120,7 @@ class RoleMenuTest {
     }
 
     private static void assertSignOutClearsSession(Role role) {
-        String signOutOption = role == Role.ADMIN ? ADMIN_SIGN_OUT_OPTION : DEVELOPER_SIGN_OUT_OPTION;
+        String signOutOption = signOutOption(role);
         ScriptedConsoleIO console = new ScriptedConsoleIO(signOutOption);
         SessionContext session = signedInSession(role);
         menuFor(console, session, role).show();
@@ -142,7 +146,8 @@ class RoleMenuTest {
                     user,
                     searchFlow(console),
                     createArticleFlow(console),
-                    openArticleFlow(console));
+                    openArticleFlow(console),
+                    reviewQueueFlow(console));
             case ADMIN -> new AdminMenu(console, authService, user);
         };
     }
@@ -164,6 +169,19 @@ class RoleMenuTest {
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new CreateArticleFlow(console, wired.service, wired.categories);
+    }
+
+    private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), wired.articles));
+    }
+
+    private static String signOutOption(Role role) {
+        return switch (role) {
+            case ADMIN -> ADMIN_SIGN_OUT_OPTION;
+            case REVIEWER -> REVIEWER_SIGN_OUT_OPTION;
+            case DEVELOPER -> DEVELOPER_SIGN_OUT_OPTION;
+        };
     }
 
     private static OpenArticleFlow openArticleFlow(ConsoleIO console) {

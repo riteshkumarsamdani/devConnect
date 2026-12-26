@@ -16,6 +16,7 @@ import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleDetails;
 import com.devconnect.dto.ArticleEdit;
 import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.dto.ArticleDraft;
 import com.devconnect.dto.SnippetDraft;
 import com.devconnect.exception.AuthorizationException;
@@ -682,7 +683,7 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ArticleSummary> findUnverified() {
+        public List<ReviewQueueItem> findUnverified() {
             return delegate.findUnverified();
         }
     }

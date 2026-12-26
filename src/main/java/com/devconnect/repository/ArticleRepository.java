@@ -4,6 +4,7 @@ import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
 import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.ReviewQueueItem;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,5 +26,5 @@ public interface ArticleRepository {
 
     List<ArticleSummary> findAll();
 
-    List<ArticleSummary> findUnverified();
+    List<ReviewQueueItem> findUnverified();
 }

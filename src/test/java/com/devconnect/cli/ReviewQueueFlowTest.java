@@ -1,0 +1,237 @@
+package com.devconnect.cli;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.devconnect.domain.Article;
+import com.devconnect.domain.CodeSnippet;
+import com.devconnect.domain.Role;
+import com.devconnect.domain.Solution;
+import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
+import com.devconnect.dto.ArticleDraft;
+import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.ReviewQueueItem;
+import com.devconnect.exception.DataAccessException;
+import com.devconnect.repository.ArticleRepository;
+import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import com.devconnect.service.VerificationService;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ReviewQueueFlowTest {
+
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final LocalDateTime EARLIER = LocalDateTime.of(2026, 12, 21, 10, 0);
+    private static final LocalDateTime LATER = LocalDateTime.of(2026, 12, 22, 11, 30);
+
+    private WiredArticles wired;
+    private User developer;
+    private User reviewer;
+    private User admin;
+
+    @BeforeEach
+    void setUp() {
+        wired = ArticleCreationFixtures.wiredArticles();
+        developer = ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER);
+        reviewer = ArticleCreationFixtures.user(2, "rita", Role.REVIEWER);
+        admin = ArticleCreationFixtures.user(3, "ada", Role.ADMIN);
+    }
+
+    @Test
+    void nonEmptyQueuePrintsHeadingHeaderAndUnverifiedRowsOnly() {
+        Article later = createNamed(developer, "Later deadlock");
+        Article earlier = createNamed(developer, "Earlier deadlock");
+        Article verified = createNamed(reviewer, "Reviewer verified article");
+        stamp(later, LATER, VerificationStatus.UNVERIFIED);
+        stamp(earlier, EARLIER, VerificationStatus.UNVERIFIED);
+        stamp(verified, EARLIER, VerificationStatus.VERIFIED);
+        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        Article storedEarlier = reload(earlier);
+        Article storedLater = reload(later);
+        assertTrue(printed.contains(ReviewQueueFlow.HEADING));
+        assertTrue(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertTrue(printed.contains(row(storedEarlier)));
+        assertTrue(printed.contains(row(storedLater)));
+        assertTrue(printed.indexOf(row(storedEarlier)) < printed.indexOf(row(storedLater)));
+        assertFalse(printed.contains(verified.title()));
+        assertFalse(printed.contains("stored-hash-"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void emptyQueuePrintsTheEmptyMessageWithoutATableHeader() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ReviewQueueFlow.EMPTY_MESSAGE));
+        assertFalse(printed.contains(ReviewQueueFlow.HEADING));
+        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void developerQueueRequestPrintsTheReviewerPermissionMessage() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Reviewer permission is required."));
+        assertFalse(printed.contains(ReviewQueueFlow.HEADING));
+        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void adminQueueRequestPrintsTheReviewerPermissionMessage() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(admin);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Reviewer permission is required."));
+        assertFalse(printed.contains(ReviewQueueFlow.HEADING));
+        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void dataAccessFailurePrintsTheMessageWithoutAStackTrace() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ReviewQueueFlow flow = reviewQueueFlow(console, new FailingArticleRepository());
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Articles could not be loaded."));
+        assertFalse(printed.contains(ReviewQueueFlow.HEADING));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, ArticleRepository articles) {
+        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), articles));
+    }
+
+    private Article createNamed(User author, String title) {
+        ArticleDraft draft = ArticleCreationFixtures.completeDraft(wired.sql.id());
+        return wired.service.createArticle(
+                author,
+                new ArticleDraft(
+                        title,
+                        draft.categoryId(),
+                        draft.problemDescription(),
+                        draft.environment(),
+                        draft.rootCause(),
+                        draft.troubleshootingSteps(),
+                        draft.tags(),
+                        draft.solutions()));
+    }
+
+    private void stamp(Article article, LocalDateTime updatedAt, VerificationStatus status) {
+        Article stored = reload(article);
+        wired.articles.updateContent(new Article(
+                stored.id(),
+                stored.title(),
+                stored.category(),
+                stored.problemDescription(),
+                stored.environment(),
+                stored.rootCause(),
+                stored.troubleshootingSteps(),
+                status,
+                stored.author(),
+                stored.currentVersion(),
+                stored.createdAt(),
+                updatedAt,
+                stored.solutions(),
+                stored.tags(),
+                stored.contributors()));
+    }
+
+    private Article reload(Article article) {
+        return wired.articles.findById(article.id()).orElseThrow();
+    }
+
+    private static String row(Article article) {
+        return article.id()
+                + " | "
+                + article.title()
+                + " | "
+                + article.category().name()
+                + " | "
+                + article.author().fullName()
+                + " | v"
+                + article.currentVersion()
+                + " | "
+                + TIMESTAMP.format(article.updatedAt());
+    }
+
+    private static final class FailingArticleRepository implements ArticleRepository {
+
+        @Override
+        public int insert(Article article) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public Optional<Article> findById(int articleId) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public void updateContent(Article article) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public Solution addSolution(int articleId, Solution solution) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public CodeSnippet addSnippet(int solutionId, CodeSnippet snippet) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public void updateSolution(Solution solution) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public List<ArticleSummary> findByAuthor(int authorId) {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public List<ArticleSummary> findAll() {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+
+        @Override
+        public List<ReviewQueueItem> findUnverified() {
+            throw new DataAccessException("Articles could not be loaded.");
+        }
+    }
+}

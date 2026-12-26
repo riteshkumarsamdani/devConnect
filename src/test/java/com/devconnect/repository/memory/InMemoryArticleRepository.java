@@ -6,6 +6,7 @@ import com.devconnect.domain.Solution;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DuplicateException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
@@ -144,12 +145,22 @@ public final class InMemoryArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ArticleSummary> findUnverified() {
+    public List<ReviewQueueItem> findUnverified() {
         return store.articles.values().stream()
                 .filter(article -> article.status() == VerificationStatus.UNVERIFIED)
                 .sorted(Comparator.comparing(Article::updatedAt).thenComparingInt(Article::id))
-                .map(article -> MemoryArticles.summaryOf(article, store))
+                .map(InMemoryArticleRepository::reviewQueueItem)
                 .toList();
+    }
+
+    private static ReviewQueueItem reviewQueueItem(Article article) {
+        return new ReviewQueueItem(
+                article.id(),
+                article.title(),
+                article.category().name(),
+                article.author().fullName(),
+                article.currentVersion(),
+                article.updatedAt());
     }
 
     private List<ArticleSummary> summariesMatching(Predicate<Article> match) {

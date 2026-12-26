@@ -21,6 +21,7 @@ import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SessionContext;
+import com.devconnect.service.VerificationService;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
 class MainMenuFactoryTest {
 
     private static final String SIGN_OUT_OPTION = "4";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "5";
 
     private MainMenuFactory factory;
 
@@ -40,7 +42,8 @@ class MainMenuFactoryTest {
                 authService(new SessionContext()),
                 searchFlow(console),
                 createArticleFlow(console),
-                openArticleFlow(console));
+                openArticleFlow(console),
+                reviewQueueFlow(console));
     }
 
     @Test
@@ -83,7 +86,8 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         searchFlow(console),
                         createArticleFlow(console),
-                        openArticleFlow(console));
+                        openArticleFlow(console),
+                        reviewQueueFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -96,18 +100,20 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Manage categories"));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Review unverified"));
+        assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
     }
 
     @Test
     void reviewerMenuIncludesCreateArticle() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_OUT_OPTION);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEWER_SIGN_OUT_OPTION);
         MainMenuFactory menuFactory =
                 new MainMenuFactory(
                         console,
                         authService(new SessionContext()),
                         searchFlow(console),
                         createArticleFlow(console),
-                        openArticleFlow(console));
+                        openArticleFlow(console),
+                        reviewQueueFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -116,6 +122,7 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains(DeveloperMenu.SEARCH_ARTICLES_LABEL));
         assertTrue(printed.contains(DeveloperMenu.CREATE_ARTICLE_LABEL));
         assertTrue(printed.contains(DeveloperMenu.OPEN_ARTICLE_LABEL));
+        assertTrue(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
     }
 
     @Test
@@ -129,7 +136,8 @@ class MainMenuFactoryTest {
                         authService(session),
                         searchFlow(console),
                         createArticleFlow(console, wired),
-                        openArticleFlow(console, wired));
+                        openArticleFlow(console, wired),
+                        reviewQueueFlow(console, wired));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -141,7 +149,7 @@ class MainMenuFactoryTest {
 
     @Test
     void reviewerMenuFromFactoryRunsCreateArticleForTheSignedInReviewer() {
-        ScriptedConsoleIO console = consoleForCreateThenSignOut();
+        ScriptedConsoleIO console = consoleForCreateThenReviewerSignOut();
         SessionContext session = signedInSession(user(Role.REVIEWER));
         WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         MainMenuFactory menuFactory =
@@ -150,7 +158,8 @@ class MainMenuFactoryTest {
                         authService(session),
                         searchFlow(console),
                         createArticleFlow(console, wired),
-                        openArticleFlow(console, wired));
+                        openArticleFlow(console, wired),
+                        reviewQueueFlow(console, wired));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -169,7 +178,8 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         searchFlow(console),
                         createArticleFlow(console),
-                        openArticleFlow(console));
+                        openArticleFlow(console),
+                        reviewQueueFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
@@ -182,6 +192,7 @@ class MainMenuFactoryTest {
         assertFalse(printed.contains("Verify"));
         assertFalse(printed.contains("Rate"));
         assertFalse(printed.contains("encounter"));
+        assertFalse(printed.contains(ReviewerMenu.REVIEW_QUEUE_LABEL));
     }
 
     private static AuthService authService(SessionContext session) {
@@ -213,11 +224,27 @@ class MainMenuFactoryTest {
                 new VersionHistoryFlow(console, wired.service));
     }
 
+    private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {
+        return reviewQueueFlow(console, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console, WiredArticles wired) {
+        return new ReviewQueueFlow(console, new VerificationService(new AccessPolicy(), wired.articles));
+    }
+
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {
         List<String> inputs = new ArrayList<>();
         inputs.add("2");
         inputs.addAll(completeArticleInputs());
         inputs.add(SIGN_OUT_OPTION);
+        return new ScriptedConsoleIO(inputs.toArray(String[]::new));
+    }
+
+    private static ScriptedConsoleIO consoleForCreateThenReviewerSignOut() {
+        List<String> inputs = new ArrayList<>();
+        inputs.add("2");
+        inputs.addAll(completeArticleInputs());
+        inputs.add(REVIEWER_SIGN_OUT_OPTION);
         return new ScriptedConsoleIO(inputs.toArray(String[]::new));
     }
 

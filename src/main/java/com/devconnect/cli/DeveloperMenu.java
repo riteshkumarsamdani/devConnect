@@ -2,6 +2,7 @@ package com.devconnect.cli;
 
 import com.devconnect.domain.User;
 import com.devconnect.service.AuthService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -44,7 +45,17 @@ public class DeveloperMenu extends AbstractMenu {
 
     @Override
     protected List<MenuOption> options() {
-        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption(), signOutOption());
+        List<MenuOption> options = new ArrayList<>(authoringOptions());
+        options.add(signOutOption());
+        return options;
+    }
+
+    protected final List<MenuOption> authoringOptions() {
+        return List.of(searchArticlesOption(), createArticleOption(), openArticleOption());
+    }
+
+    protected final User signedInUser() {
+        return signedInUser;
     }
 
     private MenuOption searchArticlesOption() {

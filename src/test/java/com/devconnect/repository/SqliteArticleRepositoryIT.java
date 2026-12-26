@@ -14,6 +14,7 @@ import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
+import com.devconnect.dto.ReviewQueueItem;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.infra.ConnectionProvider;
@@ -242,15 +243,23 @@ class SqliteArticleRepositoryIT {
     }
 
     @Test
-    void findUnverifiedReturnsOnlyUnverifiedSummariesOldestFirst() {
-        articles.insert(namedArticle("Verified article", alice, CREATED_AT, VerificationStatus.VERIFIED));
-        articles.insert(namedArticle("Later unverified", alice, UPDATED_AT, VerificationStatus.UNVERIFIED));
-        articles.insert(namedArticle("Earlier unverified", bob, CREATED_AT, VerificationStatus.UNVERIFIED));
+    void findUnverifiedReturnsOnlyUnverifiedReviewQueueItemsOldestFirst() {
+        int verifiedId = articles.insert(namedArticle("Verified article", alice, CREATED_AT, VerificationStatus.VERIFIED));
+        int laterId = articles.insert(namedArticle("Later unverified", alice, UPDATED_AT, VerificationStatus.UNVERIFIED));
+        int earlierId =
+                articles.insert(namedArticle("Earlier unverified", bob, CREATED_AT, VerificationStatus.UNVERIFIED));
 
-        List<ArticleSummary> unverified = articles.findUnverified();
+        List<ReviewQueueItem> unverified = articles.findUnverified();
 
-        assertEquals(List.of("Earlier unverified", "Later unverified"), titles(unverified));
-        assertTrue(unverified.stream().allMatch(summary -> summary.status() == VerificationStatus.UNVERIFIED));
+        assertEquals(2, unverified.size());
+        assertEquals(
+                new ReviewQueueItem(earlierId, "Earlier unverified", "SQL", bob.fullName(), 1, CREATED_AT),
+                unverified.getFirst());
+        assertEquals(
+                new ReviewQueueItem(laterId, "Later unverified", "SQL", alice.fullName(), 1, UPDATED_AT),
+                unverified.get(1));
+        assertTrue(unverified.stream().noneMatch(item -> item.id() == verifiedId));
+        assertTrue(unverified.stream().noneMatch(item -> item.title().equals("Verified article")));
     }
 
     @Test
