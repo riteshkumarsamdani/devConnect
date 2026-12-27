@@ -58,6 +58,38 @@ class CategoryServiceTest {
     }
 
     @Test
+    void developerCanListCategoriesForAuthoring() {
+        categories.save(new Category(0, "SQL"));
+        categories.save(new Category(0, "Java"));
+
+        List<Category> listed = categoryService.listCategoriesForAuthoring(developer);
+
+        assertEquals(List.of("Java", "SQL"), listed.stream().map(Category::name).toList());
+    }
+
+    @Test
+    void reviewerCanListCategoriesForAuthoring() {
+        categories.save(new Category(0, "SQL"));
+        categories.save(new Category(0, "Java"));
+
+        List<Category> listed = categoryService.listCategoriesForAuthoring(reviewer);
+
+        assertEquals(List.of("Java", "SQL"), listed.stream().map(Category::name).toList());
+    }
+
+    @Test
+    void adminCannotListCategoriesForAuthoring() {
+        RejectingCategoryRepository rejectingCategories = new RejectingCategoryRepository();
+        CategoryService service = new CategoryService(new AccessPolicy(), rejectingCategories);
+
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class, () -> service.listCategoriesForAuthoring(admin));
+
+        assertEquals(AccessPolicy.AUTHOR_PERMISSION_REQUIRED, exception.getMessage());
+        assertEquals(0, rejectingCategories.callCount());
+    }
+
+    @Test
     void reviewerAddsTrimmedCategory() {
         Category saved = categoryService.addCategory(reviewer, " Rust ");
 

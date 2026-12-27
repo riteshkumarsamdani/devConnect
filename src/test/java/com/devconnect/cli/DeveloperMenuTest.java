@@ -16,11 +16,13 @@ import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.SessionContext;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class DeveloperMenuTest {
@@ -187,7 +189,8 @@ class DeveloperMenuTest {
             ScriptedConsoleIO console, WiredArticles wired, SearchFlow searchFlow) {
         return new AuthoringFlows(
                 searchFlow,
-                new CreateArticleFlow(console, wired.service, wired.categories),
+                new CreateArticleFlow(
+                        console, wired.service, new CategoryService(new AccessPolicy(), wired.categories)),
                 new OpenArticleFlow(
                         console,
                         wired.service,
@@ -197,23 +200,32 @@ class DeveloperMenuTest {
                         wired.ratingService,
                         wired.encounterService),
                 new MyArticlesFlow(console, wired.service),
-                new FrequentProblemsFlow(console, wired.encounterService, wired.categories));
+                new FrequentProblemsFlow(
+                        console,
+                        wired.encounterService,
+                        new CategoryService(new AccessPolicy(), wired.categories)));
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new InMemoryCategoryRepository());
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
     }
 
     private static SearchFlow matchingSearchFlow(ScriptedConsoleIO console, Article article) {
         ArticleSummary match = new ArticleSummary(
-                article.id(), article.title(), article.category().name(), article.status(), null, 0, 0);
+                article.id(),
+                article.title(),
+                article.category().name(),
+                article.status(),
+                Optional.empty(),
+                0,
+                0);
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new FixedSearchRepository(List.of(match))),
-                new InMemoryCategoryRepository());
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

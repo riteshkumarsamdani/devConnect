@@ -238,14 +238,17 @@ class MainMenuFactoryTest {
                 createArticleFlow(console, wired),
                 openArticleFlow(console, wired),
                 myArticlesFlow(console, wired),
-                new FrequentProblemsFlow(console, wired.encounterService, wired.categories));
+                new FrequentProblemsFlow(
+                        console,
+                        wired.encounterService,
+                        new CategoryService(new AccessPolicy(), wired.categories)));
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new InMemoryCategoryRepository());
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
@@ -253,7 +256,8 @@ class MainMenuFactoryTest {
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console, WiredArticles wired) {
-        return new CreateArticleFlow(console, wired.service, wired.categories);
+        return new CreateArticleFlow(
+                console, wired.service, new CategoryService(new AccessPolicy(), wired.categories));
     }
 
     private static OpenArticleFlow openArticleFlow(ConsoleIO console) {

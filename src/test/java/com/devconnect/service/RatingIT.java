@@ -1,7 +1,6 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +29,7 @@ import com.devconnect.repository.sqlite.SqliteUserRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -104,7 +104,7 @@ class RatingIT {
         assertEquals(1, afterFirst.ratingSummary().ratingCount());
         assertEquals(2.0, afterSecond.ratingSummary().averageScore().orElseThrow());
         assertEquals(1, afterSecond.ratingSummary().ratingCount());
-        assertEquals(2.0, searchRow.averageRating());
+        assertEquals(Optional.of(2.0), searchRow.averageRating());
         assertEquals(1, searchRow.ratingCount());
     }
 
@@ -119,7 +119,7 @@ class RatingIT {
 
         assertEquals(4.5, details.ratingSummary().averageScore().orElseThrow());
         assertEquals(2, details.ratingSummary().ratingCount());
-        assertEquals(4.5, searchRow.averageRating());
+        assertEquals(Optional.of(4.5), searchRow.averageRating());
         assertEquals(2, searchRow.ratingCount());
     }
 
@@ -133,7 +133,7 @@ class RatingIT {
         assertEquals(RatingSummary.none(), details.ratingSummary());
         assertTrue(details.ratingSummary().averageScore().isEmpty());
         assertEquals(0, details.ratingSummary().ratingCount());
-        assertNull(searchRow.averageRating());
+        assertTrue(searchRow.averageRating().isEmpty());
         assertEquals(0, searchRow.ratingCount());
     }
 

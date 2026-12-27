@@ -8,11 +8,12 @@ import com.devconnect.dto.SearchCriteria;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
-import com.devconnect.repository.CategoryRepository;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Collects a search keyword and optional technology, tag, and status filters,
@@ -34,22 +35,23 @@ public final class SearchFlow {
 
     private final ConsoleIO console;
     private final SearchService searchService;
-    private final CategoryRepository categories;
+    private final CategoryService categoryService;
 
-    public SearchFlow(ConsoleIO console, SearchService searchService, CategoryRepository categories) {
+    public SearchFlow(ConsoleIO console, SearchService searchService, CategoryService categoryService) {
         this.console = Objects.requireNonNull(console, "console");
         this.searchService = Objects.requireNonNull(searchService, "searchService");
-        this.categories = Objects.requireNonNull(categories, "categories");
+        this.categoryService = Objects.requireNonNull(categoryService, "categoryService");
     }
 
     public void run(User signedInUser) {
         try {
             String keyword = console.readOptional(KEYWORD_PROMPT);
-            Integer categoryId = readCategoryId();
+            Optional<Integer> categoryId = readCategoryId(signedInUser);
             String tag = console.readOptional(TAG_PROMPT);
-            VerificationStatus status = readStatus();
-            List<ArticleSummary> results =
-                    searchService.search(signedInUser, new SearchCriteria(keyword, categoryId, tag, status));
+            Optional<VerificationStatus> status = readStatus();
+            List<ArticleSummary> results = searchService.search(
+                    signedInUser,
+                    new SearchCriteria(keyword, categoryId.orElse(null), tag, status.orElse(null)));
             printResults(results);
         } catch (ValidationException | AuthorizationException | DataAccessException failure) {
             console.print(failure.getMessage());
@@ -57,19 +59,19 @@ public final class SearchFlow {
         }
     }
 
-    private Integer readCategoryId() {
-        List<Category> available = categories.findAll();
+    private Optional<Integer> readCategoryId(User signedInUser) {
+        List<Category> available = categoryService.listCategoriesForAuthoring(signedInUser);
         if (available.isEmpty()) {
-            return null;
+            return Optional.empty();
         }
         printCategories(available);
         while (true) {
             String rawChoice = console.readOptional(TECHNOLOGY_PROMPT);
             if (rawChoice.isEmpty()) {
-                return null;
+                return Optional.empty();
             }
-            Integer categoryId = selectedCategoryId(rawChoice, available);
-            if (categoryId != null) {
+            Optional<Integer> categoryId = selectedCategoryId(rawChoice, available);
+            if (categoryId.isPresent()) {
                 return categoryId;
             }
         }
@@ -81,34 +83,34 @@ public final class SearchFlow {
         }
     }
 
-    private Integer selectedCategoryId(String rawChoice, List<Category> available) {
+    private Optional<Integer> selectedCategoryId(String rawChoice, List<Category> available) {
         try {
             int choice = Integer.parseInt(rawChoice);
             if (choice < 1 || choice > available.size()) {
                 console.print(INVALID_OPTION_MESSAGE);
-                return null;
+                return Optional.empty();
             }
-            return available.get(choice - 1).id();
+            return Optional.of(available.get(choice - 1).id());
         } catch (NumberFormatException invalidNumber) {
             console.print(INVALID_NUMBER_MESSAGE);
-            return null;
+            return Optional.empty();
         }
     }
 
-    private VerificationStatus readStatus() {
+    private Optional<VerificationStatus> readStatus() {
         console.print(ANY_STATUS_OPTION);
         console.print(VERIFIED_STATUS_OPTION);
         console.print(UNVERIFIED_STATUS_OPTION);
         while (true) {
             String rawChoice = console.readOptional(STATUS_PROMPT);
             if (rawChoice.isEmpty() || "1".equals(rawChoice)) {
-                return null;
+                return Optional.empty();
             }
             if ("2".equals(rawChoice)) {
-                return VerificationStatus.VERIFIED;
+                return Optional.of(VerificationStatus.VERIFIED);
             }
             if ("3".equals(rawChoice)) {
-                return VerificationStatus.UNVERIFIED;
+                return Optional.of(VerificationStatus.UNVERIFIED);
             }
             printInvalidStatusChoice(rawChoice);
         }
@@ -152,10 +154,7 @@ public final class SearchFlow {
                 + result.encounterCount();
     }
 
-    private static String formatAverageRating(Double averageRating) {
-        if (averageRating == null) {
-            return "";
-        }
-        return String.format(Locale.ROOT, "%.1f", averageRating);
+    private static String formatAverageRating(Optional<Double> averageRating) {
+        return averageRating.map(value -> String.format(Locale.ROOT, "%.1f", value)).orElse("");
     }
 }

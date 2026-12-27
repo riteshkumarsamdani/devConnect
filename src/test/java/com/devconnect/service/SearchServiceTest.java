@@ -14,6 +14,7 @@ import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.SearchRepository;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -162,7 +163,8 @@ class SearchServiceTest {
     }
 
     private static ArticleSummary sampleMatch() {
-        return new ArticleSummary(1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, null, 0, 0);
+        return new ArticleSummary(
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.empty(), 0, 0);
     }
 
     private static final class RecordingSearchRepository implements SearchRepository {

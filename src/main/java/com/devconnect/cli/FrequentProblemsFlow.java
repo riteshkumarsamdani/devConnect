@@ -6,7 +6,7 @@ import com.devconnect.dto.ArticleSummary;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
-import com.devconnect.repository.CategoryRepository;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.EncounterService;
 import java.util.List;
 import java.util.Locale;
@@ -28,18 +28,18 @@ public final class FrequentProblemsFlow {
 
     private final ConsoleIO console;
     private final EncounterService encounterService;
-    private final CategoryRepository categories;
+    private final CategoryService categoryService;
 
     public FrequentProblemsFlow(
-            ConsoleIO console, EncounterService encounterService, CategoryRepository categories) {
+            ConsoleIO console, EncounterService encounterService, CategoryService categoryService) {
         this.console = Objects.requireNonNull(console, "console");
         this.encounterService = Objects.requireNonNull(encounterService, "encounterService");
-        this.categories = Objects.requireNonNull(categories, "categories");
+        this.categoryService = Objects.requireNonNull(categoryService, "categoryService");
     }
 
     public void run(User signedInUser) {
         try {
-            Optional<Integer> categoryId = readCategoryId();
+            Optional<Integer> categoryId = readCategoryId(signedInUser);
             List<ArticleSummary> results = encounterService.getFrequentProblems(signedInUser, categoryId);
             printResults(results);
         } catch (AuthorizationException | ValidationException | DataAccessException failure) {
@@ -48,8 +48,8 @@ public final class FrequentProblemsFlow {
         }
     }
 
-    private Optional<Integer> readCategoryId() {
-        List<Category> available = categories.findAll();
+    private Optional<Integer> readCategoryId(User signedInUser) {
+        List<Category> available = categoryService.listCategoriesForAuthoring(signedInUser);
         if (available.isEmpty()) {
             return Optional.empty();
         }
@@ -112,7 +112,7 @@ public final class FrequentProblemsFlow {
                 + result.status();
     }
 
-    private static String formatAverageRating(Double avg) {
-        return avg == null ? "" : String.format(Locale.ROOT, "%.1f", avg);
+    private static String formatAverageRating(Optional<Double> averageRating) {
+        return averageRating.map(value -> String.format(Locale.ROOT, "%.1f", value)).orElse("");
     }
 }

@@ -2,7 +2,6 @@ package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -195,7 +194,7 @@ class DemoDataIT {
 
         assertEquals(1, results.size());
         assertEquals(GIT_TITLE, results.getFirst().title());
-        assertNull(results.getFirst().averageRating());
+        assertTrue(results.getFirst().averageRating().isEmpty());
         assertEquals(0, results.getFirst().encounterCount());
     }
 

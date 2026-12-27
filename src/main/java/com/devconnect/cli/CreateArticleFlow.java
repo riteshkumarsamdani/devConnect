@@ -9,8 +9,8 @@ import com.devconnect.dto.SolutionDraft;
 import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
-import com.devconnect.repository.CategoryRepository;
 import com.devconnect.service.ArticleService;
+import com.devconnect.service.CategoryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -43,18 +43,25 @@ public final class CreateArticleFlow {
 
     private final ConsoleIO console;
     private final ArticleService articleService;
-    private final CategoryRepository categories;
+    private final CategoryService categoryService;
 
     public CreateArticleFlow(
-            ConsoleIO console, ArticleService articleService, CategoryRepository categories) {
+            ConsoleIO console, ArticleService articleService, CategoryService categoryService) {
         this.console = Objects.requireNonNull(console, "console");
         this.articleService = Objects.requireNonNull(articleService, "articleService");
-        this.categories = Objects.requireNonNull(categories, "categories");
+        this.categoryService = Objects.requireNonNull(categoryService, "categoryService");
     }
 
     public void run(User actor) {
         console.print(HEADING);
-        List<Category> availableCategories = categories.findAll();
+        List<Category> availableCategories;
+        try {
+            availableCategories = categoryService.listCategoriesForAuthoring(actor);
+        } catch (AuthorizationException | ValidationException | DataAccessException failure) {
+            console.print(failure.getMessage());
+            console.print("");
+            return;
+        }
         if (availableCategories.isEmpty()) {
             console.print(NO_CATEGORIES);
             console.print("");

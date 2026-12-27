@@ -28,6 +28,11 @@ public final class CategoryService {
         return categories.findAll();
     }
 
+    public List<Category> listCategoriesForAuthoring(User actor) {
+        accessPolicy.requireAuthor(actor);
+        return categories.findAll();
+    }
+
     public Category addCategory(User actor, String name) {
         accessPolicy.requireReviewerOrAdmin(actor);
         Category candidate = new Category(0, name);

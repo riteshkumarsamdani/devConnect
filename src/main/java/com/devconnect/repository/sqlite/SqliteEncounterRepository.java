@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class SqliteEncounterRepository implements EncounterRepository {
 
@@ -93,9 +94,9 @@ public final class SqliteEncounterRepository implements EncounterRepository {
 
     private ArticleSummary mapSummary(ResultSet resultSet) throws SQLException {
         int ratingCount = resultSet.getInt("rating_count");
-        Double averageRating = ratingCount == 0
-                ? null
-                : Math.round(resultSet.getDouble("average_rating") * RATING_SCALE) / RATING_SCALE;
+        Optional<Double> averageRating = ratingCount == 0
+                ? Optional.empty()
+                : Optional.of(Math.round(resultSet.getDouble("average_rating") * RATING_SCALE) / RATING_SCALE);
         return new ArticleSummary(
                 resultSet.getInt("id"),
                 resultSet.getString("title"),

@@ -210,7 +210,7 @@ public final class AppContext implements AutoCloseable {
     }
 
     public MainMenuFactory mainMenuFactory(ConsoleIO console) {
-        CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categories);
+        CreateArticleFlow createArticleFlow = new CreateArticleFlow(console, articleService, categoryService);
         EditArticleFlow editArticleFlow = new EditArticleFlow(console, articleService);
         VersionHistoryFlow versionHistoryFlow = new VersionHistoryFlow(console, articleService);
         ArticleView articleView = new ArticleView();
@@ -222,10 +222,10 @@ public final class AppContext implements AutoCloseable {
                 versionHistoryFlow,
                 ratingService,
                 encounterService);
-        SearchFlow searchFlow = new SearchFlow(console, searchService, categories);
+        SearchFlow searchFlow = new SearchFlow(console, searchService, categoryService);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService);
         FrequentProblemsFlow frequentProblemsFlow =
-                new FrequentProblemsFlow(console, encounterService, categories);
+                new FrequentProblemsFlow(console, encounterService, categoryService);
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);

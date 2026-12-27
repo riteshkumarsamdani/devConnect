@@ -1,8 +1,8 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Category;
@@ -112,7 +112,7 @@ class FrequentProblemsIT {
                 frequent.stream().map(ArticleSummary::title).toList());
         assertEquals(3, frequent.getFirst().encounterCount());
         assertEquals(2, frequent.getFirst().ratingCount());
-        assertEquals(4.5, frequent.getFirst().averageRating());
+        assertEquals(Optional.of(4.5), frequent.getFirst().averageRating());
         assertEquals(0, frequent.stream().filter(row -> row.id() == unused.id()).count());
     }
 
@@ -151,7 +151,7 @@ class FrequentProblemsIT {
         assertEquals(saved.id(), frequent.getFirst().id());
         assertEquals(1, frequent.getFirst().encounterCount());
         assertEquals(0, frequent.getFirst().ratingCount());
-        assertNull(frequent.getFirst().averageRating());
+        assertTrue(frequent.getFirst().averageRating().isEmpty());
     }
 
     @Test

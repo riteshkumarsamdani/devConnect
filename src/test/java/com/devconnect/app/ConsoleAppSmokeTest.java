@@ -408,11 +408,14 @@ class ConsoleAppSmokeTest {
             ArticleCreationFixtures.WiredArticles wired,
             CategoryRepository createArticleCategories) {
         CreateArticleFlow createArticleFlow =
-                new CreateArticleFlow(console, wired.service, createArticleCategories);
+                new CreateArticleFlow(
+                        console,
+                        wired.service,
+                        new CategoryService(new AccessPolicy(), createArticleCategories));
         SearchFlow searchFlow = new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                wired.categories);
+                new CategoryService(new AccessPolicy(), wired.categories));
         VerificationService verificationService = new VerificationService(
                 new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
         ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
@@ -427,7 +430,10 @@ class ConsoleAppSmokeTest {
                 wired.encounterService);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service);
         FrequentProblemsFlow frequentProblemsFlow =
-                new FrequentProblemsFlow(console, wired.encounterService, wired.categories);
+                new FrequentProblemsFlow(
+                        console,
+                        wired.encounterService,
+                        new CategoryService(new AccessPolicy(), wired.categories));
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         VerifyArticleFlow verifyArticleFlow =

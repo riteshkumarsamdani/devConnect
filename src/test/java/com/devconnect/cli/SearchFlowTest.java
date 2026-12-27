@@ -16,8 +16,10 @@ import com.devconnect.repository.SearchRepository;
 import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +59,7 @@ class SearchFlowTest {
     @Test
     void ratedSearchResultPrintsAverageAndRatingCount() {
         ArticleSummary rated = new ArticleSummary(
-                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, 4.5, 2, 0);
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 0);
         ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(rated)));
 
@@ -72,7 +74,7 @@ class SearchFlowTest {
     @Test
     void searchResultPrintsEncounterCount() {
         ArticleSummary encountered = new ArticleSummary(
-                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, 4.5, 2, 3);
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 3);
         ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(encountered)));
 
@@ -247,7 +249,10 @@ class SearchFlowTest {
     }
 
     private SearchFlow searchFlow(ScriptedConsoleIO console, SearchRepository searches) {
-        return new SearchFlow(console, new SearchService(new AccessPolicy(), searches), categories);
+        return new SearchFlow(
+                console,
+                new SearchService(new AccessPolicy(), searches),
+                new CategoryService(new AccessPolicy(), categories));
     }
 
     private String choiceFor(Category category) {
@@ -261,7 +266,8 @@ class SearchFlowTest {
     }
 
     private static ArticleSummary sampleMatch() {
-        return new ArticleSummary(1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, null, 0, 0);
+        return new ArticleSummary(
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.empty(), 0, 0);
     }
 
     private static final class FixedSearchRepository implements SearchRepository {

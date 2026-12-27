@@ -1,7 +1,6 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +35,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -375,7 +375,7 @@ class SearchIT {
         assertEquals("SummaryTokenLima", result.title());
         assertEquals("SQL", result.technology());
         assertEquals(VerificationStatus.UNVERIFIED, result.status());
-        assertNull(result.averageRating());
+        assertTrue(result.averageRating().isEmpty());
         assertEquals(0, result.ratingCount());
         assertEquals(0, result.encounterCount());
     }
@@ -645,7 +645,7 @@ class SearchIT {
 
         assertEquals(saved.id(), result.id());
         assertEquals(2, result.ratingCount());
-        assertEquals(4.5, result.averageRating());
+        assertEquals(Optional.of(4.5), result.averageRating());
     }
 
     @Test
@@ -677,7 +677,7 @@ class SearchIT {
 
         assertEquals(saved.id(), result.id());
         assertEquals(2, result.ratingCount());
-        assertEquals(4.5, result.averageRating());
+        assertEquals(Optional.of(4.5), result.averageRating());
         assertEquals(2, result.encounterCount());
     }
 
@@ -695,7 +695,7 @@ class SearchIT {
         ArticleSummary result = search("unratedtokenmike").getFirst();
 
         assertEquals(saved.id(), result.id());
-        assertNull(result.averageRating());
+        assertTrue(result.averageRating().isEmpty());
         assertEquals(0, result.ratingCount());
     }
 

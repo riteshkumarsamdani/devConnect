@@ -24,6 +24,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,7 @@ class SqliteEncounterRepositoryIT {
                 frequent.stream().map(ArticleSummary::title).toList());
         assertEquals(2, frequent.getFirst().encounterCount());
         assertEquals(2, frequent.getFirst().ratingCount());
-        assertEquals(4.5, frequent.getFirst().averageRating());
+        assertEquals(Optional.of(4.5), frequent.getFirst().averageRating());
         assertEquals(0, encounters.countFor(unusedId));
     }
 

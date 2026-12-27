@@ -98,7 +98,7 @@ final class MemoryArticles {
                 article.title(),
                 article.category().name(),
                 article.status(),
-                ratings.averageScore().orElse(null),
+                ratings.averageScore(),
                 ratings.ratingCount(),
                 encounterCount(store, article.id()));
     }

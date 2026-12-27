@@ -10,8 +10,10 @@ import com.devconnect.exception.EndOfInputException;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import com.devconnect.service.CategoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +26,10 @@ class CreateArticleFlowTest {
     void setUp() {
         wired = ArticleCreationFixtures.wiredArticles();
         developer = ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER);
+    }
+
+    private CategoryService categoryService() {
+        return new CategoryService(new AccessPolicy(), wired.categories);
     }
 
     @Test
@@ -41,7 +47,7 @@ class CreateArticleFlowTest {
                 "Acquire locks from parent to child.",
                 "n",
                 "n");
-        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
 
         flow.run(developer);
 
@@ -68,7 +74,7 @@ class CreateArticleFlowTest {
                 "Acquire locks from parent to child.",
                 "n",
                 "n");
-        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
 
         flow.run(developer);
 
@@ -85,7 +91,7 @@ class CreateArticleFlowTest {
                 "Nightly batch deadlock",
                 "1",
                 "Two updates wait on each other.");
-        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, wired.categories);
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
 
         assertThrows(EndOfInputException.class, () -> flow.run(developer));
 

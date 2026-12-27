@@ -17,9 +17,11 @@ import com.devconnect.repository.memory.InMemoryCategoryRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import com.devconnect.service.CategoryService;
 import com.devconnect.service.EncounterService;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,9 +44,9 @@ class FrequentProblemsFlowTest {
     @Test
     void listsFrequentProblemsWithAllFiveColumnsAndBlankUnratedAverage() {
         ArticleSummary rated = new ArticleSummary(
-                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, 4.5, 2, 3);
+                1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 3);
         ArticleSummary unrated = new ArticleSummary(
-                2, "Alpha deadlock", "SQL", VerificationStatus.UNVERIFIED, null, 0, 1);
+                2, "Alpha deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.empty(), 0, 1);
         ScriptedConsoleIO console = new ScriptedConsoleIO("");
         FrequentProblemsFlow flow = frequentProblemsFlow(
                 console, new FixedEncounterRepository(List.of(rated, unrated)));
@@ -122,7 +124,10 @@ class FrequentProblemsFlowTest {
         WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         ScriptedConsoleIO console = new ScriptedConsoleIO("");
         FrequentProblemsFlow flow =
-                new FrequentProblemsFlow(console, wired.encounterService, wired.categories);
+                new FrequentProblemsFlow(
+                        console,
+                        wired.encounterService,
+                        new CategoryService(new AccessPolicy(), wired.categories));
 
         flow.run(admin);
 
@@ -155,7 +160,8 @@ class FrequentProblemsFlowTest {
                         ArticleCreationFixtures.wiredArticles().articles,
                         encounters,
                         Clock.systemDefaultZone());
-        return new FrequentProblemsFlow(console, encounterService, categories);
+        return new FrequentProblemsFlow(
+                console, encounterService, new CategoryService(new AccessPolicy(), categories));
     }
 
     private String choiceFor(Category category) {

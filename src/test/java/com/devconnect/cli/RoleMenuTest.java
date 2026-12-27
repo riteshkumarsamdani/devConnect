@@ -187,19 +187,21 @@ class RoleMenuTest {
 
     private static FrequentProblemsFlow frequentProblemsFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        return new FrequentProblemsFlow(console, wired.encounterService, wired.categories);
+        return new FrequentProblemsFlow(
+                console, wired.encounterService, new CategoryService(new AccessPolicy(), wired.categories));
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new InMemoryCategoryRepository());
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        return new CreateArticleFlow(console, wired.service, wired.categories);
+        return new CreateArticleFlow(
+                console, wired.service, new CategoryService(new AccessPolicy(), wired.categories));
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {

@@ -46,7 +46,7 @@ public final class ArticleRevisionWriter {
         ArticleEdit requiredEdit = Objects.requireNonNull(edit, "edit");
         String note = requireChangeNote(changeNote);
         return transactionManager.inTransaction(
-                () -> persistRevision(requiredCurrent, requiredEditor, note, requiredEdit, null));
+                () -> persistTextRevision(requiredCurrent, requiredEditor, note, requiredEdit));
     }
 
     Article saveRevision(
@@ -56,49 +56,59 @@ public final class ArticleRevisionWriter {
         Consumer<LocalDateTime> requiredChildChange = Objects.requireNonNull(childChange, "childChange");
         String note = requireChangeNote(changeNote);
         return transactionManager.inTransaction(
-                () -> persistRevision(requiredCurrent, requiredEditor, note, null, requiredChildChange));
+                () -> persistChildRevision(requiredCurrent, requiredEditor, note, requiredChildChange));
     }
 
-    private Article persistRevision(
-            Article current,
-            User editor,
-            String changeNote,
-            ArticleEdit edit,
-            Consumer<LocalDateTime> childChange) {
+    private Article persistTextRevision(
+            Article current, User editor, String changeNote, ArticleEdit edit) {
         LocalDateTime savedAt = LocalDateTime.now();
-        String snapshot = ArticleSnapshotFormatter.format(current);
-        ArticleVersion history = new ArticleVersion(
-                0, current.id(), current.currentVersion(), snapshot, changeNote, editor, savedAt);
-        articleVersions.insert(history);
-        Article updated = revisedArticle(current, edit, savedAt);
+        saveHistorySnapshot(current, editor, changeNote, savedAt);
+        Article updated = current.withRevisedContent(
+                edit.title(),
+                edit.problemDescription(),
+                edit.environment(),
+                edit.rootCause(),
+                edit.troubleshootingSteps(),
+                savedAt);
         articles.updateContent(updated);
-        if (childChange != null) {
-            childChange.accept(savedAt);
-        }
-        if (!current.isAuthoredBy(editor)) {
-            contributors.addIfAbsent(current.id(), editor.id());
-        }
-        return articles.findById(current.id())
-                .orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));
+        recordContributorIfNeeded(current, editor);
+        return reloadArticle(current.id());
     }
 
-    private static Article revisedArticle(Article current, ArticleEdit edit, LocalDateTime savedAt) {
-        if (edit != null) {
-            return current.withRevisedContent(
-                    edit.title(),
-                    edit.problemDescription(),
-                    edit.environment(),
-                    edit.rootCause(),
-                    edit.troubleshootingSteps(),
-                    savedAt);
-        }
-        return current.withRevisedContent(
+    private Article persistChildRevision(
+            Article current, User editor, String changeNote, Consumer<LocalDateTime> childChange) {
+        LocalDateTime savedAt = LocalDateTime.now();
+        saveHistorySnapshot(current, editor, changeNote, savedAt);
+        Article updated = current.withRevisedContent(
                 current.title(),
                 current.problemDescription(),
                 current.environment(),
                 current.rootCause(),
                 current.troubleshootingSteps(),
                 savedAt);
+        articles.updateContent(updated);
+        childChange.accept(savedAt);
+        recordContributorIfNeeded(current, editor);
+        return reloadArticle(current.id());
+    }
+
+    private void saveHistorySnapshot(
+            Article current, User editor, String changeNote, LocalDateTime savedAt) {
+        String snapshot = ArticleSnapshotFormatter.format(current);
+        ArticleVersion history = new ArticleVersion(
+                0, current.id(), current.currentVersion(), snapshot, changeNote, editor, savedAt);
+        articleVersions.insert(history);
+    }
+
+    private void recordContributorIfNeeded(Article current, User editor) {
+        if (!current.isAuthoredBy(editor)) {
+            contributors.addIfAbsent(current.id(), editor.id());
+        }
+    }
+
+    private Article reloadArticle(int articleId) {
+        return articles.findById(articleId)
+                .orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));
     }
 
     private static String requireChangeNote(String changeNote) {
