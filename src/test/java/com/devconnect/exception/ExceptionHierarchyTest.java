@@ -42,6 +42,14 @@ class ExceptionHierarchyTest {
     }
 
     @Test
+    void authenticationExceptionCarriesAMeaningfulMessage() {
+        AuthenticationException exception = new AuthenticationException("Invalid username or password");
+
+        assertEquals("Invalid username or password", exception.getMessage());
+        assertInstanceOf(DevConnectException.class, exception);
+    }
+
+    @Test
     void dataAccessExceptionPreservesTheOriginalCause() {
         IllegalStateException cause = new IllegalStateException("disk I/O error");
 
