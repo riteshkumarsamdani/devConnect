@@ -90,7 +90,9 @@ class ArticleViewTest {
         String rendered = articleView.render(details);
         String nl = System.lineSeparator();
 
-        assertTrue(rendered.contains("Snippet (SQL):" + nl + "LOCK TABLE parent;" + nl + nl + "Verification:"));
+        assertTrue(rendered.contains("   Snippet (SQL):" + nl + "     | LOCK TABLE parent;" + nl));
+        assertFalse(rendered.contains("     | LOCK TABLE parent;" + nl + "     "));
+        assertTrue(rendered.contains("Verification:" + nl + ArticleView.NO_VERIFICATION));
     }
 
     @Test

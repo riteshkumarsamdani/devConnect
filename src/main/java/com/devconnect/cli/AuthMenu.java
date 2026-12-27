@@ -26,7 +26,7 @@ public final class AuthMenu extends AbstractMenu {
     private static final String FULL_NAME_PROMPT = "Full name: ";
     private static final String USERNAME_PROMPT = "Username: ";
     private static final String EMAIL_PROMPT = "Email: ";
-    private static final String PASSWORD_PROMPT = "Password: ";
+    private static final String PASSWORD_PROMPT = "Password (hidden): ";
 
     private final AuthService authService;
     private final DemoDataService demoDataService;

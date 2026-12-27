@@ -14,6 +14,7 @@ public abstract class AbstractMenu implements Menu {
     static final String INVALID_OPTION_MESSAGE = "Invalid option";
     static final String FALLBACK_ERROR_MESSAGE = "The requested action could not be completed.";
     private static final String SELECTION_PROMPT = "Select an option: ";
+    private static final String MENU_DIVIDER = "----------------------------------------";
 
     private final ConsoleIO console;
 
@@ -40,6 +41,7 @@ public abstract class AbstractMenu implements Menu {
     protected abstract List<MenuOption> options();
 
     private void display(List<MenuOption> options) {
+        console.print(MENU_DIVIDER);
         console.print(title());
         for (int index = 0; index < options.size(); index++) {
             console.print((index + 1) + ". " + options.get(index).label());

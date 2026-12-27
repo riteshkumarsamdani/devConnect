@@ -27,6 +27,11 @@ public final class ArticleView {
     static final String NO_VERIFICATION = "No verification record yet.";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final String CURRENT_VERSION_SUFFIX = " (current)";
+    private static final String HEADER_DIVIDER = "========================================";
+    private static final String SECTION_DIVIDER = "----------------------------------------";
+    private static final String SOLUTION_INDENT = "   ";
+    private static final String SNIPPET_INDENT = "     ";
+    private static final String SNIPPET_CODE_PREFIX = "     | ";
 
     public String render(ArticleDetails details) {
         ArticleDetails required = Objects.requireNonNull(details, "details");
@@ -41,7 +46,9 @@ public final class ArticleView {
     }
 
     private static void appendHeader(StringBuilder output, Article article) {
+        appendLine(output, HEADER_DIVIDER);
         appendLine(output, "Article #" + article.id() + ": " + article.title());
+        appendLine(output, HEADER_DIVIDER);
     }
 
     private static void appendMetadata(StringBuilder output, ArticleDetails details) {
@@ -60,6 +67,7 @@ public final class ArticleView {
     }
 
     private static void appendNarrative(StringBuilder output, Article article) {
+        appendLine(output, SECTION_DIVIDER);
         appendSection(output, "Problem", article.problemDescription());
         appendSection(output, "Environment", specifiedOrDefault(article.environment()));
         appendSection(output, "Root cause", specifiedOrDefault(article.rootCause()));
@@ -67,8 +75,13 @@ public final class ArticleView {
     }
 
     private static void appendSolutions(StringBuilder output, List<Solution> solutions) {
+        appendLine(output, SECTION_DIVIDER);
         appendLine(output, "Solutions:");
+        appendBlank(output);
         for (int index = 0; index < solutions.size(); index++) {
+            if (index > 0) {
+                appendBlank(output);
+            }
             appendSolution(output, index + 1, solutions.get(index));
         }
         appendBlank(output);
@@ -76,21 +89,28 @@ public final class ArticleView {
 
     private static void appendSolution(StringBuilder output, int number, Solution solution) {
         appendLine(output, number + ". " + solution.title());
-        appendLine(output, solution.explanation());
-        for (CodeSnippet snippet : solution.snippets()) {
-            appendSnippet(output, snippet);
+        appendLine(output, SOLUTION_INDENT + solution.explanation());
+        List<CodeSnippet> snippets = solution.snippets();
+        for (int index = 0; index < snippets.size(); index++) {
+            if (index > 0) {
+                appendBlank(output);
+            }
+            appendSnippet(output, snippets.get(index));
         }
     }
 
     private static void appendSnippet(StringBuilder output, CodeSnippet snippet) {
-        appendLine(output, "Snippet (" + snippet.language() + "):");
-        appendLine(output, snippet.codeText());
+        appendLine(output, SOLUTION_INDENT + "Snippet (" + snippet.language() + "):");
+        for (String codeLine : snippet.codeText().split("\\R", -1)) {
+            appendLine(output, SNIPPET_CODE_PREFIX + codeLine);
+        }
         if (!snippet.explanation().isBlank()) {
-            appendLine(output, snippet.explanation());
+            appendLine(output, SNIPPET_INDENT + snippet.explanation());
         }
     }
 
     private static void appendVerification(StringBuilder output, Optional<Verification> latestVerification) {
+        appendLine(output, SECTION_DIVIDER);
         appendLine(output, "Verification:");
         if (latestVerification.isEmpty()) {
             appendLine(output, NO_VERIFICATION);
@@ -106,6 +126,7 @@ public final class ArticleView {
     }
 
     private static void appendVersions(StringBuilder output, ArticleDetails details) {
+        appendLine(output, SECTION_DIVIDER);
         appendLine(output, "Versions:");
         int currentVersion = details.article().currentVersion();
         boolean currentAlreadyListed = false;

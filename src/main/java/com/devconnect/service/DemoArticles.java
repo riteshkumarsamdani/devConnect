@@ -34,19 +34,33 @@ final class DemoArticles {
         ArticleDraft draft = new ArticleDraft(
                 "Nightly SQL batch deadlock on parent and child rows",
                 null,
-                "Two batch jobs update parent and child rows in opposite order and stall.",
-                "PostgreSQL 16, two scheduled workers",
-                "Lock order differs between the parent-first and child-first jobs.",
-                "Reproduce with both jobs, capture the lock wait, then lock parent rows before child rows.",
+                "The 01:00 parent-update job and child-update job both commit, then stall until lock timeout.",
+                "PostgreSQL 16 on Linux, two systemd timers, default READ COMMITTED",
+                "The parent-first job and the child-first job take row locks in opposite order.",
+                "Run both jobs together, capture the waiting backends, then lock parent rows before child rows.",
                 List.of("sql", "deadlock", "batch"),
-                List.of(new SolutionDraft(
-                        "Lock parent rows before child rows",
-                        "Use one lock order in every job and keep each transaction short.",
-                        List.of(new SnippetDraft(
-                                "SQL",
-                                "BEGIN;\nSELECT id FROM parent WHERE id = 42 FOR UPDATE;\n"
-                                        + "UPDATE child SET status = 'DONE' WHERE parent_id = 42;\nCOMMIT;",
-                                "Acquire the parent row lock before touching child rows.")))));
+                List.of(
+                        new SolutionDraft(
+                                "Lock parent rows before child rows",
+                                "Use one lock order in every job and keep each transaction short.",
+                                List.of(
+                                        new SnippetDraft(
+                                                "SQL",
+                                                "BEGIN; SELECT id FROM parent WHERE id = 42 FOR UPDATE; "
+                                                        + "UPDATE child SET status = 'DONE' WHERE parent_id = 42; COMMIT;",
+                                                "Hold the parent row lock before touching child rows."),
+                                        new SnippetDraft(
+                                                "SQL",
+                                                "SELECT pid, wait_event_type FROM pg_stat_activity "
+                                                        + "WHERE wait_event_type = 'Lock';",
+                                                "Confirm both jobs are waiting on row locks, not I/O."))),
+                        new SolutionDraft(
+                                "Retry the timed-out job after the winner commits",
+                                "Rerun the parent-first transaction once the other job has finished.",
+                                List.of(new SnippetDraft(
+                                        "SQL",
+                                        "SELECT pid, state, query FROM pg_stat_activity WHERE state <> 'idle';",
+                                        "Check that the deadlock victim is gone before retrying.")))));
         return new DemoArticleSeed(
                 "SQL",
                 "alice",
@@ -68,24 +82,36 @@ final class DemoArticles {
         ArticleDraft draft = new ArticleDraft(
                 "C++ static library link order leaves undefined references",
                 null,
-                "The final link fails with undefined references even though both archives exist.",
-                "CMake 3.28, g++ 13, static archives",
-                "The linker scans archives left to right and does not rescan earlier libraries.",
-                "Place the library that needs symbols after the library that defines them, or use a link group.",
+                "The final g++ link reports undefined references even though libui.a and libcore.a are present.",
+                "CMake 3.28, g++ 13, GNU ld, static archives libui.a and libcore.a",
+                "GNU ld scans static archives left to right once and does not rescan an earlier archive.",
+                "Rebuild with a verbose link line, then list the archive that needs symbols before the one that defines them.",
                 List.of("c++", "linker", "cmake"),
-                List.of(new SolutionDraft(
-                        "Order static libraries from dependents to dependencies",
-                        "List the archive that needs symbols before the archive that provides them.",
-                        List.of(new SnippetDraft(
-                                "CMake",
-                                "target_link_libraries(app PRIVATE ui core)\n"
-                                        + "# g++: g++ main.o -lui -lcore",
-                                "ui depends on core, so core comes last.")))));
+                List.of(
+                        new SolutionDraft(
+                                "Order static libraries from dependents to dependencies",
+                                "List the archive that needs symbols before the archive that provides them.",
+                                List.of(
+                                        new SnippetDraft(
+                                                "CMake",
+                                                "target_link_libraries(app PRIVATE ui core)",
+                                                "ui depends on core, so core comes last."),
+                                        new SnippetDraft(
+                                                "bash",
+                                                "g++ main.o -lui -lcore",
+                                                "The same left-to-right order applies on a direct g++ link."))),
+                        new SolutionDraft(
+                                "Wrap cyclic archives in a start-group pair",
+                                "Use this only when two static archives refer to each other.",
+                                List.of(new SnippetDraft(
+                                        "bash",
+                                        "g++ main.o -Wl,--start-group -lui -lcore -Wl,--end-group",
+                                        "The group lets GNU ld rescan the archives until symbols resolve.")))));
         ArticleEdit edit = new ArticleEdit(
                 "C++ static library link order leaves undefined references",
-                "The final link fails with undefined references even though both archives exist.",
-                "CMake 3.28, g++ 13, static archives",
-                "The linker scans archives left to right and does not rescan earlier libraries.",
+                "The final g++ link reports undefined references even though libui.a and libcore.a are present.",
+                "CMake 3.28, g++ 13, GNU ld, static archives libui.a and libcore.a",
+                "GNU ld scans static archives left to right once and does not rescan an earlier archive.",
                 "Place dependents before dependencies, and wrap cyclic archives in a start-group/end-group pair.");
         return new DemoArticleSeed(
                 "C++",
@@ -104,18 +130,31 @@ final class DemoArticles {
         ArticleDraft draft = new ArticleDraft(
                 "Java JNI UnsatisfiedLinkError for a native library",
                 null,
-                "The JVM throws UnsatisfiedLinkError when the native method is first invoked.",
-                "JDK 21, Linux x86_64, shared library libcodec.so",
-                "java.library.path does not include the directory that contains the shared library.",
-                "Confirm the library file name, add its directory to java.library.path, and reload.",
+                "The JVM throws UnsatisfiedLinkError on the first native call even though libcodec.so is on disk.",
+                "JDK 21, Linux x86_64, shared library /opt/app/lib/libcodec.so",
+                "java.library.path does not include the directory that contains the matching shared library.",
+                "Confirm the mapped file name and architecture, add that directory to java.library.path, then reload.",
                 List.of("java", "jni", "native"),
-                List.of(new SolutionDraft(
-                        "Point java.library.path at the shared library directory",
-                        "Load the library after the process can see the matching architecture build.",
-                        List.of(new SnippetDraft(
-                                "Java",
-                                "java -Djava.library.path=/opt/app/lib -jar app.jar",
-                                "The directory must contain libcodec.so for this architecture.")))));
+                List.of(
+                        new SolutionDraft(
+                                "Point java.library.path at the shared library directory",
+                                "Load the library after the process can see the matching architecture build.",
+                                List.of(
+                                        new SnippetDraft(
+                                                "Java",
+                                                "java -Djava.library.path=/opt/app/lib -jar app.jar",
+                                                "The directory must contain libcodec.so for this architecture."),
+                                        new SnippetDraft(
+                                                "bash",
+                                                "ldd /opt/app/lib/libcodec.so",
+                                                "Missing dependent .so files also surface as UnsatisfiedLinkError."))),
+                        new SolutionDraft(
+                                "Load the library by absolute path during startup",
+                                "Use this when the process cannot change java.library.path.",
+                                List.of(new SnippetDraft(
+                                        "Java",
+                                        "System.load(\"/opt/app/lib/libcodec.so\");",
+                                        "Call load before the first native method invocation.")))));
         return new DemoArticleSeed(
                 "Java",
                 "bob",
@@ -133,18 +172,31 @@ final class DemoArticles {
         ArticleDraft draft = new ArticleDraft(
                 "Recover work after a Git detached HEAD checkout",
                 null,
-                "A checkout of a commit id left HEAD detached and later commits are hard to find.",
-                "Git 2.43, local clone",
-                "The detached HEAD moved without a branch pointing at the new commits.",
+                "A checkout of a commit id left HEAD detached, and later commits are hard to find after switching away.",
+                "Git 2.43, local clone, no uncommitted changes required",
+                "Detached HEAD moved forward without a branch or tag pointing at the new commits.",
                 "Inspect the reflog, create a branch at the lost commit, then switch to that branch.",
                 List.of("git", "detached-head", "recovery"),
-                List.of(new SolutionDraft(
-                        "Create a branch from the detached commit",
-                        "Use the reflog to find the commit, then attach a branch before switching away.",
-                        List.of(new SnippetDraft(
-                                "bash",
-                                "git reflog\ngit switch -c recovered-work HEAD@{1}",
-                                "Name the branch before leaving the detached commit.")))));
+                List.of(
+                        new SolutionDraft(
+                                "Create a branch from the detached commit",
+                                "Use the reflog to find the commit, then attach a branch before switching away.",
+                                List.of(
+                                        new SnippetDraft(
+                                                "bash",
+                                                "git reflog",
+                                                "Find the commit that was current before HEAD moved."),
+                                        new SnippetDraft(
+                                                "bash",
+                                                "git switch -c recovered-work HEAD@{1}",
+                                                "Name the branch before leaving the detached commit."))),
+                        new SolutionDraft(
+                                "Recover from the commit id if the reflog entry is known",
+                                "Create the branch directly on the lost commit instead of guessing from HEAD.",
+                                List.of(new SnippetDraft(
+                                        "bash",
+                                        "git branch recovered-work 9f3c2ab",
+                                        "Replace the example id with the commit shown by git reflog.")))));
         return new DemoArticleSeed(
                 "Git",
                 "alice",
