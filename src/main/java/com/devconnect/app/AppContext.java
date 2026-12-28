@@ -244,7 +244,7 @@ public final class AppContext implements AutoCloseable {
         ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(console, categoryService);
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, articleService);
         ChangePasswordFlow changePasswordFlow = new ChangePasswordFlow(console, authService);
-        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService, authService);
+        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService);
         AdminFlows adminFlows = new AdminFlows(
                 userListFlow,
                 changeRoleFlow,
@@ -254,8 +254,7 @@ public final class AppContext implements AutoCloseable {
                 summaryFlow,
                 resetPasswordFlow,
                 changePasswordFlow);
-        return new MainMenuFactory(
-                console, authService, authoringFlows, reviewerFlows, adminFlows, changePasswordFlow);
+        return new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows);
     }
 
     TransactionManager transactionManager() {

@@ -11,7 +11,7 @@ import com.devconnect.exception.AuthenticationException;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.AuthService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.MappingPasswordHasher;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,9 +63,11 @@ class ResetPasswordFlowTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ResetPasswordFlow.HEADING));
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
         assertTrue(printed.contains("ID"));
         assertTrue(printed.contains(developer.username()));
         assertTrue(printed.contains(ResetPasswordFlow.USER_ID_PROMPT));
+        assertTrue(printed.indexOf(developer.username()) < printed.indexOf(ResetPasswordFlow.USER_ID_PROMPT));
         assertFalse(printed.contains(hasher.hash(CURRENT_PASSWORD.toCharArray())));
         assertFalse(printed.contains(CURRENT_PASSWORD));
     }
@@ -99,7 +101,7 @@ class ResetPasswordFlowTest {
         flow.run(admin);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains(ResetPasswordFlow.OWN_PASSWORD_RESET_REFUSED));
+        assertTrue(printed.contains(UserAdminService.OWN_PASSWORD_RESET_REFUSED));
         assertFalse(printed.contains(ResetPasswordFlow.NEW_PASSWORD_PROMPT));
         assertEquals(originalHash, users.findById(admin.id()).orElseThrow().passwordHash());
         assertFalse(printed.contains(CURRENT_PASSWORD));
@@ -188,19 +190,7 @@ class ResetPasswordFlowTest {
     }
 
     private ResetPasswordFlow resetPasswordFlow(ScriptedConsoleIO console) {
-        return new ResetPasswordFlow(console, userAdminService, authService);
+        return new ResetPasswordFlow(console, userAdminService);
     }
 
-    private static final class MappingPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return password != null && hash(password).equals(encodedHash);
-        }
-    }
 }

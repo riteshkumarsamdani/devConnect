@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,16 +57,16 @@ class MyArticlesFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
-        Article verified = reload(first);
-        Article edited = reload(second);
-        List<String> table = TableFormatter.format(
-                List.of("ID", "Title", "Technology", "Status", "Version"),
-                List.of(row(verified), row(edited)));
+        String header = "ID | Title           | Technology | Status     | Version";
+        String verifiedRow = "1  | Alice verified  | SQL        | VERIFIED   | v1";
+        String editedRow = "3  | Alice edited v2 | SQL        | UNVERIFIED | v2";
         assertTrue(printed.contains(MyArticlesFlow.HEADING));
-        assertTrue(printed.contains(table.get(0)));
-        assertTrue(printed.contains(table.get(1)));
-        assertTrue(printed.contains(table.get(2)));
-        assertTrue(printed.indexOf(table.get(1)) < printed.indexOf(table.get(2)));
+        assertTrue(printed.contains(header));
+        assertTrue(printed.contains(verifiedRow));
+        assertTrue(printed.contains(editedRow));
+        assertTrue(printed.indexOf(verifiedRow) < printed.indexOf(editedRow));
+        assertEquals(VerificationStatus.VERIFIED, reload(first).status());
+        assertEquals("Alice edited v2", reload(second).title());
         assertFalse(printed.contains("Bob article"));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
@@ -83,7 +84,7 @@ class MyArticlesFlowTest {
         assertTrue(printed.contains(MyArticlesFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(ListedIdPrompt.OPEN_ARTICLE_PROMPT));
         assertFalse(printed.contains(MyArticlesFlow.HEADING));
-        assertFalse(printed.contains(MyArticlesFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title           | Technology | Status     | Version"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -102,7 +103,7 @@ class MyArticlesFlowTest {
         assertTrue(printed.contains(MyArticlesFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains("Bob contributor article"));
         assertFalse(printed.contains(MyArticlesFlow.HEADING));
-        assertFalse(printed.contains(MyArticlesFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title           | Technology | Status     | Version"));
     }
 
     @Test
@@ -115,7 +116,7 @@ class MyArticlesFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer or reviewer permission is required."));
         assertFalse(printed.contains(MyArticlesFlow.HEADING));
-        assertFalse(printed.contains(MyArticlesFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title           | Technology | Status     | Version"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -232,15 +233,6 @@ class MyArticlesFlowTest {
                 "PostgreSQL 16",
                 "Lock order differs between jobs.",
                 "Lock the parent row first.");
-    }
-
-    private static List<String> row(Article article) {
-        return List.of(
-                String.valueOf(article.id()),
-                article.title(),
-                article.category().name(),
-                String.valueOf(article.status()),
-                "v" + article.currentVersion());
     }
 
     private static final class FailingArticleRepository implements ArticleRepository {

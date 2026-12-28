@@ -405,6 +405,34 @@ class UserAdminServiceTest {
     }
 
     @Test
+    void reviewerCannotResetPasswordBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
+        User reviewer = actor(3, "rita", Role.REVIEWER);
+
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> service.resetPassword(reviewer, 4, LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+    }
+
+    @Test
+    void nullActorCannotResetPasswordBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> service.resetPassword(null, 4, LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("User is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+        assertFalse(exception.getMessage().contains(LOGIN_PASSWORD));
+    }
+
+    @Test
     void adminCannotResetOwnPassword() {
         User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
         String originalHash = users.findById(admin.id()).orElseThrow().passwordHash();
@@ -582,19 +610,6 @@ class UserAdminServiceTest {
         public int countActiveAdmins() {
             countActiveAdminsCalls++;
             throw new AssertionError("User repository must not be called.");
-        }
-    }
-
-    private static final class MappingPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return password != null && hash(password).equals(encodedHash);
         }
     }
 

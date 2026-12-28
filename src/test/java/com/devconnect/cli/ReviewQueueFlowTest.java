@@ -24,7 +24,6 @@ import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.VerificationService;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +31,6 @@ import org.junit.jupiter.api.Test;
 
 class ReviewQueueFlowTest {
 
-    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final LocalDateTime EARLIER = LocalDateTime.of(2026, 12, 21, 10, 0);
     private static final LocalDateTime LATER = LocalDateTime.of(2026, 12, 22, 11, 30);
 
@@ -63,16 +61,16 @@ class ReviewQueueFlowTest {
         flow.run(reviewer);
 
         String printed = console.capturedOutput();
-        Article storedEarlier = reload(earlier);
-        Article storedLater = reload(later);
-        List<String> table = TableFormatter.format(
-                List.of("ID", "Title", "Technology", "Author", "Version", "Updated"),
-                List.of(row(storedEarlier), row(storedLater)));
+        String header = "ID | Title            | Technology | Author        | Version | Updated";
+        String earlierRow = "2  | Earlier deadlock | SQL        | alice Example | v1      | 2026-12-21 10:00";
+        String laterRow = "1  | Later deadlock   | SQL        | alice Example | v1      | 2026-12-22 11:30";
         assertTrue(printed.contains(ReviewQueueFlow.HEADING));
-        assertTrue(printed.contains(table.get(0)));
-        assertTrue(printed.contains(table.get(1)));
-        assertTrue(printed.contains(table.get(2)));
-        assertTrue(printed.indexOf(table.get(1)) < printed.indexOf(table.get(2)));
+        assertTrue(printed.contains(header));
+        assertTrue(printed.contains(earlierRow));
+        assertTrue(printed.contains(laterRow));
+        assertTrue(printed.indexOf(earlierRow) < printed.indexOf(laterRow));
+        assertEquals(EARLIER, reload(earlier).updatedAt());
+        assertEquals(LATER, reload(later).updatedAt());
         assertFalse(printed.contains(verified.title()));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
@@ -89,7 +87,7 @@ class ReviewQueueFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ReviewQueueFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(ReviewQueueFlow.HEADING));
-        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title            | Technology | Author        | Version | Updated"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -104,7 +102,7 @@ class ReviewQueueFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Reviewer permission is required."));
         assertFalse(printed.contains(ReviewQueueFlow.HEADING));
-        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title            | Technology | Author        | Version | Updated"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -119,7 +117,7 @@ class ReviewQueueFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Reviewer permission is required."));
         assertFalse(printed.contains(ReviewQueueFlow.HEADING));
-        assertFalse(printed.contains(ReviewQueueFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Title            | Technology | Author        | Version | Updated"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -230,16 +228,6 @@ class ReviewQueueFlowTest {
 
     private Article reload(Article article) {
         return wired.articles.findById(article.id()).orElseThrow();
-    }
-
-    private static List<String> row(Article article) {
-        return List.of(
-                String.valueOf(article.id()),
-                article.title(),
-                article.category().name(),
-                article.author().fullName(),
-                "v" + article.currentVersion(),
-                TIMESTAMP.format(article.updatedAt()));
     }
 
     private static final class FailingArticleRepository implements ArticleRepository {

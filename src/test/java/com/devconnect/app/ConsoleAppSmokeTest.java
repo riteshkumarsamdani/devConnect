@@ -458,7 +458,7 @@ class ConsoleAppSmokeTest {
                 console, new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, wired.service);
         ChangePasswordFlow changePasswordFlow = new ChangePasswordFlow(console, authService);
-        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService, authService);
+        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService);
         AdminFlows adminFlows = new AdminFlows(
                 userListFlow,
                 changeRoleFlow,
@@ -473,8 +473,7 @@ class ConsoleAppSmokeTest {
                 authService,
                 demoDataService,
                 session,
-                new MainMenuFactory(
-                        console, authService, authoringFlows, reviewerFlows, adminFlows, changePasswordFlow));
+                new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows));
     }
 
     private static User registerAda(AuthService authService) {

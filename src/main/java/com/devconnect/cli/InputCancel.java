@@ -5,7 +5,6 @@ package com.devconnect.cli;
  */
 public final class InputCancel {
 
-    static final String CANCEL_HINT = "(type /cancel to abort)";
     static final String CANCELLED_MESSAGE = "Cancelled.";
     static final String FLOW_CANCEL_HINT = "Enter /cancel or /back at any prompt to return to the menu.";
 

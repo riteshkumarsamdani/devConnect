@@ -14,8 +14,8 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Runs the article edit submenu: edit text, add a solution or snippet, edit solution text, or add tags.
@@ -106,7 +106,7 @@ public final class EditArticleFlow {
 
     private List<SnippetDraft> readSnippets() {
         List<SnippetDraft> snippets = new ArrayList<>();
-        while (readYesNo(ADD_SNIPPET_PROMPT)) {
+        while (ConsolePrompts.readYesNo(console, ADD_SNIPPET_PROMPT, INVALID_YES_NO)) {
             snippets.add(readSnippet());
         }
         return snippets;
@@ -119,21 +119,6 @@ public final class EditArticleFlow {
         return new SnippetDraft(language, codeText, explanation);
     }
 
-    private boolean readYesNo(String prompt) {
-        while (true) {
-            String rawAnswer = console.readLine(prompt);
-            abortIfCancelled(rawAnswer);
-            String answer = rawAnswer.trim().toLowerCase(Locale.ROOT);
-            if (answer.equals("y") || answer.equals("yes")) {
-                return true;
-            }
-            if (answer.equals("n") || answer.equals("no") || answer.isEmpty()) {
-                return false;
-            }
-            console.print(INVALID_YES_NO);
-        }
-    }
-
     private void printSolutions(List<Solution> solutions) {
         for (int index = 0; index < solutions.size(); index++) {
             console.print((index + 1) + ". " + solutions.get(index).title());
@@ -143,14 +128,15 @@ public final class EditArticleFlow {
     private int readSolutionChoice(List<Solution> solutions) {
         while (true) {
             String rawChoice = console.readLine(SOLUTION_NUMBER_PROMPT);
-            abortIfCancelled(rawChoice);
-            Integer selection = parseInteger(rawChoice);
-            if (selection == null) {
+            ConsolePrompts.abortIfCancelled(rawChoice);
+            OptionalInt selection = ConsolePrompts.parseInteger(rawChoice);
+            if (selection.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
                 continue;
             }
-            if (selection >= 1 && selection <= solutions.size()) {
-                return selection;
+            int choice = selection.getAsInt();
+            if (choice >= 1 && choice <= solutions.size()) {
+                return choice;
             }
             console.print(INVALID_OPTION_MESSAGE);
         }
@@ -170,28 +156,14 @@ public final class EditArticleFlow {
 
     private String readOptional(String prompt) {
         String value = console.readLine(prompt);
-        abortIfCancelled(value);
+        ConsolePrompts.abortIfCancelled(value);
         return value.trim();
     }
 
     private String readLine(String prompt) {
         String value = console.readLine(prompt);
-        abortIfCancelled(value);
+        ConsolePrompts.abortIfCancelled(value);
         return value;
-    }
-
-    private static void abortIfCancelled(String value) {
-        if (InputCancel.isCancel(value)) {
-            throw InputCancel.cancelled();
-        }
-    }
-
-    private static Integer parseInteger(String rawChoice) {
-        try {
-            return Integer.valueOf(rawChoice.trim());
-        } catch (NumberFormatException invalidNumber) {
-            return null;
-        }
     }
 
     private static String displayedTags(List<Tag> tags) {

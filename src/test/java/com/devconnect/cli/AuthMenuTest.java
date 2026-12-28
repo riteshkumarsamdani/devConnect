@@ -98,7 +98,7 @@ class AuthMenuTest {
     }
 
     @Test
-    void validationFailureKeepsTheApplicationOnTheEntryMenu() {
+    void blankFullNameRetriesThenCompletesRegistrationOnTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 REGISTER_OPTION,
                 "  ",
@@ -323,8 +323,8 @@ class AuthMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("Please enter a valid email address"));
-        assertTrue(printed.indexOf("Please enter a valid email address") < printed.indexOf("Password (hidden): "));
+        assertTrue(printed.contains("Please enter a valid email address."));
+        assertTrue(printed.indexOf("Please enter a valid email address.") < printed.indexOf("Password (hidden): "));
         assertTrue(printed.contains(AuthMenu.REGISTRATION_SUCCESS));
         assertFalse(printed.contains(PASSWORD));
     }
@@ -357,6 +357,56 @@ class AuthMenuTest {
     }
 
     @Test
+    void blankPasswordRepromptsPasswordBeforeConfirmPassword() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                REGISTER_OPTION,
+                "Ada Lovelace",
+                "ada",
+                "ada@devconnect.local",
+                "  ",
+                PASSWORD,
+                PASSWORD,
+                EXIT_OPTION);
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        AuthMenu menu = entryMenu(
+                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()), users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Password is required."));
+        assertTrue(printed.indexOf("Password is required.") < printed.indexOf("Confirm password (hidden): "));
+        assertEquals(2, countOccurrences(printed, "Password (hidden): "));
+        assertEquals(1, countOccurrences(printed, "Confirm password (hidden): "));
+        assertTrue(printed.contains(AuthMenu.REGISTRATION_SUCCESS));
+        assertFalse(printed.contains(PASSWORD));
+    }
+
+    @Test
+    void cancelAtTheRegistrationPasswordPromptReturnsToTheEntryMenu() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                REGISTER_OPTION,
+                "Ada Lovelace",
+                "ada",
+                "ada@devconnect.local",
+                "/cancel",
+                EXIT_OPTION);
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        AuthMenu menu = entryMenu(
+                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()), users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(printed.contains(AuthMenu.REGISTRATION_SUCCESS));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertTrue(users.findAll().isEmpty());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void passwordMismatchRepromptsPasswordAndConfirmPasswordThenSucceeds() {
         String mismatchedConfirm = "mismatch-secret";
         ScriptedConsoleIO console = new ScriptedConsoleIO(
@@ -376,7 +426,7 @@ class AuthMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("Passwords do not match"));
+        assertTrue(printed.contains("Passwords do not match."));
         assertEquals(2, countOccurrences(printed, "Password (hidden): "));
         assertEquals(2, countOccurrences(printed, "Confirm password (hidden): "));
         assertTrue(printed.contains(AuthMenu.REGISTRATION_SUCCESS));

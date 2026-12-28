@@ -27,7 +27,7 @@ public final class AuthService {
     private static final String FULL_NAME_REQUIRED = "Full name is required.";
     private static final String USERNAME_REQUIRED = "Username is required.";
     private static final String EMAIL_REQUIRED = "Email is required.";
-    private static final String INVALID_EMAIL_ADDRESS = "Please enter a valid email address";
+    private static final String INVALID_EMAIL_ADDRESS = "Please enter a valid email address.";
     private static final String PASSWORD_REQUIRED = "Password is required.";
 
     private final UserRepository users;

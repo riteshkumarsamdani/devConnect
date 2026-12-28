@@ -13,8 +13,8 @@ import com.devconnect.service.ArticleService;
 import com.devconnect.service.CategoryService;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Collects a new article from the console and asks {@link ArticleService} to save it.
@@ -105,12 +105,12 @@ public final class CreateArticleFlow {
         printCategories(availableCategories);
         while (true) {
             String rawChoice = console.readLine(CATEGORY_PROMPT);
-            abortIfCancelled(rawChoice);
-            Integer selection = parseInteger(rawChoice);
-            if (selection != null && isValidSelection(selection, availableCategories.size())) {
-                return availableCategories.get(selection - 1).id();
+            ConsolePrompts.abortIfCancelled(rawChoice);
+            OptionalInt selection = ConsolePrompts.parseInteger(rawChoice);
+            if (selection.isPresent() && isValidSelection(selection.getAsInt(), availableCategories.size())) {
+                return availableCategories.get(selection.getAsInt() - 1).id();
             }
-            if (selection == null) {
+            if (selection.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
             } else {
                 console.print(INVALID_CATEGORY);
@@ -140,7 +140,7 @@ public final class CreateArticleFlow {
     private List<SolutionDraft> readSolutions() {
         List<SolutionDraft> solutions = new ArrayList<>();
         solutions.add(readSolution());
-        while (readYesNo(ADD_SOLUTION_PROMPT)) {
+        while (ConsolePrompts.readYesNo(console, ADD_SOLUTION_PROMPT, INVALID_YES_NO)) {
             solutions.add(readSolution());
         }
         return solutions;
@@ -154,7 +154,7 @@ public final class CreateArticleFlow {
 
     private List<SnippetDraft> readSnippets() {
         List<SnippetDraft> snippets = new ArrayList<>();
-        while (readYesNo(ADD_SNIPPET_PROMPT)) {
+        while (ConsolePrompts.readYesNo(console, ADD_SNIPPET_PROMPT, INVALID_YES_NO)) {
             snippets.add(readSnippet());
         }
         return snippets;
@@ -167,25 +167,10 @@ public final class CreateArticleFlow {
         return new SnippetDraft(language, codeText, explanation);
     }
 
-    private boolean readYesNo(String prompt) {
-        while (true) {
-            String rawAnswer = console.readLine(prompt);
-            abortIfCancelled(rawAnswer);
-            String answer = rawAnswer.trim().toLowerCase(Locale.ROOT);
-            if (answer.equals("y") || answer.equals("yes")) {
-                return true;
-            }
-            if (answer.equals("n") || answer.equals("no") || answer.isEmpty()) {
-                return false;
-            }
-            console.print(INVALID_YES_NO);
-        }
-    }
-
     private String readRequired(String prompt, String requiredMessage) {
         while (true) {
             String value = console.readLine(prompt);
-            abortIfCancelled(value);
+            ConsolePrompts.abortIfCancelled(value);
             if (value != null && !value.isBlank()) {
                 return value;
             }
@@ -195,14 +180,8 @@ public final class CreateArticleFlow {
 
     private String readOptional(String prompt) {
         String value = console.readLine(prompt);
-        abortIfCancelled(value);
+        ConsolePrompts.abortIfCancelled(value);
         return value.trim();
-    }
-
-    private static void abortIfCancelled(String value) {
-        if (InputCancel.isCancel(value)) {
-            throw InputCancel.cancelled();
-        }
     }
 
     private void saveDraft(User actor, ArticleDraft draft) {
@@ -213,14 +192,6 @@ public final class CreateArticleFlow {
         } catch (ValidationException | AuthorizationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
-        }
-    }
-
-    private static Integer parseInteger(String rawChoice) {
-        try {
-            return Integer.valueOf(rawChoice.trim());
-        } catch (NumberFormatException invalidNumber) {
-            return null;
         }
     }
 

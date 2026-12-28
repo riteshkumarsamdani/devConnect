@@ -17,8 +17,6 @@ public final class AllArticlesFlow {
 
     static final String HEADING = "All articles";
     static final String EMPTY_MESSAGE = "No articles found";
-    static final String TABLE_HEADER = "ID | Title | Technology | Status | Author | Version";
-    private static final int MAX_TITLE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of(
             "ID", "Title", "Technology", "Status", "Author", "Version");
 
@@ -60,7 +58,7 @@ public final class AllArticlesFlow {
     private static List<String> tableRow(AdminArticleItem item) {
         return List.of(
                 String.valueOf(item.id()),
-                TableFormatter.truncate(item.title(), MAX_TITLE_WIDTH),
+                TableFormatter.truncate(item.title(), TableFormatter.MAX_TEXT_WIDTH),
                 item.technology(),
                 String.valueOf(item.status()),
                 item.authorName(),

@@ -74,6 +74,12 @@ class TableFormatterTest {
     }
 
     @Test
+    void truncateRejectsMaxLengthBelowTheMarkerWidth() {
+        assertThrows(IllegalArgumentException.class, () -> TableFormatter.truncate("abcd", 2));
+        assertThrows(IllegalArgumentException.class, () -> TableFormatter.truncate("abcd", 0));
+    }
+
+    @Test
     void rejectsMismatchedRowSize() {
         assertThrows(
                 IllegalArgumentException.class,

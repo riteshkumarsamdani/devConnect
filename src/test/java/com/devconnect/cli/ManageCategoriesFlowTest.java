@@ -104,7 +104,7 @@ class ManageCategoriesFlowTest {
     }
 
     @Test
-    void renamingMissingCategoryPrintsNotFoundWithoutStackTrace() {
+    void renamingWhenNoCategoriesExistPrintsEmptyMessageWithoutPrompting() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(RENAME_OPTION, BACK_OPTION);
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
 
@@ -113,6 +113,24 @@ class ManageCategoriesFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ManageCategoriesFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(ManageCategoriesFlow.CATEGORY_NUMBER_PROMPT));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void nonNumericAndOutOfRangeCategoryNumbersAreReprompted() {
+        Category sql = categories.save(new Category(0, "SQL"));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                RENAME_OPTION, "abc", "9", "1", "Sql", BACK_OPTION);
+        ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
+
+        flow.run(admin);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Please enter a number."));
+        assertTrue(printed.contains(ManageCategoriesFlow.INVALID_OPTION_MESSAGE));
+        assertTrue(printed.contains("Category renamed: Sql."));
+        assertEquals("Sql", categories.findById(sql.id()).orElseThrow().name());
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }

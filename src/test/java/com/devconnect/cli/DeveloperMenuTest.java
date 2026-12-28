@@ -17,7 +17,7 @@ import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
 import com.devconnect.service.CategoryService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.UnusedPasswordHasher;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.SessionContext;
 import java.util.ArrayList;
@@ -156,8 +156,7 @@ class DeveloperMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains("Title"));
-        assertTrue(printed.contains("Encounters"));
+        assertTrue(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
         assertTrue(printed.contains(saved.title()));
         assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
         assertFalse(session.isSignedIn());
@@ -301,19 +300,6 @@ class DeveloperMenuTest {
             index += fragment.length();
         }
         return count;
-    }
-
-    private static final class UnusedPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "hashed-password-value";
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return false;
-        }
     }
 
     private static final class EmptySearchRepository implements SearchRepository {

@@ -17,7 +17,6 @@ public final class UserListFlow {
 
     static final String HEADING = "All users";
     static final String EMPTY_MESSAGE = "No users found";
-    static final String TABLE_HEADER = "ID | Full name | Username | Email | Role | Status";
     private static final List<String> TABLE_COLUMNS = List.of(
             "ID", "Full name", "Username", "Email", "Role", "Status");
     private static final String ACTIVE_LABEL = "Active";

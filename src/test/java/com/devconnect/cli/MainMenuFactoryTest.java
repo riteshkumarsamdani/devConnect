@@ -24,7 +24,7 @@ import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.AuthService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.UnusedPasswordHasher;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
 import com.devconnect.service.VerificationService;
@@ -50,8 +50,7 @@ class MainMenuFactoryTest {
                 authService,
                 authoringFlows(console),
                 reviewerFlows(console),
-                adminFlows(console),
-                new ChangePasswordFlow(console, authService));
+                adminFlows(console));
     }
 
     @Test
@@ -94,8 +93,7 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console),
-                        changePasswordFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -127,8 +125,7 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console),
-                        changePasswordFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -161,8 +158,7 @@ class MainMenuFactoryTest {
                         authService(session),
                         authoringFlows(console, wired),
                         reviewerFlows(console, wired),
-                        adminFlows(console),
-                        changePasswordFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -183,8 +179,7 @@ class MainMenuFactoryTest {
                         authService(session),
                         authoringFlows(console, wired),
                         reviewerFlows(console, wired),
-                        adminFlows(console),
-                        changePasswordFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -203,8 +198,7 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console),
-                        changePasswordFlow(console));
+                        adminFlows(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
@@ -235,10 +229,6 @@ class MainMenuFactoryTest {
 
     private static AuthService authService(SessionContext session) {
         return new AuthService(new InMemoryUserRepository(), new UnusedPasswordHasher(), session);
-    }
-
-    private static ChangePasswordFlow changePasswordFlow(ConsoleIO console) {
-        return new ChangePasswordFlow(console, authService(new SessionContext()));
     }
 
     private static AuthoringFlows authoringFlows(ConsoleIO console) {
@@ -340,7 +330,7 @@ class MainMenuFactoryTest {
                 new ManageCategoriesFlow(console, categoryService),
                 new AllArticlesFlow(console, wired.service),
                 summaryFlow(console),
-                new ResetPasswordFlow(console, userAdminService, authService),
+                new ResetPasswordFlow(console, userAdminService),
                 new ChangePasswordFlow(console, authService));
     }
 
@@ -395,19 +385,6 @@ class MainMenuFactoryTest {
 
     private static User user(Role role) {
         return new User(1, "Pat Example", "pat", "pat@devconnect.local", "stored-hash", role, true);
-    }
-
-    private static final class UnusedPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "hashed-password-value";
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return false;
-        }
     }
 
     private static final class EmptySearchRepository implements SearchRepository {

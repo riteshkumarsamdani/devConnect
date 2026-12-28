@@ -8,6 +8,7 @@ import java.util.List;
  */
 public final class TableFormatter {
 
+    static final int MAX_TEXT_WIDTH = 60;
     private static final String COLUMN_SEPARATOR = " | ";
     private static final String TRUNCATION_MARKER = "...";
 
@@ -31,6 +32,9 @@ public final class TableFormatter {
     }
 
     public static String truncate(String value, int maxLength) {
+        if (maxLength < TRUNCATION_MARKER.length()) {
+            throw new IllegalArgumentException("maxLength must be at least " + TRUNCATION_MARKER.length() + ".");
+        }
         String text = value == null ? "" : value;
         if (text.length() <= maxLength) {
             return text;

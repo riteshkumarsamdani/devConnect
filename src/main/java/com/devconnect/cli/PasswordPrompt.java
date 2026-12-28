@@ -10,7 +10,7 @@ import java.util.function.Consumer;
  */
 final class PasswordPrompt {
 
-    static final String PASSWORDS_DO_NOT_MATCH = "Passwords do not match";
+    static final String PASSWORDS_DO_NOT_MATCH = "Passwords do not match.";
 
     private PasswordPrompt() {
     }

@@ -18,7 +18,7 @@ import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.ReportService;
 import com.devconnect.service.SearchService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.UnusedPasswordHasher;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
 import com.devconnect.service.VerificationService;
@@ -255,7 +255,7 @@ class RoleMenuTest {
                 new ManageCategoriesFlow(console, categoryService),
                 new AllArticlesFlow(console, wired.service),
                 summaryFlow(console),
-                new ResetPasswordFlow(console, userAdminService, authService),
+                new ResetPasswordFlow(console, userAdminService),
                 new ChangePasswordFlow(console, authService));
     }
 
@@ -297,19 +297,6 @@ class RoleMenuTest {
 
     private static User signedInUser(Role role) {
         return new User(1, "Pat Example", "pat", "pat@devconnect.local", "stored-hash", role, true);
-    }
-
-    private static final class UnusedPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "hashed-password-value";
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return false;
-        }
     }
 
     private static final class EmptySearchRepository implements SearchRepository {

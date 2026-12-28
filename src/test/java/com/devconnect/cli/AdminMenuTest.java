@@ -17,11 +17,10 @@ import com.devconnect.service.AuthService;
 import com.devconnect.repository.memory.InMemoryReportRepository;
 import com.devconnect.repository.memory.InMemoryStore;
 import com.devconnect.service.CategoryService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.UnusedPasswordHasher;
 import com.devconnect.service.ReportService;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -92,17 +91,10 @@ class AdminMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        List<String> usersTable = TableFormatter.format(
-                List.of("ID", "Full name", "Username", "Email", "Role", "Status"),
-                List.of(
-                        row(admin, "Active"),
-                        row(rita, "Active"),
-                        row(alice, "Active"),
-                        row(bob, "Deactivated")));
-        assertTrue(printed.contains(usersTable.get(1)));
-        assertTrue(printed.contains(usersTable.get(2)));
-        assertTrue(printed.contains(usersTable.get(3)));
-        assertTrue(printed.contains(usersTable.get(4)));
+        assertTrue(printed.contains("1  | Ada Admin     | admin    | admin@devconnect.local | ADMIN     | Active"));
+        assertTrue(printed.contains("2  | Rita Reviewer | rita     | rita@devconnect.local  | REVIEWER  | Active"));
+        assertTrue(printed.contains("3  | Alice Dev     | alice    | alice@devconnect.local | DEVELOPER | Active"));
+        assertTrue(printed.contains("4  | Bob Dev       | bob      | bob@devconnect.local   | DEVELOPER | Deactivated"));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertEqualsAdminMenuShownTwice(printed);
         assertFalse(session.isSignedIn());
@@ -178,18 +170,9 @@ class AdminMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        List<String> articlesTable = TableFormatter.format(
-                List.of("ID", "Title", "Technology", "Status", "Author", "Version"),
-                List.of(List.of(
-                        String.valueOf(saved.id()),
-                        saved.title(),
-                        "SQL",
-                        "UNVERIFIED",
-                        alice.fullName(),
-                        "v1")));
         assertTrue(printed.contains(AllArticlesFlow.HEADING));
-        assertTrue(printed.contains(articlesTable.get(0)));
-        assertTrue(printed.contains(articlesTable.get(1)));
+        assertTrue(printed.contains("ID | Title                  | Technology | Status     | Author    | Version"));
+        assertTrue(printed.contains("1  | Nightly batch deadlock | SQL        | UNVERIFIED | Alice Dev | v1"));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertEqualsAdminMenuShownTwice(printed);
         assertFalse(session.isSignedIn());
@@ -243,7 +226,7 @@ class AdminMenuTest {
                         console,
                         new ReportService(
                                 new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore()))),
-                new ResetPasswordFlow(console, userAdminService, authService),
+                new ResetPasswordFlow(console, userAdminService),
                 new ChangePasswordFlow(console, authService));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
@@ -263,16 +246,6 @@ class AdminMenuTest {
         return saved;
     }
 
-    private static List<String> row(User user, String status) {
-        return List.of(
-                String.valueOf(user.id()),
-                user.fullName(),
-                user.username(),
-                user.email(),
-                String.valueOf(user.role()),
-                status);
-    }
-
     private static void assertEqualsAdminMenuShownTwice(String printed) {
         int first = printed.indexOf(AdminMenu.TITLE);
         int second = printed.indexOf(AdminMenu.TITLE, first + AdminMenu.TITLE.length());
@@ -280,16 +253,4 @@ class AdminMenuTest {
         assertTrue(second > first);
     }
 
-    private static final class UnusedPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return SENTINEL_HASH;
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return false;
-        }
-    }
 }

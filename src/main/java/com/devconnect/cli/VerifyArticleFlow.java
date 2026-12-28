@@ -23,7 +23,6 @@ public final class VerifyArticleFlow {
 
     static final String HEADING = "Verify article";
     static final String ARTICLE_ID_PROMPT = "Article ID (blank to go back): ";
-    static final String FOLLOW_UP_ID_PROMPT = "Article ID (blank to go back): ";
     static final String STATUS_PROMPT = "New status: ";
     static final String NOTE_PROMPT = "Verification note: ";
     static final String INVALID_OPTION = "Invalid option";
@@ -56,18 +55,24 @@ public final class VerifyArticleFlow {
         if (articleId.isEmpty()) {
             return;
         }
-        if (verifyById(signedInUser, articleId.getAsInt(), false)) {
+        if (verifyById(signedInUser, articleId.getAsInt())) {
             offerVerifyAnother(signedInUser, false);
         }
     }
 
     /**
-     * Verifies a known article id. When {@code restrictFollowUpToQueue} is true, later IDs in the
-     * {@code Verify another?} loop must belong to the refreshed unverified queue.
+     * Verifies a known article id from Verify article (menu 7). Follow-up IDs may be any article.
      */
-    public boolean verifyById(User signedInUser, int articleId, boolean restrictFollowUpToQueue) {
+    public boolean verifyById(User signedInUser, int articleId) {
+        return saveDecision(signedInUser, articleId);
+    }
+
+    /**
+     * Verifies a known article id from the review queue. Follow-up IDs must belong to the refreshed queue.
+     */
+    public boolean verifyFromQueue(User signedInUser, int articleId) {
         boolean saved = saveDecision(signedInUser, articleId);
-        if (saved && restrictFollowUpToQueue) {
+        if (saved) {
             offerVerifyAnother(signedInUser, true);
         }
         return saved;
@@ -126,15 +131,18 @@ public final class VerifyArticleFlow {
     private OptionalInt readFollowUpId(List<ReviewQueueItem> queue, boolean restrictFollowUpToQueue) {
         if (restrictFollowUpToQueue) {
             return ListedIdPrompt.read(
-                    console, FOLLOW_UP_ID_PROMPT, ReviewQueueFlow.displayedIds(queue));
+                    console,
+                    ARTICLE_ID_PROMPT,
+                    ListedIdPrompt.displayedIds(queue, ReviewQueueItem::id));
         }
-        return readArticleId(FOLLOW_UP_ID_PROMPT);
+        return readArticleId(ARTICLE_ID_PROMPT);
     }
 
     private boolean readVerifyAnother() {
         while (true) {
             String rawAnswer = console.readLine(VERIFY_ANOTHER_PROMPT);
             if (InputCancel.isCancel(rawAnswer)) {
+                InputCancel.printCancelled(console);
                 return false;
             }
             String answer = rawAnswer.trim().toLowerCase(Locale.ROOT);
@@ -157,11 +165,12 @@ public final class VerifyArticleFlow {
                 }
                 return OptionalInt.empty();
             }
-            try {
-                return OptionalInt.of(Integer.parseInt(rawChoice.trim()));
-            } catch (NumberFormatException invalidNumber) {
+            OptionalInt parsed = ConsolePrompts.parseInteger(rawChoice);
+            if (parsed.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+                continue;
             }
+            return parsed;
         }
     }
 
@@ -170,16 +179,17 @@ public final class VerifyArticleFlow {
         console.print(UNVERIFIED_OPTION);
         while (true) {
             String rawChoice = console.readLine(STATUS_PROMPT);
-            abortIfCancelled(rawChoice);
-            Integer selection = parseInteger(rawChoice);
-            if (selection == null) {
+            ConsolePrompts.abortIfCancelled(rawChoice);
+            OptionalInt selection = ConsolePrompts.parseInteger(rawChoice);
+            if (selection.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
                 continue;
             }
-            if (selection == VERIFIED_SELECTION) {
+            int choice = selection.getAsInt();
+            if (choice == VERIFIED_SELECTION) {
                 return VerificationStatus.VERIFIED;
             }
-            if (selection == UNVERIFIED_SELECTION) {
+            if (choice == UNVERIFIED_SELECTION) {
                 return VerificationStatus.UNVERIFIED;
             }
             console.print(INVALID_OPTION);
@@ -188,21 +198,7 @@ public final class VerifyArticleFlow {
 
     private String readNote() {
         String note = console.readOptional(NOTE_PROMPT);
-        abortIfCancelled(note);
+        ConsolePrompts.abortIfCancelled(note);
         return note;
-    }
-
-    private static void abortIfCancelled(String value) {
-        if (InputCancel.isCancel(value)) {
-            throw InputCancel.cancelled();
-        }
-    }
-
-    private static Integer parseInteger(String rawChoice) {
-        try {
-            return Integer.valueOf(rawChoice.trim());
-        } catch (NumberFormatException invalidNumber) {
-            return null;
-        }
     }
 }

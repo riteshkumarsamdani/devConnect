@@ -1,7 +1,10 @@
 package com.devconnect.cli;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 /**
  * Reads an identifier from a displayed list. Blank or cancel returns empty so the caller can leave.
@@ -25,7 +28,7 @@ final class ListedIdPrompt {
                 InputCancel.printCancelled(console);
                 return OptionalInt.empty();
             }
-            OptionalInt parsed = parseInteger(rawChoice);
+            OptionalInt parsed = ConsolePrompts.parseInteger(rawChoice);
             if (parsed.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
                 continue;
@@ -39,11 +42,11 @@ final class ListedIdPrompt {
         }
     }
 
-    private static OptionalInt parseInteger(String rawChoice) {
-        try {
-            return OptionalInt.of(Integer.parseInt(rawChoice.trim()));
-        } catch (NumberFormatException invalidNumber) {
-            return OptionalInt.empty();
+    static <T> Set<Integer> displayedIds(List<T> items, ToIntFunction<T> id) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (T item : items) {
+            ids.add(id.applyAsInt(item));
         }
+        return ids;
     }
 }

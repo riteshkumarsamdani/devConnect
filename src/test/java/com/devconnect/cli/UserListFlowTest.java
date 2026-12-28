@@ -9,7 +9,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.repository.UserRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.UnusedPasswordHasher;
 import com.devconnect.service.UserAdminService;
 import java.util.List;
 import java.util.Optional;
@@ -42,19 +42,12 @@ class UserListFlowTest {
         flow.run(admin);
 
         String printed = console.capturedOutput();
-        List<String> table = TableFormatter.format(
-                List.of("ID", "Full name", "Username", "Email", "Role", "Status"),
-                List.of(
-                        row(admin, "Active"),
-                        row(reviewer, "Active"),
-                        row(developer, "Active"),
-                        row(bob, "Deactivated")));
         assertTrue(printed.contains(UserListFlow.HEADING));
-        assertTrue(printed.contains(table.get(0)));
-        assertTrue(printed.contains(table.get(1)));
-        assertTrue(printed.contains(table.get(2)));
-        assertTrue(printed.contains(table.get(3)));
-        assertTrue(printed.contains(table.get(4)));
+        assertTrue(printed.contains("ID | Full name     | Username | Email                  | Role      | Status"));
+        assertTrue(printed.contains("1  | Ada Admin     | admin    | admin@devconnect.local | ADMIN     | Active"));
+        assertTrue(printed.contains("2  | Rita Reviewer | rita     | rita@devconnect.local  | REVIEWER  | Active"));
+        assertTrue(printed.contains("3  | Alice Dev     | alice    | alice@devconnect.local | DEVELOPER | Active"));
+        assertTrue(printed.contains("4  | Bob Dev       | bob      | bob@devconnect.local   | DEVELOPER | Deactivated"));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -71,7 +64,7 @@ class UserListFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(UserListFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(UserListFlow.HEADING));
-        assertFalse(printed.contains(UserListFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Full name     | Username | Email                  | Role      | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -86,7 +79,7 @@ class UserListFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Admin permission is required."));
         assertFalse(printed.contains(UserListFlow.HEADING));
-        assertFalse(printed.contains(UserListFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Full name     | Username | Email                  | Role      | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -101,7 +94,7 @@ class UserListFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Users could not be loaded."));
         assertFalse(printed.contains(UserListFlow.HEADING));
-        assertFalse(printed.contains(UserListFlow.TABLE_HEADER));
+        assertFalse(printed.contains("ID | Full name     | Username | Email                  | Role      | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -118,29 +111,6 @@ class UserListFlowTest {
     private static UserListFlow userListFlow(ScriptedConsoleIO console, UserRepository users) {
         return new UserListFlow(
                 console, new UserAdminService(new AccessPolicy(), users, new UnusedPasswordHasher()));
-    }
-
-    private static final class UnusedPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "unused-hash";
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return false;
-        }
-    }
-
-    private static List<String> row(User user, String status) {
-        return List.of(
-                String.valueOf(user.id()),
-                user.fullName(),
-                user.username(),
-                user.email(),
-                String.valueOf(user.role()),
-                status);
     }
 
     private static final class FailingUserRepository implements UserRepository {

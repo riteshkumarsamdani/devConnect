@@ -23,8 +23,6 @@ public final class FrequentProblemsFlow {
     static final String HEADING = "Frequently encountered problems";
     static final String TECHNOLOGY_PROMPT = "Technology (blank for all): ";
     static final String EMPTY_MESSAGE = "No encounters logged";
-    static final String RESULTS_HEADER = "Title | Technology | Encounters | Avg rating | Status";
-    private static final int MAX_TITLE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of(
             "Title", "Technology", "Encounters", "Avg rating", "Status");
     static final String INVALID_NUMBER_MESSAGE = "Please enter a number.";
@@ -109,7 +107,7 @@ public final class FrequentProblemsFlow {
 
     private static List<String> tableRow(ArticleSummary result) {
         return List.of(
-                TableFormatter.truncate(result.title(), MAX_TITLE_WIDTH),
+                TableFormatter.truncate(result.title(), TableFormatter.MAX_TEXT_WIDTH),
                 result.technology(),
                 String.valueOf(result.encounterCount()),
                 formatAverageRating(result.averageRating()),

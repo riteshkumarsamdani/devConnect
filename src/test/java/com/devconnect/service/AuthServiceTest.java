@@ -143,7 +143,7 @@ class AuthServiceTest {
                 ValidationException.class,
                 () -> authService.register(request(FULL_NAME, USERNAME, email, PASSWORD)));
 
-        assertEquals("Please enter a valid email address", exception.getMessage());
+        assertEquals("Please enter a valid email address.", exception.getMessage());
         assertTrue(users.findAll().isEmpty());
         assertFalse(exception.getMessage().contains(PASSWORD));
     }
@@ -191,7 +191,7 @@ class AuthServiceTest {
         ValidationException exception = assertThrows(
                 ValidationException.class, () -> authService.validateEmailForRegistration("abc@jkhaad"));
 
-        assertEquals("Please enter a valid email address", exception.getMessage());
+        assertEquals("Please enter a valid email address.", exception.getMessage());
     }
 
     @Test
@@ -535,6 +535,36 @@ class AuthServiceTest {
     }
 
     @Test
+    void changePasswordRejectsANullActor() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(
+                        null, PASSWORD.toCharArray(), "new-correct-horse".toCharArray()));
+
+        assertEquals("User is required.", exception.getMessage());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+    }
+
+    @Test
+    void changePasswordThrowsNotFoundForUnknownUserId() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User unknown = new User(
+                99, FULL_NAME, USERNAME, EMAIL, hasher.hash(PASSWORD.toCharArray()), Role.DEVELOPER, true);
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> mappingAuthService.changePassword(
+                        unknown, PASSWORD.toCharArray(), "new-correct-horse".toCharArray()));
+
+        assertEquals("User 99 was not found.", exception.getMessage());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+    }
+
+    @Test
     void changePasswordFailuresNeverIncludeThePasswordInTheErrorMessage() {
         MappingPasswordHasher hasher = new MappingPasswordHasher();
         AuthService mappingAuthService = new AuthService(users, hasher, session);
@@ -569,19 +599,6 @@ class AuthServiceTest {
     private static void assertPasswordCleared(RegistrationRequest request) {
         char[] remainingPassword = request.password();
         assertArrayEquals(new char[PASSWORD.length()], remainingPassword);
-    }
-
-    private static final class MappingPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return password != null && hash(password).equals(encodedHash);
-        }
     }
 
     private static final class FakePasswordHasher implements PasswordHasher {

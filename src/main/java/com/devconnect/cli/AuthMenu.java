@@ -29,7 +29,6 @@ public final class AuthMenu extends AbstractMenu {
     private static final String EMAIL_PROMPT = "Email: ";
     private static final String PASSWORD_PROMPT = "Password (hidden): ";
     private static final String CONFIRM_PASSWORD_PROMPT = "Confirm password (hidden): ";
-    private static final String PASSWORDS_DO_NOT_MATCH = "Passwords do not match";
 
     private final AuthService authService;
     private final DemoDataService demoDataService;
@@ -76,10 +75,13 @@ public final class AuthMenu extends AbstractMenu {
             String fullName = readAcceptedValue(FULL_NAME_PROMPT, authService::validateFullName);
             String username = readAcceptedValue(USERNAME_PROMPT, authService::validateUsernameForRegistration);
             String email = readAcceptedValue(EMAIL_PROMPT, authService::validateEmailForRegistration);
-            password = readConfirmedPassword();
+            password = PasswordPrompt.readConfirmed(
+                    console(), PASSWORD_PROMPT, CONFIRM_PASSWORD_PROMPT, authService::validatePassword);
             authService.register(new RegistrationRequest(fullName, username, email, password));
             console().print(REGISTRATION_SUCCESS);
             console().print("");
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console());
         } catch (ValidationException | DuplicateException | DataAccessException failure) {
             console().print(failure.getMessage());
             console().print("");
@@ -98,41 +100,6 @@ public final class AuthMenu extends AbstractMenu {
             } catch (ValidationException | DuplicateException failure) {
                 printPromptFailure(failure.getMessage());
             }
-        }
-    }
-
-    private char[] readConfirmedPassword() {
-        while (true) {
-            char[] password = console().readPassword(PASSWORD_PROMPT).toCharArray();
-            if (!passwordIsAcceptable(password)) {
-                Arrays.fill(password, '\0');
-                continue;
-            }
-            char[] confirmation = new char[0];
-            boolean matched = false;
-            try {
-                confirmation = console().readPassword(CONFIRM_PASSWORD_PROMPT).toCharArray();
-                matched = Arrays.equals(password, confirmation);
-            } finally {
-                Arrays.fill(confirmation, '\0');
-                if (!matched) {
-                    Arrays.fill(password, '\0');
-                }
-            }
-            if (matched) {
-                return password;
-            }
-            printPromptFailure(PASSWORDS_DO_NOT_MATCH);
-        }
-    }
-
-    private boolean passwordIsAcceptable(char[] password) {
-        try {
-            authService.validatePassword(password);
-            return true;
-        } catch (ValidationException invalidPassword) {
-            printPromptFailure(invalidPassword.getMessage());
-            return false;
         }
     }
 

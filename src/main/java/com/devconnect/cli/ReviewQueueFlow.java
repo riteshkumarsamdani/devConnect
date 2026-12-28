@@ -8,11 +8,9 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.VerificationService;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
-import java.util.Set;
 
 /**
  * Prints the unverified article queue for a reviewer and returns to the caller menu.
@@ -21,8 +19,6 @@ public final class ReviewQueueFlow {
 
     static final String HEADING = "Review queue";
     static final String EMPTY_MESSAGE = "No articles are waiting for review";
-    static final String TABLE_HEADER = "ID | Title | Technology | Author | Version | Updated";
-    private static final int MAX_TITLE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of(
             "ID", "Title", "Technology", "Author", "Version", "Updated");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -54,9 +50,11 @@ public final class ReviewQueueFlow {
             return;
         }
         OptionalInt selectedId = ListedIdPrompt.read(
-                console, ListedIdPrompt.VERIFY_ARTICLE_PROMPT, displayedIds(queue));
+                console,
+                ListedIdPrompt.VERIFY_ARTICLE_PROMPT,
+                ListedIdPrompt.displayedIds(queue, ReviewQueueItem::id));
         if (selectedId.isPresent()) {
-            verifyArticleFlow.verifyById(signedInUser, selectedId.getAsInt(), true);
+            verifyArticleFlow.verifyFromQueue(signedInUser, selectedId.getAsInt());
         }
     }
 
@@ -81,18 +79,10 @@ public final class ReviewQueueFlow {
         console.print("");
     }
 
-    static Set<Integer> displayedIds(List<ReviewQueueItem> queue) {
-        Set<Integer> ids = new LinkedHashSet<>();
-        for (ReviewQueueItem item : queue) {
-            ids.add(item.id());
-        }
-        return ids;
-    }
-
     private static List<String> tableRow(ReviewQueueItem item) {
         return List.of(
                 String.valueOf(item.id()),
-                TableFormatter.truncate(item.title(), MAX_TITLE_WIDTH),
+                TableFormatter.truncate(item.title(), TableFormatter.MAX_TEXT_WIDTH),
                 item.technology(),
                 item.authorName(),
                 "v" + item.version(),

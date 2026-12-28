@@ -22,7 +22,7 @@ public final class UserAdminService {
     static final String LAST_ADMIN_DEACTIVATION_REFUSED =
             "The last active administrator cannot be deactivated";
     static final String ROLE_REQUIRED = "Role is required.";
-    static final String OWN_PASSWORD_RESET_REFUSED = "Use Change password to update your own password.";
+    public static final String OWN_PASSWORD_RESET_REFUSED = "Use Change password to update your own password.";
 
     private final AccessPolicy accessPolicy;
     private final UserRepository users;
@@ -66,6 +66,13 @@ public final class UserAdminService {
         }
         users.updateActive(userId, active);
         return toSummary(target.withActive(active));
+    }
+
+    /**
+     * Rejects a missing or blank password using the same rule as authentication.
+     */
+    public void validateNewPassword(char[] password) {
+        AuthService.requirePassword(password);
     }
 
     public UserSummary resetPassword(User actor, int targetUserId, char[] newPassword) {

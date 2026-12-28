@@ -7,11 +7,9 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
-import java.util.Set;
 
 /**
  * Prints the signed-in author's articles and returns to the caller menu.
@@ -20,8 +18,6 @@ public final class MyArticlesFlow {
 
     static final String HEADING = "My articles";
     static final String EMPTY_MESSAGE = "You have not written any articles yet";
-    static final String TABLE_HEADER = "ID | Title | Technology | Status | Version";
-    private static final int MAX_TITLE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of(
             "ID", "Title", "Technology", "Status", "Version");
 
@@ -51,18 +47,12 @@ public final class MyArticlesFlow {
             return;
         }
         OptionalInt selectedId = ListedIdPrompt.read(
-                console, ListedIdPrompt.OPEN_ARTICLE_PROMPT, displayedIds(items));
+                console,
+                ListedIdPrompt.OPEN_ARTICLE_PROMPT,
+                ListedIdPrompt.displayedIds(items, AuthoredArticleItem::id));
         if (selectedId.isPresent()) {
             openArticleFlow.openById(signedInUser, selectedId.getAsInt());
         }
-    }
-
-    private static Set<Integer> displayedIds(List<AuthoredArticleItem> items) {
-        Set<Integer> ids = new LinkedHashSet<>();
-        for (AuthoredArticleItem item : items) {
-            ids.add(item.id());
-        }
-        return ids;
     }
 
     private void printArticles(List<AuthoredArticleItem> items) {
@@ -85,7 +75,7 @@ public final class MyArticlesFlow {
     private static List<String> tableRow(AuthoredArticleItem item) {
         return List.of(
                 String.valueOf(item.id()),
-                TableFormatter.truncate(item.title(), MAX_TITLE_WIDTH),
+                TableFormatter.truncate(item.title(), TableFormatter.MAX_TEXT_WIDTH),
                 item.technology(),
                 String.valueOf(item.status()),
                 "v" + item.version());

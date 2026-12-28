@@ -57,16 +57,8 @@ public final class OpenArticleFlow {
     }
 
     public void run(User signedInUser) {
-        try {
-            int articleId = console.readInt(ARTICLE_ID_PROMPT);
-            openById(signedInUser, articleId);
-        } catch (NotFoundException
-                | AuthorizationException
-                | ValidationException
-                | DataAccessException failure) {
-            console.print(failure.getMessage());
-            console.print("");
-        }
+        int articleId = console.readInt(ARTICLE_ID_PROMPT);
+        openById(signedInUser, articleId);
     }
 
     public void openById(User actor, int articleId) {

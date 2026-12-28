@@ -10,7 +10,7 @@ import com.devconnect.domain.User;
 import com.devconnect.exception.AuthenticationException;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AuthService;
-import com.devconnect.service.PasswordHasher;
+import com.devconnect.service.MappingPasswordHasher;
 import com.devconnect.service.SessionContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,16 +132,4 @@ class ChangePasswordFlowTest {
         assertFalse(printed.contains(updatedHash));
     }
 
-    private static final class MappingPasswordHasher implements PasswordHasher {
-
-        @Override
-        public String hash(char[] password) {
-            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
-        }
-
-        @Override
-        public boolean matches(char[] password, String encodedHash) {
-            return password != null && hash(password).equals(encodedHash);
-        }
-    }
 }

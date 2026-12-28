@@ -11,13 +11,11 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 
 /**
  * Collects a search keyword and optional technology, tag, and status filters,
@@ -27,8 +25,6 @@ public final class SearchFlow {
 
     static final String KEYWORD_PROMPT = "Keyword: ";
     static final String NO_RESULTS_MESSAGE = "No articles found";
-    static final String RESULTS_HEADER = "ID | Title | Technology | Status | Avg rating | Ratings | Encounters";
-    private static final int MAX_TITLE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of(
             "ID", "Title", "Technology", "Status", "Avg rating", "Ratings", "Encounters");
     static final String TECHNOLOGY_PROMPT = "Technology (blank for any): ";
@@ -78,18 +74,12 @@ public final class SearchFlow {
             return;
         }
         OptionalInt selectedId = ListedIdPrompt.read(
-                console, ListedIdPrompt.OPEN_ARTICLE_PROMPT, displayedIds(results));
+                console,
+                ListedIdPrompt.OPEN_ARTICLE_PROMPT,
+                ListedIdPrompt.displayedIds(results, ArticleSummary::id));
         if (selectedId.isPresent()) {
             openArticleFlow.openById(signedInUser, selectedId.getAsInt());
         }
-    }
-
-    private static Set<Integer> displayedIds(List<ArticleSummary> results) {
-        Set<Integer> ids = new LinkedHashSet<>();
-        for (ArticleSummary result : results) {
-            ids.add(result.id());
-        }
-        return ids;
     }
 
     private Optional<Integer> readCategoryId(User signedInUser) {
@@ -177,7 +167,7 @@ public final class SearchFlow {
     private static List<String> tableRow(ArticleSummary result) {
         return List.of(
                 String.valueOf(result.id()),
-                TableFormatter.truncate(result.title(), MAX_TITLE_WIDTH),
+                TableFormatter.truncate(result.title(), TableFormatter.MAX_TEXT_WIDTH),
                 result.technology(),
                 String.valueOf(result.status()),
                 formatAverageRating(result.averageRating()),

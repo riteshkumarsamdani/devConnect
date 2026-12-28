@@ -46,11 +46,11 @@ public final class ChangeRoleFlow {
                 return;
             }
             UserListFlow.printAlignedUsers(console, users);
-            OptionalInt userId = readUserId();
+            OptionalInt userId = ConsolePrompts.readOptionalUserId(console, USER_ID_PROMPT);
             if (userId.isEmpty()) {
                 return;
             }
-            UserSummary target = findTargetUser(users, userId.getAsInt());
+            UserSummary target = ConsolePrompts.findUserById(users, userId.getAsInt());
             console.print("User: " + target.fullName() + " (" + target.username() + ")");
             console.print("Current role: " + target.role());
             Role newRole = readRole();
@@ -68,63 +68,29 @@ public final class ChangeRoleFlow {
         }
     }
 
-    private OptionalInt readUserId() {
-        while (true) {
-            String rawChoice = console.readLine(USER_ID_PROMPT);
-            if (rawChoice == null || rawChoice.isBlank()) {
-                return OptionalInt.empty();
-            }
-            if (InputCancel.isCancel(rawChoice)) {
-                InputCancel.printCancelled(console);
-                return OptionalInt.empty();
-            }
-            try {
-                return OptionalInt.of(Integer.parseInt(rawChoice.trim()));
-            } catch (NumberFormatException invalidNumber) {
-                console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
-            }
-        }
-    }
-
-    private UserSummary findTargetUser(List<UserSummary> users, int userId) {
-        return users.stream()
-                .filter(user -> user.id() == userId)
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("User " + userId + " was not found."));
-    }
-
     private Role readRole() {
         console.print(DEVELOPER_OPTION);
         console.print(REVIEWER_OPTION);
         console.print(ADMIN_OPTION);
         while (true) {
             String rawChoice = console.readLine(ROLE_PROMPT);
-            if (InputCancel.isCancel(rawChoice)) {
-                throw InputCancel.cancelled();
-            }
-            Integer selection = parseInteger(rawChoice);
-            if (selection == null) {
+            ConsolePrompts.abortIfCancelled(rawChoice);
+            OptionalInt selection = ConsolePrompts.parseInteger(rawChoice);
+            if (selection.isEmpty()) {
                 console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
                 continue;
             }
-            if (selection == DEVELOPER_SELECTION) {
+            int choice = selection.getAsInt();
+            if (choice == DEVELOPER_SELECTION) {
                 return Role.DEVELOPER;
             }
-            if (selection == REVIEWER_SELECTION) {
+            if (choice == REVIEWER_SELECTION) {
                 return Role.REVIEWER;
             }
-            if (selection == ADMIN_SELECTION) {
+            if (choice == ADMIN_SELECTION) {
                 return Role.ADMIN;
             }
             console.print(INVALID_OPTION);
-        }
-    }
-
-    private static Integer parseInteger(String rawChoice) {
-        try {
-            return Integer.valueOf(rawChoice.trim());
-        } catch (NumberFormatException invalidNumber) {
-            return null;
         }
     }
 }

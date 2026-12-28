@@ -8,7 +8,7 @@ import java.util.List;
  */
 final class MultiLineInput {
 
-    static final String CODE_PROMPT = "Snippet code (type END on a new line to finish, /cancel to abort):";
+    static final String CODE_PROMPT = "Snippet code (type END on a new line to finish, /cancel or /back to abort):";
     static final String CODE_REQUIRED = "Snippet code is required.";
     private static final String END_TOKEN = "END";
 

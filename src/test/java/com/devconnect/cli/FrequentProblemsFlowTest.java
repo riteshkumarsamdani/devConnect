@@ -54,15 +54,10 @@ class FrequentProblemsFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
-        List<String> table = TableFormatter.format(
-                List.of("Title", "Technology", "Encounters", "Avg rating", "Status"),
-                List.of(
-                        List.of("Nightly batch deadlock", "SQL", "3", "4.5", "UNVERIFIED"),
-                        List.of("Alpha deadlock", "SQL", "1", "", "UNVERIFIED")));
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains(table.get(0)));
-        assertTrue(printed.contains(table.get(1)));
-        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
+        assertTrue(printed.contains("Nightly batch deadlock | SQL        | 3          | 4.5        | UNVERIFIED"));
+        assertTrue(printed.contains("Alpha deadlock         | SQL        | 1          |            | UNVERIFIED"));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -104,7 +99,7 @@ class FrequentProblemsFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(FrequentProblemsFlow.HEADING));
-        assertFalse(printed.contains(FrequentProblemsFlow.RESULTS_HEADER));
+        assertFalse(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -139,7 +134,7 @@ class FrequentProblemsFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer or reviewer permission is required."));
         assertFalse(printed.contains(FrequentProblemsFlow.HEADING));
-        assertFalse(printed.contains(FrequentProblemsFlow.RESULTS_HEADER));
+        assertFalse(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }

@@ -20,9 +20,7 @@ import java.util.Objects;
 public final class VersionHistoryFlow {
 
     static final String HEADING = "Version history";
-    static final String TABLE_HEADER = "Version | Saved at | Editor | Change note";
     static final String VERSION_PROMPT = "Version number to view (0 to go back): ";
-    private static final int MAX_NOTE_WIDTH = 60;
     private static final List<String> TABLE_COLUMNS = List.of("Version", "Saved at", "Editor", "Change note");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final int GO_BACK = 0;
@@ -107,7 +105,7 @@ public final class VersionHistoryFlow {
                 "v" + version.versionNumber(),
                 TIMESTAMP.format(version.savedAt()),
                 version.editor().fullName(),
-                TableFormatter.truncate(version.changeNote(), MAX_NOTE_WIDTH));
+                TableFormatter.truncate(version.changeNote(), TableFormatter.MAX_TEXT_WIDTH));
     }
 
     private static boolean hasHistoryRow(List<ArticleVersion> history, int versionNumber) {
