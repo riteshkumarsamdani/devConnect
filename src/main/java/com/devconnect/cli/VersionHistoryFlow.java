@@ -10,6 +10,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
 import com.devconnect.service.ArticleSnapshotFormatter;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,8 +22,13 @@ public final class VersionHistoryFlow {
     static final String HEADING = "Version history";
     static final String TABLE_HEADER = "Version | Saved at | Editor | Change note";
     static final String VERSION_PROMPT = "Version number to view (0 to go back): ";
+    private static final int MAX_NOTE_WIDTH = 60;
+    private static final List<String> TABLE_COLUMNS = List.of("Version", "Saved at", "Editor", "Change note");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final int GO_BACK = 0;
+    private static final String LIVE_SAVED_AT = "Current";
+    private static final String LIVE_EDITOR = "-";
+    private static final String LIVE_CHANGE_NOTE = "Latest live version";
 
     private final ConsoleIO console;
     private final ArticleService articleService;
@@ -50,13 +56,15 @@ public final class VersionHistoryFlow {
 
     private void printHistory(Article current, List<ArticleVersion> history) {
         console.print(HEADING);
-        console.print(TABLE_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (ArticleVersion version : history) {
-            console.print(historyRow(version));
+            rows.add(historyRow(version));
         }
         if (!hasHistoryRow(history, current.currentVersion())) {
-            console.print(
-                    "v" + current.currentVersion() + " | (current) | - | Live article");
+            rows.add(List.of("v" + current.currentVersion(), LIVE_SAVED_AT, LIVE_EDITOR, LIVE_CHANGE_NOTE));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
     }
 
@@ -94,11 +102,12 @@ public final class VersionHistoryFlow {
         }
     }
 
-    private static String historyRow(ArticleVersion version) {
-        return "v" + version.versionNumber()
-                + " | " + TIMESTAMP.format(version.savedAt())
-                + " | " + version.editor().fullName()
-                + " | " + version.changeNote();
+    private static List<String> historyRow(ArticleVersion version) {
+        return List.of(
+                "v" + version.versionNumber(),
+                TIMESTAMP.format(version.savedAt()),
+                version.editor().fullName(),
+                TableFormatter.truncate(version.changeNote(), MAX_NOTE_WIDTH));
     }
 
     private static boolean hasHistoryRow(List<ArticleVersion> history, int versionNumber) {

@@ -21,6 +21,7 @@ import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.ReportService;
 import com.devconnect.service.SessionContext;
 import com.devconnect.service.UserAdminService;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -87,10 +88,17 @@ class AdminMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains(row(admin, "Active")));
-        assertTrue(printed.contains(row(rita, "Active")));
-        assertTrue(printed.contains(row(alice, "Active")));
-        assertTrue(printed.contains(row(bob, "Deactivated")));
+        List<String> usersTable = TableFormatter.format(
+                List.of("ID", "Full name", "Username", "Email", "Role", "Status"),
+                List.of(
+                        row(admin, "Active"),
+                        row(rita, "Active"),
+                        row(alice, "Active"),
+                        row(bob, "Deactivated")));
+        assertTrue(printed.contains(usersTable.get(1)));
+        assertTrue(printed.contains(usersTable.get(2)));
+        assertTrue(printed.contains(usersTable.get(3)));
+        assertTrue(printed.contains(usersTable.get(4)));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertEqualsAdminMenuShownTwice(printed);
         assertFalse(session.isSignedIn());
@@ -137,7 +145,7 @@ class AdminMenuTest {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 MANAGE_CATEGORIES_OPTION,
                 RENAME_CATEGORY_OPTION,
-                String.valueOf(sql.id()),
+                "1",
                 "Sql",
                 MANAGE_CATEGORIES_BACK_OPTION,
                 SIGN_OUT_OPTION);
@@ -166,10 +174,18 @@ class AdminMenuTest {
         menu.show();
 
         String printed = console.capturedOutput();
+        List<String> articlesTable = TableFormatter.format(
+                List.of("ID", "Title", "Technology", "Status", "Author", "Version"),
+                List.of(List.of(
+                        String.valueOf(saved.id()),
+                        saved.title(),
+                        "SQL",
+                        "UNVERIFIED",
+                        alice.fullName(),
+                        "v1")));
         assertTrue(printed.contains(AllArticlesFlow.HEADING));
-        assertTrue(printed.contains(AllArticlesFlow.TABLE_HEADER));
-        assertTrue(printed.contains(saved.id() + " | " + saved.title() + " | SQL | UNVERIFIED | "
-                + alice.fullName() + " | v1"));
+        assertTrue(printed.contains(articlesTable.get(0)));
+        assertTrue(printed.contains(articlesTable.get(1)));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertEqualsAdminMenuShownTwice(printed);
         assertFalse(session.isSignedIn());
@@ -241,18 +257,14 @@ class AdminMenuTest {
         return saved;
     }
 
-    private static String row(User user, String status) {
-        return user.id()
-                + " | "
-                + user.fullName()
-                + " | "
-                + user.username()
-                + " | "
-                + user.email()
-                + " | "
-                + user.role()
-                + " | "
-                + status;
+    private static List<String> row(User user, String status) {
+        return List.of(
+                String.valueOf(user.id()),
+                user.fullName(),
+                user.username(),
+                user.email(),
+                String.valueOf(user.role()),
+                status);
     }
 
     private static void assertEqualsAdminMenuShownTwice(String printed) {

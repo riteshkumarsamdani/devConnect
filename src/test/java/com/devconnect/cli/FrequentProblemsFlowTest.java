@@ -54,10 +54,15 @@ class FrequentProblemsFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
+        List<String> table = TableFormatter.format(
+                List.of("Title", "Technology", "Encounters", "Avg rating", "Status"),
+                List.of(
+                        List.of("Nightly batch deadlock", "SQL", "3", "4.5", "UNVERIFIED"),
+                        List.of("Alpha deadlock", "SQL", "1", "", "UNVERIFIED")));
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains(FrequentProblemsFlow.RESULTS_HEADER));
-        assertTrue(printed.contains("Nightly batch deadlock | SQL | 3 | 4.5 | UNVERIFIED"));
-        assertTrue(printed.contains("Alpha deadlock | SQL | 1 |  | UNVERIFIED"));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));

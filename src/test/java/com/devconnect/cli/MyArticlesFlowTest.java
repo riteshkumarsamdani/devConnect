@@ -58,11 +58,14 @@ class MyArticlesFlowTest {
         String printed = console.capturedOutput();
         Article verified = reload(first);
         Article edited = reload(second);
+        List<String> table = TableFormatter.format(
+                List.of("ID", "Title", "Technology", "Status", "Version"),
+                List.of(row(verified), row(edited)));
         assertTrue(printed.contains(MyArticlesFlow.HEADING));
-        assertTrue(printed.contains(MyArticlesFlow.TABLE_HEADER));
-        assertTrue(printed.contains(row(verified)));
-        assertTrue(printed.contains(row(edited)));
-        assertTrue(printed.indexOf(row(verified)) < printed.indexOf(row(edited)));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.indexOf(table.get(1)) < printed.indexOf(table.get(2)));
         assertFalse(printed.contains("Bob article"));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
@@ -175,16 +178,13 @@ class MyArticlesFlowTest {
                 "Lock the parent row first.");
     }
 
-    private static String row(Article article) {
-        return article.id()
-                + " | "
-                + article.title()
-                + " | "
-                + article.category().name()
-                + " | "
-                + article.status()
-                + " | v"
-                + article.currentVersion();
+    private static List<String> row(Article article) {
+        return List.of(
+                String.valueOf(article.id()),
+                article.title(),
+                article.category().name(),
+                String.valueOf(article.status()),
+                "v" + article.currentVersion());
     }
 
     private static final class FailingArticleRepository implements ArticleRepository {

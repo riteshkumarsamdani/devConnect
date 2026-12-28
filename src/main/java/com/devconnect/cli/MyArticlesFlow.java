@@ -6,6 +6,7 @@ import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -17,6 +18,9 @@ public final class MyArticlesFlow {
     static final String HEADING = "My articles";
     static final String EMPTY_MESSAGE = "You have not written any articles yet";
     static final String TABLE_HEADER = "ID | Title | Technology | Status | Version";
+    private static final int MAX_TITLE_WIDTH = 60;
+    private static final List<String> TABLE_COLUMNS = List.of(
+            "ID", "Title", "Technology", "Status", "Version");
 
     private final ConsoleIO console;
     private final ArticleService articleService;
@@ -43,22 +47,22 @@ public final class MyArticlesFlow {
             return;
         }
         console.print(HEADING);
-        console.print(TABLE_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (AuthoredArticleItem item : items) {
-            console.print(formatRow(item));
+            rows.add(tableRow(item));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
         console.print("");
     }
 
-    private static String formatRow(AuthoredArticleItem item) {
-        return item.id()
-                + " | "
-                + item.title()
-                + " | "
-                + item.technology()
-                + " | "
-                + item.status()
-                + " | v"
-                + item.version();
+    private static List<String> tableRow(AuthoredArticleItem item) {
+        return List.of(
+                String.valueOf(item.id()),
+                TableFormatter.truncate(item.title(), MAX_TITLE_WIDTH),
+                item.technology(),
+                String.valueOf(item.status()),
+                "v" + item.version());
     }
 }

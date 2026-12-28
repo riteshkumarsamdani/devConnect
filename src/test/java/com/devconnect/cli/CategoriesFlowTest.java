@@ -64,6 +64,9 @@ class CategoriesFlowTest {
         int java = printed.indexOf("Java");
         int sql = printed.indexOf("SQL");
         assertTrue(printed.contains(CategoriesFlow.HEADING));
+        assertTrue(printed.contains("1. aws"));
+        assertTrue(printed.contains("2. Java"));
+        assertTrue(printed.contains("3. SQL"));
         assertTrue(aws >= 0 && java > aws && sql > java);
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));

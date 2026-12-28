@@ -64,11 +64,14 @@ class ReviewQueueFlowTest {
         String printed = console.capturedOutput();
         Article storedEarlier = reload(earlier);
         Article storedLater = reload(later);
+        List<String> table = TableFormatter.format(
+                List.of("ID", "Title", "Technology", "Author", "Version", "Updated"),
+                List.of(row(storedEarlier), row(storedLater)));
         assertTrue(printed.contains(ReviewQueueFlow.HEADING));
-        assertTrue(printed.contains(ReviewQueueFlow.TABLE_HEADER));
-        assertTrue(printed.contains(row(storedEarlier)));
-        assertTrue(printed.contains(row(storedLater)));
-        assertTrue(printed.indexOf(row(storedEarlier)) < printed.indexOf(row(storedLater)));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.indexOf(table.get(1)) < printed.indexOf(table.get(2)));
         assertFalse(printed.contains(verified.title()));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
@@ -183,18 +186,14 @@ class ReviewQueueFlowTest {
         return wired.articles.findById(article.id()).orElseThrow();
     }
 
-    private static String row(Article article) {
-        return article.id()
-                + " | "
-                + article.title()
-                + " | "
-                + article.category().name()
-                + " | "
-                + article.author().fullName()
-                + " | v"
-                + article.currentVersion()
-                + " | "
-                + TIMESTAMP.format(article.updatedAt());
+    private static List<String> row(Article article) {
+        return List.of(
+                String.valueOf(article.id()),
+                article.title(),
+                article.category().name(),
+                article.author().fullName(),
+                "v" + article.currentVersion(),
+                TIMESTAMP.format(article.updatedAt()));
     }
 
     private static final class FailingArticleRepository implements ArticleRepository {

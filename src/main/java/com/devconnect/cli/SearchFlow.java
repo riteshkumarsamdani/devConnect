@@ -10,6 +10,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -24,6 +25,9 @@ public final class SearchFlow {
     static final String KEYWORD_PROMPT = "Keyword: ";
     static final String NO_RESULTS_MESSAGE = "No articles found";
     static final String RESULTS_HEADER = "ID | Title | Technology | Status | Avg rating | Ratings | Encounters";
+    private static final int MAX_TITLE_WIDTH = 60;
+    private static final List<String> TABLE_COLUMNS = List.of(
+            "ID", "Title", "Technology", "Status", "Avg rating", "Ratings", "Encounters");
     static final String TECHNOLOGY_PROMPT = "Technology (blank for any): ";
     static final String TAG_PROMPT = "Tag (blank for any): ";
     static final String STATUS_PROMPT = "Status (blank for any): ";
@@ -131,27 +135,25 @@ public final class SearchFlow {
             console.print("");
             return;
         }
-        console.print(RESULTS_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (ArticleSummary result : results) {
-            console.print(formatRow(result));
+            rows.add(tableRow(result));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
         console.print("");
     }
 
-    private static String formatRow(ArticleSummary result) {
-        return result.id()
-                + " | "
-                + result.title()
-                + " | "
-                + result.technology()
-                + " | "
-                + result.status()
-                + " | "
-                + formatAverageRating(result.averageRating())
-                + " | "
-                + result.ratingCount()
-                + " | "
-                + result.encounterCount();
+    private static List<String> tableRow(ArticleSummary result) {
+        return List.of(
+                String.valueOf(result.id()),
+                TableFormatter.truncate(result.title(), MAX_TITLE_WIDTH),
+                result.technology(),
+                String.valueOf(result.status()),
+                formatAverageRating(result.averageRating()),
+                String.valueOf(result.ratingCount()),
+                String.valueOf(result.encounterCount()));
     }
 
     private static String formatAverageRating(Optional<Double> averageRating) {

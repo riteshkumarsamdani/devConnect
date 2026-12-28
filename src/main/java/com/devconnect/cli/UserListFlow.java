@@ -6,6 +6,7 @@ import com.devconnect.exception.AuthorizationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.UserAdminService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -17,6 +18,8 @@ public final class UserListFlow {
     static final String HEADING = "All users";
     static final String EMPTY_MESSAGE = "No users found";
     static final String TABLE_HEADER = "ID | Full name | Username | Email | Role | Status";
+    private static final List<String> TABLE_COLUMNS = List.of(
+            "ID", "Full name", "Username", "Email", "Role", "Status");
     private static final String ACTIVE_LABEL = "Active";
     private static final String DEACTIVATED_LABEL = "Deactivated";
 
@@ -45,25 +48,24 @@ public final class UserListFlow {
             return;
         }
         console.print(HEADING);
-        console.print(TABLE_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (UserSummary user : users) {
-            console.print(formatRow(user));
+            rows.add(tableRow(user));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
         console.print("");
     }
 
-    private static String formatRow(UserSummary user) {
-        return user.id()
-                + " | "
-                + user.fullName()
-                + " | "
-                + user.username()
-                + " | "
-                + user.email()
-                + " | "
-                + user.role()
-                + " | "
-                + statusLabel(user.active());
+    private static List<String> tableRow(UserSummary user) {
+        return List.of(
+                String.valueOf(user.id()),
+                user.fullName(),
+                user.username(),
+                user.email(),
+                String.valueOf(user.role()),
+                statusLabel(user.active()));
     }
 
     private static String statusLabel(boolean active) {

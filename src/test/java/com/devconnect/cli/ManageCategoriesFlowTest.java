@@ -70,13 +70,15 @@ class ManageCategoriesFlowTest {
     void renamesCategoryKeepingIdAndAllowsCaseOnlySpellingChange() {
         Category sql = categories.save(new Category(0, "SQL"));
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                RENAME_OPTION, String.valueOf(sql.id()), "Sql", BACK_OPTION);
+                RENAME_OPTION, "1", "Sql", BACK_OPTION);
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
 
         flow.run(admin);
 
         String printed = console.capturedOutput();
         Category renamed = categories.findById(sql.id()).orElseThrow();
+        assertTrue(printed.contains("1. SQL"));
+        assertTrue(printed.contains(ManageCategoriesFlow.CATEGORY_NUMBER_PROMPT));
         assertTrue(printed.contains("Category renamed: Sql."));
         assertEquals(sql.id(), renamed.id());
         assertEquals("Sql", renamed.name());
@@ -89,7 +91,7 @@ class ManageCategoriesFlowTest {
         categories.save(new Category(0, "Java"));
         Category sql = categories.save(new Category(0, "SQL"));
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                RENAME_OPTION, String.valueOf(sql.id()), "java", BACK_OPTION);
+                RENAME_OPTION, "2", "java", BACK_OPTION);
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
 
         flow.run(admin);
@@ -103,13 +105,14 @@ class ManageCategoriesFlowTest {
 
     @Test
     void renamingMissingCategoryPrintsNotFoundWithoutStackTrace() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO(RENAME_OPTION, "999", "Kotlin", BACK_OPTION);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(RENAME_OPTION, BACK_OPTION);
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
 
         flow.run(admin);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("Category 999 was not found."));
+        assertTrue(printed.contains(ManageCategoriesFlow.EMPTY_MESSAGE));
+        assertFalse(printed.contains(ManageCategoriesFlow.CATEGORY_NUMBER_PROMPT));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -118,7 +121,7 @@ class ManageCategoriesFlowTest {
     void blankRenamePrintsValidationMessageWithoutStackTrace() {
         Category sql = categories.save(new Category(0, "SQL"));
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                RENAME_OPTION, String.valueOf(sql.id()), "  ", BACK_OPTION);
+                RENAME_OPTION, "1", "  ", BACK_OPTION);
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
 
         flow.run(admin);

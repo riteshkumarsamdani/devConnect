@@ -7,6 +7,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.VerificationService;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -18,6 +19,9 @@ public final class ReviewQueueFlow {
     static final String HEADING = "Review queue";
     static final String EMPTY_MESSAGE = "No articles are waiting for review";
     static final String TABLE_HEADER = "ID | Title | Technology | Author | Version | Updated";
+    private static final int MAX_TITLE_WIDTH = 60;
+    private static final List<String> TABLE_COLUMNS = List.of(
+            "ID", "Title", "Technology", "Author", "Version", "Updated");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final ConsoleIO console;
@@ -45,24 +49,23 @@ public final class ReviewQueueFlow {
             return;
         }
         console.print(HEADING);
-        console.print(TABLE_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (ReviewQueueItem item : queue) {
-            console.print(formatRow(item));
+            rows.add(tableRow(item));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
         console.print("");
     }
 
-    private static String formatRow(ReviewQueueItem item) {
-        return item.id()
-                + " | "
-                + item.title()
-                + " | "
-                + item.technology()
-                + " | "
-                + item.authorName()
-                + " | v"
-                + item.version()
-                + " | "
-                + TIMESTAMP.format(item.updatedAt());
+    private static List<String> tableRow(ReviewQueueItem item) {
+        return List.of(
+                String.valueOf(item.id()),
+                TableFormatter.truncate(item.title(), MAX_TITLE_WIDTH),
+                item.technology(),
+                item.authorName(),
+                "v" + item.version(),
+                TIMESTAMP.format(item.updatedAt()));
     }
 }

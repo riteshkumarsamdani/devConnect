@@ -61,17 +61,25 @@ class AllArticlesFlowTest {
         flow.run(admin);
 
         String printed = console.capturedOutput();
+        List<String> table = TableFormatter.format(
+                List.of("ID", "Title", "Technology", "Status", "Author", "Version"),
+                List.of(
+                        row(reload(first)),
+                        row(reload(second)),
+                        row(reload(third)),
+                        row(reload(fourth)),
+                        row(reload(fifth))));
         assertTrue(printed.contains(AllArticlesFlow.HEADING));
-        assertTrue(printed.contains(AllArticlesFlow.TABLE_HEADER));
-        assertTrue(printed.contains(row(reload(first))));
-        assertTrue(printed.contains(row(reload(second))));
-        assertTrue(printed.contains(row(reload(third))));
-        assertTrue(printed.contains(row(reload(fourth))));
-        assertTrue(printed.contains(row(reload(fifth))));
-        assertTrue(printed.indexOf(row(reload(first))) < printed.indexOf(row(reload(second))));
-        assertTrue(printed.indexOf(row(reload(second))) < printed.indexOf(row(reload(third))));
-        assertTrue(printed.indexOf(row(reload(third))) < printed.indexOf(row(reload(fourth))));
-        assertTrue(printed.indexOf(row(reload(fourth))) < printed.indexOf(row(reload(fifth))));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.contains(table.get(3)));
+        assertTrue(printed.contains(table.get(4)));
+        assertTrue(printed.contains(table.get(5)));
+        assertTrue(printed.indexOf(table.get(1)) < printed.indexOf(table.get(2)));
+        assertTrue(printed.indexOf(table.get(2)) < printed.indexOf(table.get(3)));
+        assertTrue(printed.indexOf(table.get(3)) < printed.indexOf(table.get(4)));
+        assertTrue(printed.indexOf(table.get(4)) < printed.indexOf(table.get(5)));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -181,18 +189,14 @@ class AllArticlesFlowTest {
                 "Lock the parent row first.");
     }
 
-    private static String row(Article article) {
-        return article.id()
-                + " | "
-                + article.title()
-                + " | "
-                + article.category().name()
-                + " | "
-                + article.status()
-                + " | "
-                + article.author().fullName()
-                + " | v"
-                + article.currentVersion();
+    private static List<String> row(Article article) {
+        return List.of(
+                String.valueOf(article.id()),
+                article.title(),
+                article.category().name(),
+                String.valueOf(article.status()),
+                article.author().fullName(),
+                "v" + article.currentVersion());
     }
 
     private static final class FailingArticleRepository implements ArticleRepository {

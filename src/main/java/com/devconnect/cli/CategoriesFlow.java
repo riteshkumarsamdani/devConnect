@@ -49,8 +49,8 @@ public final class CategoriesFlow {
             return;
         }
         console.print(HEADING);
-        for (Category category : listed) {
-            console.print(category.id() + " | " + category.name());
+        for (int index = 0; index < listed.size(); index++) {
+            console.print((index + 1) + ". " + listed.get(index).name());
         }
         console.print("");
     }

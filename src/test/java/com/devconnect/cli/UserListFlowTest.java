@@ -41,12 +41,19 @@ class UserListFlowTest {
         flow.run(admin);
 
         String printed = console.capturedOutput();
+        List<String> table = TableFormatter.format(
+                List.of("ID", "Full name", "Username", "Email", "Role", "Status"),
+                List.of(
+                        row(admin, "Active"),
+                        row(reviewer, "Active"),
+                        row(developer, "Active"),
+                        row(bob, "Deactivated")));
         assertTrue(printed.contains(UserListFlow.HEADING));
-        assertTrue(printed.contains(UserListFlow.TABLE_HEADER));
-        assertTrue(printed.contains(row(admin, "Active")));
-        assertTrue(printed.contains(row(reviewer, "Active")));
-        assertTrue(printed.contains(row(developer, "Active")));
-        assertTrue(printed.contains(row(bob, "Deactivated")));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.contains(table.get(3)));
+        assertTrue(printed.contains(table.get(4)));
         assertFalse(printed.contains(SENTINEL_HASH));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -111,18 +118,14 @@ class UserListFlowTest {
         return new UserListFlow(console, new UserAdminService(new AccessPolicy(), users));
     }
 
-    private static String row(User user, String status) {
-        return user.id()
-                + " | "
-                + user.fullName()
-                + " | "
-                + user.username()
-                + " | "
-                + user.email()
-                + " | "
-                + user.role()
-                + " | "
-                + status;
+    private static List<String> row(User user, String status) {
+        return List.of(
+                String.valueOf(user.id()),
+                user.fullName(),
+                user.username(),
+                user.email(),
+                String.valueOf(user.role()),
+                status);
     }
 
     private static final class FailingUserRepository implements UserRepository {

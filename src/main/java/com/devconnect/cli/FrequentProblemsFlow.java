@@ -8,6 +8,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.EncounterService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -23,6 +24,9 @@ public final class FrequentProblemsFlow {
     static final String TECHNOLOGY_PROMPT = "Technology (blank for all): ";
     static final String EMPTY_MESSAGE = "No encounters logged";
     static final String RESULTS_HEADER = "Title | Technology | Encounters | Avg rating | Status";
+    private static final int MAX_TITLE_WIDTH = 60;
+    private static final List<String> TABLE_COLUMNS = List.of(
+            "Title", "Technology", "Encounters", "Avg rating", "Status");
     static final String INVALID_NUMBER_MESSAGE = "Please enter a number.";
     static final String INVALID_OPTION_MESSAGE = "Invalid option";
 
@@ -93,23 +97,23 @@ public final class FrequentProblemsFlow {
             return;
         }
         console.print(HEADING);
-        console.print(RESULTS_HEADER);
+        List<List<String>> rows = new ArrayList<>();
         for (ArticleSummary result : results) {
-            console.print(formatRow(result));
+            rows.add(tableRow(result));
+        }
+        for (String line : TableFormatter.format(TABLE_COLUMNS, rows)) {
+            console.print(line);
         }
         console.print("");
     }
 
-    private static String formatRow(ArticleSummary result) {
-        return result.title()
-                + " | "
-                + result.technology()
-                + " | "
-                + result.encounterCount()
-                + " | "
-                + formatAverageRating(result.averageRating())
-                + " | "
-                + result.status();
+    private static List<String> tableRow(ArticleSummary result) {
+        return List.of(
+                TableFormatter.truncate(result.title(), MAX_TITLE_WIDTH),
+                result.technology(),
+                String.valueOf(result.encounterCount()),
+                formatAverageRating(result.averageRating()),
+                String.valueOf(result.status()));
     }
 
     private static String formatAverageRating(Optional<Double> averageRating) {

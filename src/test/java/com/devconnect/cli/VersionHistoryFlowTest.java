@@ -13,6 +13,7 @@ import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.ArticleSnapshotFormatter;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,11 +47,17 @@ class VersionHistoryFlowTest {
         flow.run(developer, current);
 
         String printed = console.capturedOutput();
+        List<String> table = TableFormatter.format(
+                List.of("Version", "Saved at", "Editor", "Change note"),
+                List.of(
+                        historyRow(versionOne),
+                        historyRow(versionTwo),
+                        List.of("v3", "Current", "-", "Latest live version")));
         assertTrue(printed.contains(VersionHistoryFlow.HEADING));
-        assertTrue(printed.contains(VersionHistoryFlow.TABLE_HEADER));
-        assertTrue(printed.contains(historyRow(versionOne)));
-        assertTrue(printed.contains(historyRow(versionTwo)));
-        assertTrue(printed.contains("v3 | (current) | - | Live article"));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
+        assertTrue(printed.contains(table.get(2)));
+        assertTrue(printed.contains(table.get(3)));
         assertFalse(printed.contains("Edit article"));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -148,11 +155,12 @@ class VersionHistoryFlowTest {
         return wired.articles.findById(original.id()).orElseThrow();
     }
 
-    private static String historyRow(ArticleVersion version) {
-        return "v" + version.versionNumber()
-                + " | " + TIMESTAMP.format(version.savedAt())
-                + " | " + version.editor().fullName()
-                + " | " + version.changeNote();
+    private static List<String> historyRow(ArticleVersion version) {
+        return List.of(
+                "v" + version.versionNumber(),
+                TIMESTAMP.format(version.savedAt()),
+                version.editor().fullName(),
+                version.changeNote());
     }
 
     private static ArticleEdit editedTitle(String title) {

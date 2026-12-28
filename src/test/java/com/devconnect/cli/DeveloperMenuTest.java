@@ -154,7 +154,8 @@ class DeveloperMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains(FrequentProblemsFlow.RESULTS_HEADER));
+        assertTrue(printed.contains("Title"));
+        assertTrue(printed.contains("Encounters"));
         assertTrue(printed.contains(saved.title()));
         assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
         assertFalse(session.isSignedIn());

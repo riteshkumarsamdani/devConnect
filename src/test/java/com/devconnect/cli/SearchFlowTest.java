@@ -47,9 +47,10 @@ class SearchFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
+        List<String> table = searchTable(sampleMatch());
         assertTrue(printed.contains("Keyword: "));
-        assertTrue(printed.contains(SearchFlow.RESULTS_HEADER));
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED |  | 0 | 0"));
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("No ratings yet"));
         assertFalse(printed.contains("Exception"));
@@ -66,7 +67,7 @@ class SearchFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2 | 0"));
+        assertTrue(printed.contains(searchTable(rated).get(1)));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -81,8 +82,9 @@ class SearchFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains(SearchFlow.RESULTS_HEADER));
-        assertTrue(printed.contains("1 | Nightly batch deadlock | SQL | UNVERIFIED | 4.5 | 2 | 3"));
+        List<String> table = searchTable(encountered);
+        assertTrue(printed.contains(table.get(0)));
+        assertTrue(printed.contains(table.get(1)));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -268,6 +270,22 @@ class SearchFlowTest {
     private static ArticleSummary sampleMatch() {
         return new ArticleSummary(
                 1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.empty(), 0, 0);
+    }
+
+    private static List<String> searchTable(ArticleSummary result) {
+        String average = result.averageRating()
+                .map(value -> String.format(java.util.Locale.ROOT, "%.1f", value))
+                .orElse("");
+        return TableFormatter.format(
+                List.of("ID", "Title", "Technology", "Status", "Avg rating", "Ratings", "Encounters"),
+                List.of(List.of(
+                        String.valueOf(result.id()),
+                        result.title(),
+                        result.technology(),
+                        String.valueOf(result.status()),
+                        average,
+                        String.valueOf(result.ratingCount()),
+                        String.valueOf(result.encounterCount()))));
     }
 
     private static final class FixedSearchRepository implements SearchRepository {

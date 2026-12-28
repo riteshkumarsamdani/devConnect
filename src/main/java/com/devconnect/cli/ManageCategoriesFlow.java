@@ -21,10 +21,11 @@ public final class ManageCategoriesFlow {
     static final String ADD_LABEL = "Add category";
     static final String RENAME_LABEL = "Rename category";
     static final String BACK_LABEL = "Back";
-    static final String CATEGORY_ID_PROMPT = "Category ID: ";
+    static final String CATEGORY_NUMBER_PROMPT = "Category number: ";
     static final String NAME_PROMPT = "Category name: ";
     static final String NEW_NAME_PROMPT = "New category name: ";
     static final String EMPTY_MESSAGE = "No categories found";
+    static final String INVALID_OPTION_MESSAGE = "Invalid option";
 
     private final ConsoleIO console;
     private final CategoryService categoryService;
@@ -53,10 +54,14 @@ public final class ManageCategoriesFlow {
             return;
         }
         console.print(HEADING);
-        for (Category category : listed) {
-            console.print(category.id() + " | " + category.name());
-        }
+        printNumberedCategories(listed);
         console.print("");
+    }
+
+    private void printNumberedCategories(List<Category> listed) {
+        for (int index = 0; index < listed.size(); index++) {
+            console.print((index + 1) + ". " + listed.get(index).name());
+        }
     }
 
     private final class ManageCategoriesMenu extends AbstractMenu {
@@ -115,9 +120,16 @@ public final class ManageCategoriesFlow {
 
         private boolean renameCategory() {
             try {
-                int categoryId = console.readInt(CATEGORY_ID_PROMPT);
+                List<Category> listed = categoryService.listCategories(signedInUser);
+                if (listed.isEmpty()) {
+                    console.print(EMPTY_MESSAGE);
+                    console.print("");
+                    return true;
+                }
+                printNumberedCategories(listed);
+                Category selected = readCategorySelection(listed);
                 String newName = console.readOptional(NEW_NAME_PROMPT);
-                Category renamed = categoryService.renameCategory(signedInUser, categoryId, newName);
+                Category renamed = categoryService.renameCategory(signedInUser, selected.id(), newName);
                 console.print("Category renamed: " + renamed.name() + ".");
                 console.print("");
             } catch (AuthorizationException
@@ -129,6 +141,16 @@ public final class ManageCategoriesFlow {
                 console.print("");
             }
             return true;
+        }
+
+        private Category readCategorySelection(List<Category> listed) {
+            while (true) {
+                int selection = console.readInt(CATEGORY_NUMBER_PROMPT);
+                if (selection >= 1 && selection <= listed.size()) {
+                    return listed.get(selection - 1);
+                }
+                console.print(INVALID_OPTION_MESSAGE);
+            }
         }
     }
 }
