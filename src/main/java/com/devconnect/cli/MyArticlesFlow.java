@@ -7,8 +7,11 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.ArticleService;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * Prints the signed-in author's articles and returns to the caller menu.
@@ -24,20 +27,42 @@ public final class MyArticlesFlow {
 
     private final ConsoleIO console;
     private final ArticleService articleService;
+    private final OpenArticleFlow openArticleFlow;
 
-    public MyArticlesFlow(ConsoleIO console, ArticleService articleService) {
+    public MyArticlesFlow(ConsoleIO console, ArticleService articleService, OpenArticleFlow openArticleFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.articleService = Objects.requireNonNull(articleService, "articleService");
+        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
 
     public void run(User signedInUser) {
         try {
             List<AuthoredArticleItem> items = articleService.listByAuthor(signedInUser);
             printArticles(items);
+            openSelectedArticle(signedInUser, items);
         } catch (AuthorizationException | ValidationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
         }
+    }
+
+    private void openSelectedArticle(User signedInUser, List<AuthoredArticleItem> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        OptionalInt selectedId = ListedIdPrompt.read(
+                console, ListedIdPrompt.OPEN_ARTICLE_PROMPT, displayedIds(items));
+        if (selectedId.isPresent()) {
+            openArticleFlow.openById(signedInUser, selectedId.getAsInt());
+        }
+    }
+
+    private static Set<Integer> displayedIds(List<AuthoredArticleItem> items) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (AuthoredArticleItem item : items) {
+            ids.add(item.id());
+        }
+        return ids;
     }
 
     private void printArticles(List<AuthoredArticleItem> items) {

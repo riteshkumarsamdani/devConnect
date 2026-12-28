@@ -53,7 +53,6 @@ public final class EditArticleFlow {
     private static final String SOLUTION_EXPLANATION_PROMPT = "Solution explanation: ";
     private static final String ADD_SNIPPET_PROMPT = "Add a code snippet? (y/n): ";
     private static final String SNIPPET_LANGUAGE_PROMPT = "Snippet language: ";
-    private static final String SNIPPET_CODE_PROMPT = "Snippet code: ";
     private static final String SNIPPET_EXPLANATION_PROMPT = "Snippet explanation (optional): ";
     private static final String SOLUTION_NUMBER_PROMPT = "Solution number: ";
     private static final String TAGS_PROMPT = "Tags (comma-separated): ";
@@ -85,7 +84,7 @@ public final class EditArticleFlow {
 
     private String keptOrReplacement(String currentLabel, String fieldName, String currentValue) {
         console.print("Current " + currentLabel + ": " + displayedValue(currentValue));
-        String entered = console.readOptional(fieldName + KEEP_HINT + ": ");
+        String entered = readOptional(fieldName + KEEP_HINT + ": ");
         if (entered.isEmpty()) {
             return currentValue;
         }
@@ -100,8 +99,8 @@ public final class EditArticleFlow {
     }
 
     private SolutionDraft readSolution() {
-        String title = console.readOptional(SOLUTION_TITLE_PROMPT);
-        String explanation = console.readOptional(SOLUTION_EXPLANATION_PROMPT);
+        String title = readOptional(SOLUTION_TITLE_PROMPT);
+        String explanation = readOptional(SOLUTION_EXPLANATION_PROMPT);
         return new SolutionDraft(title, explanation, readSnippets());
     }
 
@@ -114,15 +113,17 @@ public final class EditArticleFlow {
     }
 
     private SnippetDraft readSnippet() {
-        String language = console.readLine(SNIPPET_LANGUAGE_PROMPT);
-        String codeText = console.readLine(SNIPPET_CODE_PROMPT);
-        String explanation = console.readOptional(SNIPPET_EXPLANATION_PROMPT);
+        String language = readLine(SNIPPET_LANGUAGE_PROMPT);
+        String codeText = MultiLineInput.readMultiLineCode(console);
+        String explanation = readOptional(SNIPPET_EXPLANATION_PROMPT);
         return new SnippetDraft(language, codeText, explanation);
     }
 
     private boolean readYesNo(String prompt) {
         while (true) {
-            String answer = console.readLine(prompt).trim().toLowerCase(Locale.ROOT);
+            String rawAnswer = console.readLine(prompt);
+            abortIfCancelled(rawAnswer);
+            String answer = rawAnswer.trim().toLowerCase(Locale.ROOT);
             if (answer.equals("y") || answer.equals("yes")) {
                 return true;
             }
@@ -141,7 +142,13 @@ public final class EditArticleFlow {
 
     private int readSolutionChoice(List<Solution> solutions) {
         while (true) {
-            int selection = console.readInt(SOLUTION_NUMBER_PROMPT);
+            String rawChoice = console.readLine(SOLUTION_NUMBER_PROMPT);
+            abortIfCancelled(rawChoice);
+            Integer selection = parseInteger(rawChoice);
+            if (selection == null) {
+                console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+                continue;
+            }
             if (selection >= 1 && selection <= solutions.size()) {
                 return selection;
             }
@@ -150,7 +157,7 @@ public final class EditArticleFlow {
     }
 
     private List<String> readTagNames() {
-        String entered = console.readOptional(TAGS_PROMPT);
+        String entered = readOptional(TAGS_PROMPT);
         if (entered.isEmpty()) {
             return List.of();
         }
@@ -159,6 +166,32 @@ public final class EditArticleFlow {
             tagNames.add(tagName.trim());
         }
         return tagNames;
+    }
+
+    private String readOptional(String prompt) {
+        String value = console.readLine(prompt);
+        abortIfCancelled(value);
+        return value.trim();
+    }
+
+    private String readLine(String prompt) {
+        String value = console.readLine(prompt);
+        abortIfCancelled(value);
+        return value;
+    }
+
+    private static void abortIfCancelled(String value) {
+        if (InputCancel.isCancel(value)) {
+            throw InputCancel.cancelled();
+        }
+    }
+
+    private static Integer parseInteger(String rawChoice) {
+        try {
+            return Integer.valueOf(rawChoice.trim());
+        } catch (NumberFormatException invalidNumber) {
+            return null;
+        }
     }
 
     private static String displayedTags(List<Tag> tags) {
@@ -203,7 +236,7 @@ public final class EditArticleFlow {
         private boolean editText() {
             return save(() -> {
                 ArticleEdit edit = collectEdit(currentArticle);
-                String changeNote = console.readOptional(CHANGE_NOTE_PROMPT);
+                String changeNote = readOptional(CHANGE_NOTE_PROMPT);
                 return articleService.editArticle(actor, currentArticle.id(), edit, changeNote);
             });
         }
@@ -211,7 +244,7 @@ public final class EditArticleFlow {
         private boolean addSolution() {
             return save(() -> {
                 SolutionDraft draft = readSolution();
-                String changeNote = console.readOptional(CHANGE_NOTE_PROMPT);
+                String changeNote = readOptional(CHANGE_NOTE_PROMPT);
                 return articleService.addSolution(actor, currentArticle.id(), draft, changeNote);
             });
         }
@@ -227,7 +260,7 @@ public final class EditArticleFlow {
                 int choice = readSolutionChoice(currentArticle.solutions());
                 int solutionId = currentArticle.solutions().get(choice - 1).id();
                 SnippetDraft draft = readSnippet();
-                String changeNote = console.readOptional(CHANGE_NOTE_PROMPT);
+                String changeNote = readOptional(CHANGE_NOTE_PROMPT);
                 return articleService.addSnippet(actor, currentArticle.id(), solutionId, draft, changeNote);
             });
         }
@@ -244,7 +277,7 @@ public final class EditArticleFlow {
                 Solution existing = currentArticle.solutions().get(choice - 1);
                 String title = keptOrReplacement(TITLE_LABEL, TITLE_FIELD, existing.title());
                 String explanation = keptOrReplacement(EXPLANATION_LABEL, EXPLANATION_FIELD, existing.explanation());
-                String changeNote = console.readOptional(CHANGE_NOTE_PROMPT);
+                String changeNote = readOptional(CHANGE_NOTE_PROMPT);
                 return articleService.editSolution(
                         actor, currentArticle.id(), existing.id(), title, explanation, changeNote);
             });
@@ -254,7 +287,7 @@ public final class EditArticleFlow {
             return save(() -> {
                 console.print(CURRENT_TAGS_PREFIX + displayedTags(currentArticle.tags()));
                 List<String> tagNames = readTagNames();
-                String changeNote = console.readOptional(CHANGE_NOTE_PROMPT);
+                String changeNote = readOptional(CHANGE_NOTE_PROMPT);
                 return articleService.addTags(actor, currentArticle.id(), tagNames, changeNote);
             });
         }
@@ -266,6 +299,8 @@ public final class EditArticleFlow {
                 savedAny = true;
                 console.print(UPDATED_PREFIX + updated.currentVersion());
                 console.print("");
+            } catch (InputCancel.CancelledInputException cancelled) {
+                InputCancel.printCancelled(console);
             } catch (ValidationException
                     | AuthorizationException
                     | NotFoundException

@@ -41,7 +41,7 @@ class SearchFlowTest {
 
     @Test
     void matchingKeywordPrintsIdentityColumnsAndBlankUnratedAverage() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(sampleMatch())));
 
         flow.run(developer);
@@ -61,7 +61,7 @@ class SearchFlowTest {
     void ratedSearchResultPrintsAverageAndRatingCount() {
         ArticleSummary rated = new ArticleSummary(
                 1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 0);
-        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(rated)));
 
         flow.run(developer);
@@ -76,7 +76,7 @@ class SearchFlowTest {
     void searchResultPrintsEncounterCount() {
         ArticleSummary encountered = new ArticleSummary(
                 1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 3);
-        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "", "");
         SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(encountered)));
 
         flow.run(developer);
@@ -250,11 +250,83 @@ class SearchFlowTest {
         assertTrue(searches.wasCalled());
     }
 
+    @Test
+    void blankArticleIdAfterResultsReturnsWithoutOpening() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "", "");
+        SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(sampleMatch())));
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ListedIdPrompt.OPEN_ARTICLE_PROMPT));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void nonNumericAndUnlistedArticleIdsRepromptBeforeOpening() {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        ArticleSummary match = sampleMatch();
+        ScriptedConsoleIO console = new ScriptedConsoleIO("deadlock", "", "", "", "abc", "99", "");
+        SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(match)), wired);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(SearchFlow.INVALID_NUMBER_MESSAGE));
+        assertTrue(printed.contains(ListedIdPrompt.INVALID_LISTED_ARTICLE));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void listedArticleIdOpensTheArticleDirectly() {
+        ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        com.devconnect.domain.Article saved = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
+        ArticleSummary match = new ArticleSummary(
+                saved.id(),
+                saved.title(),
+                saved.category().name(),
+                saved.status(),
+                Optional.empty(),
+                0,
+                0);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "deadlock", "", "", "", String.valueOf(saved.id()), "5");
+        SearchFlow flow = searchFlow(console, new FixedSearchRepository(List.of(match)), wired);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article #" + saved.id() + ": " + saved.title()));
+        assertTrue(printed.contains("Article actions"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
     private SearchFlow searchFlow(ScriptedConsoleIO console, SearchRepository searches) {
+        return searchFlow(console, searches, ArticleCreationFixtures.wiredArticles());
+    }
+
+    private SearchFlow searchFlow(
+            ScriptedConsoleIO console,
+            SearchRepository searches,
+            ArticleCreationFixtures.WiredArticles wired) {
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService,
+                wired.encounterService);
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), searches),
-                new CategoryService(new AccessPolicy(), categories));
+                new CategoryService(new AccessPolicy(), categories),
+                openArticleFlow);
     }
 
     private String choiceFor(Category category) {

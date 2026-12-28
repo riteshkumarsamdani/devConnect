@@ -11,10 +11,13 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.CategoryService;
 import com.devconnect.service.SearchService;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * Collects a search keyword and optional technology, tag, and status filters,
@@ -40,11 +43,17 @@ public final class SearchFlow {
     private final ConsoleIO console;
     private final SearchService searchService;
     private final CategoryService categoryService;
+    private final OpenArticleFlow openArticleFlow;
 
-    public SearchFlow(ConsoleIO console, SearchService searchService, CategoryService categoryService) {
+    public SearchFlow(
+            ConsoleIO console,
+            SearchService searchService,
+            CategoryService categoryService,
+            OpenArticleFlow openArticleFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.searchService = Objects.requireNonNull(searchService, "searchService");
         this.categoryService = Objects.requireNonNull(categoryService, "categoryService");
+        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
 
     public void run(User signedInUser) {
@@ -57,10 +66,30 @@ public final class SearchFlow {
                     signedInUser,
                     new SearchCriteria(keyword, categoryId.orElse(null), tag, status.orElse(null)));
             printResults(results);
+            openSelectedResult(signedInUser, results);
         } catch (ValidationException | AuthorizationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
         }
+    }
+
+    private void openSelectedResult(User signedInUser, List<ArticleSummary> results) {
+        if (results.isEmpty()) {
+            return;
+        }
+        OptionalInt selectedId = ListedIdPrompt.read(
+                console, ListedIdPrompt.OPEN_ARTICLE_PROMPT, displayedIds(results));
+        if (selectedId.isPresent()) {
+            openArticleFlow.openById(signedInUser, selectedId.getAsInt());
+        }
+    }
+
+    private static Set<Integer> displayedIds(List<ArticleSummary> results) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (ArticleSummary result : results) {
+            ids.add(result.id());
+        }
+        return ids;
     }
 
     private Optional<Integer> readCategoryId(User signedInUser) {

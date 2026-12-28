@@ -7,8 +7,10 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.service.UserAdminService;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Lets an administrator activate or deactivate a user account and returns to the caller menu.
@@ -16,7 +18,7 @@ import java.util.Objects;
 public final class ActivationFlow {
 
     static final String HEADING = "Activate or deactivate user";
-    static final String USER_ID_PROMPT = "User ID: ";
+    static final String USER_ID_PROMPT = "User ID (blank to go back): ";
     static final String DEACTIVATE_PROMPT = "Deactivate this account? (y/n): ";
     static final String ACTIVATE_PROMPT = "Activate this account? (y/n): ";
     static final String INVALID_YES_NO = "Please enter y or n.";
@@ -35,8 +37,18 @@ public final class ActivationFlow {
     public void run(User signedInUser) {
         console.print(HEADING);
         try {
-            int userId = console.readInt(USER_ID_PROMPT);
-            UserSummary target = findTargetUser(signedInUser, userId);
+            List<UserSummary> users = userAdminService.listUsers(signedInUser);
+            if (users.isEmpty()) {
+                console.print(UserListFlow.EMPTY_MESSAGE);
+                console.print("");
+                return;
+            }
+            UserListFlow.printAlignedUsers(console, users);
+            OptionalInt userId = readUserId();
+            if (userId.isEmpty()) {
+                return;
+            }
+            UserSummary target = findTargetUser(users, userId.getAsInt());
             console.print("User: " + target.fullName() + " (" + target.username() + ")");
             console.print("Current status: " + statusLabel(target.active()));
             boolean targetActive = !target.active();
@@ -46,9 +58,11 @@ public final class ActivationFlow {
                 console.print("");
                 return;
             }
-            UserSummary updated = userAdminService.setActive(signedInUser, userId, targetActive);
+            UserSummary updated = userAdminService.setActive(signedInUser, userId.getAsInt(), targetActive);
             console.print("Account updated: " + updated.username() + " is now " + statusLabel(updated.active()) + ".");
             console.print("");
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console);
         } catch (AuthorizationException
                 | ValidationException
                 | NotFoundException
@@ -58,8 +72,26 @@ public final class ActivationFlow {
         }
     }
 
-    private UserSummary findTargetUser(User signedInUser, int userId) {
-        return userAdminService.listUsers(signedInUser).stream()
+    private OptionalInt readUserId() {
+        while (true) {
+            String rawChoice = console.readLine(USER_ID_PROMPT);
+            if (rawChoice == null || rawChoice.isBlank()) {
+                return OptionalInt.empty();
+            }
+            if (InputCancel.isCancel(rawChoice)) {
+                InputCancel.printCancelled(console);
+                return OptionalInt.empty();
+            }
+            try {
+                return OptionalInt.of(Integer.parseInt(rawChoice.trim()));
+            } catch (NumberFormatException invalidNumber) {
+                console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+            }
+        }
+    }
+
+    private UserSummary findTargetUser(List<UserSummary> users, int userId) {
+        return users.stream()
                 .filter(user -> user.id() == userId)
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("User " + userId + " was not found."));
@@ -67,7 +99,11 @@ public final class ActivationFlow {
 
     private boolean readYesNo(String prompt) {
         while (true) {
-            String answer = console.readLine(prompt).trim().toLowerCase(Locale.ROOT);
+            String rawAnswer = console.readLine(prompt);
+            if (InputCancel.isCancel(rawAnswer)) {
+                throw InputCancel.cancelled();
+            }
+            String answer = rawAnswer.trim().toLowerCase(Locale.ROOT);
             if (answer.equals("y") || answer.equals("yes")) {
                 return true;
             }

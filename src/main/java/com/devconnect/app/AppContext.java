@@ -222,15 +222,16 @@ public final class AppContext implements AutoCloseable {
                 versionHistoryFlow,
                 ratingService,
                 encounterService);
-        SearchFlow searchFlow = new SearchFlow(console, searchService, categoryService);
-        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService);
+        SearchFlow searchFlow = new SearchFlow(console, searchService, categoryService, openArticleFlow);
+        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService, openArticleFlow);
         FrequentProblemsFlow frequentProblemsFlow =
                 new FrequentProblemsFlow(console, encounterService, categoryService);
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
-        ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, articleService, verificationService, articleView);
+        ReviewQueueFlow reviewQueueFlow =
+                new ReviewQueueFlow(console, verificationService, verifyArticleFlow);
         CategoriesFlow categoriesFlow = new CategoriesFlow(console, categoryService);
         SummaryFlow summaryFlow = new SummaryFlow(console, reportService);
         ReviewerFlows reviewerFlows =

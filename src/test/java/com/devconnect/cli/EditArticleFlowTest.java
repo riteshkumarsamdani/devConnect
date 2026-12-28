@@ -138,6 +138,7 @@ class EditArticleFlowTest {
                 "2",
                 "SQL",
                 "SET lock_timeout = '5s';",
+                "END",
                 "Fail faster.",
                 "Added a timeout snippet",
                 BACK_OPTION);
@@ -236,6 +237,74 @@ class EditArticleFlowTest {
         assertTrue(printed.contains("No changes to save"));
         assertEquals(1, wired.articles.findById(saved.id()).orElseThrow().currentVersion());
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelDuringTitleEditLeavesArticleUnchangedAndReturnsToTheSubmenu() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                EDIT_TEXT_OPTION, "/cancel", BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article unchanged = wired.articles.findById(saved.id()).orElseThrow();
+        String printed = console.capturedOutput();
+        assertFalse(savedEdit);
+        assertEquals(1, unchanged.currentVersion());
+        assertEquals("Nightly batch deadlock", unchanged.title());
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertEquals(2, countOccurrences(printed, "Edit article"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelDuringAddSnippetLeavesArticleUnchanged() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_SNIPPET_OPTION,
+                "1",
+                "SQL",
+                "SET lock_timeout = '5s';",
+                "/back",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article unchanged = wired.articles.findById(saved.id()).orElseThrow();
+        assertFalse(savedEdit);
+        assertEquals(1, unchanged.currentVersion());
+        assertTrue(unchanged.solutions().getFirst().snippets().isEmpty());
+        assertTrue(console.capturedOutput().contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
+    }
+
+    @Test
+    void multiLineSnippetIsSavedIntact() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_SNIPPET_OPTION,
+                "1",
+                "SQL",
+                "BEGIN;",
+                "    LOCK TABLE accounts;",
+                "END;",
+                "END",
+                "Lock parent first.",
+                "Added a locking snippet",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        assertTrue(savedEdit);
+        assertEquals(
+                "BEGIN;\n    LOCK TABLE accounts;\nEND;",
+                updated.solutions().getFirst().snippets().getFirst().codeText());
+        assertTrue(console.capturedOutput().contains("Article updated. Version: 2"));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
     }
 
     @Test

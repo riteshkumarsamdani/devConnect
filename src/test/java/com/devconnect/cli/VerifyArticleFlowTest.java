@@ -34,7 +34,7 @@ class VerifyArticleFlowTest {
     @Test
     void reviewerVerifiesAnotherDevelopersArticle() {
         Article saved = createArticle(developer);
-        ScriptedConsoleIO console = new ScriptedConsoleIO(String.valueOf(saved.id()), "1", "Checked on 3.2");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(String.valueOf(saved.id()), "1", "Checked on 3.2", "n");
         VerifyArticleFlow flow = verifyArticleFlow(console);
         String rendered = renderedArticle(reviewer, saved.id());
 
@@ -57,7 +57,7 @@ class VerifyArticleFlowTest {
     void reviewerReturnsVerifiedArticleToUnverified() {
         Article saved = createArticle(developer);
         verificationService().setStatus(reviewer, saved.id(), VerificationStatus.VERIFIED, "Checked on 3.2");
-        ScriptedConsoleIO console = new ScriptedConsoleIO(String.valueOf(saved.id()), "2", "Needs update");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(String.valueOf(saved.id()), "2", "Needs update", "n");
         VerifyArticleFlow flow = verifyArticleFlow(console);
 
         flow.run(reviewer);
@@ -76,7 +76,7 @@ class VerifyArticleFlowTest {
     void invalidStatusInputIsRepromptedBeforeTheArticleIsVerified() {
         Article saved = createArticle(developer);
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                String.valueOf(saved.id()), "abc", "9", "1", "Checked on 3.2");
+                String.valueOf(saved.id()), "abc", "9", "1", "Checked on 3.2", "n");
         VerifyArticleFlow flow = verifyArticleFlow(console);
 
         flow.run(reviewer);
@@ -131,7 +131,85 @@ class VerifyArticleFlowTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Article 999 was not found."));
+        assertFalse(printed.contains(VerifyArticleFlow.VERIFY_ANOTHER_PROMPT));
         assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void blankArticleIdReturnsWithoutVerifying() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        VerifyArticleFlow flow = verifyArticleFlow(console);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(VerifyArticleFlow.HEADING));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains(VerifyArticleFlow.VERIFY_ANOTHER_PROMPT));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void verifyAnotherLoopsOnYesShowsQueueAndExitsOnNo() {
+        Article first = createArticle(developer);
+        Article second = wired.service.createArticle(
+                developer, ArticleCreationFixtures.completeDraft(wired.sql.id(), java.util.List.of("timeout"),
+                        java.util.List.of(ArticleCreationFixtures.solutionWithoutSnippets())));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(first.id()),
+                "1",
+                "Checked on 3.2",
+                "maybe",
+                "y",
+                String.valueOf(second.id()),
+                "1",
+                "Checked the timeout path",
+                "n");
+        VerifyArticleFlow flow = verifyArticleFlow(console);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(VerifyArticleFlow.INVALID_YES_NO));
+        assertTrue(printed.contains(ReviewQueueFlow.HEADING));
+        assertTrue(printed.contains("Article " + first.id() + " marked VERIFIED."));
+        assertTrue(printed.contains("Article " + second.id() + " marked VERIFIED."));
+        assertEquals(VerificationStatus.VERIFIED, reload(first).status());
+        assertEquals(VerificationStatus.VERIFIED, reload(second).status());
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void verifyAnotherPrintsEmptyQueueWhenNothingRemains() {
+        Article saved = createArticle(developer);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), "1", "Checked on 3.2", "y");
+        VerifyArticleFlow flow = verifyArticleFlow(console);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article " + saved.id() + " marked VERIFIED."));
+        assertTrue(printed.contains(ReviewQueueFlow.EMPTY_MESSAGE));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void menuSevenCanReverifyAnAlreadyVerifiedArticle() {
+        Article saved = createArticle(developer);
+        verificationService().setStatus(reviewer, saved.id(), VerificationStatus.VERIFIED, "Checked on 3.2");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), "1", "Still valid after retest", "n");
+        VerifyArticleFlow flow = verifyArticleFlow(console);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        Verification latest = wired.verifications.findLatest(saved.id()).orElseThrow();
+        assertTrue(printed.contains("Article " + saved.id() + " marked VERIFIED."));
+        assertEquals("Still valid after retest", latest.note());
+        assertEquals(VerificationStatus.VERIFIED, reload(saved).status());
         assertFalse(printed.contains("at com.devconnect"));
     }
 

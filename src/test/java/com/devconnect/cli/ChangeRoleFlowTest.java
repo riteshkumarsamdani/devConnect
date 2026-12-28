@@ -38,6 +38,9 @@ class ChangeRoleFlowTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ChangeRoleFlow.HEADING));
+        assertTrue(printed.contains("ID"));
+        assertTrue(printed.contains(bob.username()));
+        assertFalse(printed.contains(SENTINEL_HASH));
         assertTrue(printed.contains("User: " + bob.fullName() + " (" + bob.username() + ")"));
         assertTrue(printed.contains("Current role: " + Role.DEVELOPER));
         assertTrue(printed.contains("Role updated: bob is now REVIEWER."));
@@ -108,6 +111,31 @@ class ChangeRoleFlowTest {
         assertFalse(printed.contains("Role updated:"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void blankOrCancelOnUserIdReturnsWithoutChangingRoles() {
+        ScriptedConsoleIO blankConsole = new ScriptedConsoleIO("");
+        ChangeRoleFlow blankFlow = changeRoleFlow(blankConsole);
+
+        blankFlow.run(admin);
+
+        String blankPrinted = blankConsole.capturedOutput();
+        assertTrue(blankPrinted.contains(ChangeRoleFlow.USER_ID_PROMPT));
+        assertFalse(blankPrinted.contains("Role updated:"));
+        assertEquals(Role.DEVELOPER, users.findById(bob.id()).orElseThrow().role());
+        assertFalse(blankPrinted.contains(SENTINEL_HASH));
+
+        ScriptedConsoleIO cancelConsole = new ScriptedConsoleIO("/cancel");
+        ChangeRoleFlow cancelFlow = changeRoleFlow(cancelConsole);
+
+        cancelFlow.run(admin);
+
+        String cancelPrinted = cancelConsole.capturedOutput();
+        assertTrue(cancelPrinted.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(cancelPrinted.contains("Role updated:"));
+        assertEquals(Role.DEVELOPER, users.findById(bob.id()).orElseThrow().role());
+        assertFalse(cancelPrinted.contains("at com.devconnect"));
     }
 
     @Test

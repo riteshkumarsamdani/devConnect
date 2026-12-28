@@ -127,7 +127,7 @@ class ReviewerMenuTest {
         Article saved = wired.service.createArticle(
                 reviewer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
         ScriptedConsoleIO console =
-                new ScriptedConsoleIO(SEARCH_ARTICLES_OPTION, "deadlock", "", "", "", SIGN_OUT_OPTION);
+                new ScriptedConsoleIO(SEARCH_ARTICLES_OPTION, "deadlock", "", "", "", "", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
         ReviewerMenu menu = reviewerMenu(console, session, wired, matchingSearchFlow(console, saved));
 
@@ -164,7 +164,7 @@ class ReviewerMenuTest {
         WiredArticles wired = wiredArticles();
         Article saved = wired.service.createArticle(
                 reviewer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
-        ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEW_QUEUE_OPTION, SIGN_OUT_OPTION);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEW_QUEUE_OPTION, "", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
         ReviewerMenu menu = reviewerMenu(console, session, wired);
 
@@ -184,7 +184,7 @@ class ReviewerMenuTest {
         Article saved = wired.service.createArticle(
                 developer, ArticleCreationFixtures.completeDraft(wired.sql.id()));
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                VERIFY_ARTICLE_OPTION, String.valueOf(saved.id()), "1", "Checked on 3.2", SIGN_OUT_OPTION);
+                VERIFY_ARTICLE_OPTION, String.valueOf(saved.id()), "1", "Checked on 3.2", "n", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
         ReviewerMenu menu = reviewerMenu(console, session, wired);
 
@@ -272,7 +272,7 @@ class ReviewerMenuTest {
                         new VersionHistoryFlow(console, wired.service),
                         wired.ratingService,
                         wired.encounterService),
-                new MyArticlesFlow(console, wired.service),
+                new MyArticlesFlow(console, wired.service, openArticleFlow(console, wired)),
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
@@ -287,8 +287,19 @@ class ReviewerMenuTest {
                 summaryFlow(console));
     }
 
+    private static OpenArticleFlow openArticleFlow(ScriptedConsoleIO console, WiredArticles wired) {
+        return new OpenArticleFlow(
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService,
+                wired.encounterService);
+    }
+
     private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, WiredArticles wired) {
-        return new ReviewQueueFlow(console, verificationService(wired));
+        return new ReviewQueueFlow(console, verificationService(wired), verifyArticleFlow(console, wired));
     }
 
     private static VerifyArticleFlow verifyArticleFlow(ScriptedConsoleIO console, WiredArticles wired) {
@@ -307,13 +318,16 @@ class ReviewerMenuTest {
     }
 
     private static SearchFlow searchFlow(ScriptedConsoleIO console) {
+        WiredArticles wired = wiredArticles();
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()),
+                openArticleFlow(console, wired));
     }
 
     private static SearchFlow matchingSearchFlow(ScriptedConsoleIO console, Article article) {
+        WiredArticles wired = wiredArticles();
         ArticleSummary match = new ArticleSummary(
                 article.id(),
                 article.title(),
@@ -325,7 +339,8 @@ class ReviewerMenuTest {
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new FixedSearchRepository(List.of(match))),
-                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()),
+                openArticleFlow(console, wired));
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

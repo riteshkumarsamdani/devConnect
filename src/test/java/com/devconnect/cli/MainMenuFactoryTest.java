@@ -245,10 +245,12 @@ class MainMenuFactoryTest {
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()),
+                openArticleFlow(console, wired));
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
@@ -280,7 +282,7 @@ class MainMenuFactoryTest {
     }
 
     private static MyArticlesFlow myArticlesFlow(ConsoleIO console, WiredArticles wired) {
-        return new MyArticlesFlow(console, wired.service);
+        return new MyArticlesFlow(console, wired.service, openArticleFlow(console, wired));
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {
@@ -288,7 +290,7 @@ class MainMenuFactoryTest {
     }
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console, WiredArticles wired) {
-        return new ReviewQueueFlow(console, verificationService(wired));
+        return new ReviewQueueFlow(console, verificationService(wired), verifyArticleFlow(console, wired));
     }
 
     private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console) {

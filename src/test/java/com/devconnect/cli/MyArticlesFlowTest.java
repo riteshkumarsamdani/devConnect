@@ -50,8 +50,8 @@ class MyArticlesFlowTest {
         Article second = createNamed(developer, "Alice edited");
         wired.articles.updateVerificationStatus(first.id(), VerificationStatus.VERIFIED);
         wired.service.editArticle(developer, second.id(), editedTitle("Alice edited v2"), "Clarified the lock order");
-        ScriptedConsoleIO console = new ScriptedConsoleIO();
-        MyArticlesFlow flow = new MyArticlesFlow(console, wired.service);
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
 
         flow.run(developer);
 
@@ -75,12 +75,13 @@ class MyArticlesFlowTest {
     @Test
     void emptyListPrintsExactEmptyMessageWithoutTableHeader() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        MyArticlesFlow flow = new MyArticlesFlow(console, wired.service);
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
 
         flow.run(developer);
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(MyArticlesFlow.EMPTY_MESSAGE));
+        assertFalse(printed.contains(ListedIdPrompt.OPEN_ARTICLE_PROMPT));
         assertFalse(printed.contains(MyArticlesFlow.HEADING));
         assertFalse(printed.contains(MyArticlesFlow.TABLE_HEADER));
         assertFalse(printed.contains("Exception"));
@@ -93,7 +94,7 @@ class MyArticlesFlowTest {
         wired.service.editArticle(
                 developer, bobArticle.id(), editedTitle("Bob contributor article v2"), "Clarified the lock order");
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        MyArticlesFlow flow = new MyArticlesFlow(console, wired.service);
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
 
         flow.run(developer);
 
@@ -107,7 +108,7 @@ class MyArticlesFlowTest {
     @Test
     void adminPrintsAuthorPermissionMessageWithoutTableOrStackTrace() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        MyArticlesFlow flow = new MyArticlesFlow(console, wired.service);
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
 
         flow.run(admin);
 
@@ -122,7 +123,7 @@ class MyArticlesFlowTest {
     @Test
     void dataAccessFailurePrintsMessageWithoutStackTrace() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
-        MyArticlesFlow flow = new MyArticlesFlow(console, failingArticleService());
+        MyArticlesFlow flow = myArticlesFlow(console, failingArticleService());
 
         flow.run(developer);
 
@@ -131,6 +132,61 @@ class MyArticlesFlowTest {
         assertFalse(printed.contains(MyArticlesFlow.HEADING));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void blankArticleIdReturnsWithoutOpening() {
+        createNamed(developer, "Alice verified");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ListedIdPrompt.OPEN_ARTICLE_PROMPT));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void listedArticleIdOpensTheArticleDirectly() {
+        Article saved = createNamed(developer, "Alice verified");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(String.valueOf(saved.id()), "5");
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article #" + saved.id() + ": " + saved.title()));
+        assertTrue(printed.contains("Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void nonNumericAndUnlistedIdsRepromptBeforeOpening() {
+        createNamed(developer, "Alice verified");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("abc", "99", "");
+        MyArticlesFlow flow = myArticlesFlow(console, wired.service);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Please enter a number."));
+        assertTrue(printed.contains(ListedIdPrompt.INVALID_LISTED_ARTICLE));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    private MyArticlesFlow myArticlesFlow(ScriptedConsoleIO console, ArticleService articleService) {
+        OpenArticleFlow openArticleFlow = new OpenArticleFlow(
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService,
+                wired.encounterService);
+        return new MyArticlesFlow(console, articleService, openArticleFlow);
     }
 
     private ArticleService failingArticleService() {

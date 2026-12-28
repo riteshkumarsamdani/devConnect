@@ -62,13 +62,47 @@ class CreateArticleFlowTest {
 
     @Test
     void invalidInputDisplaysTheValidationMessage() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("", "/cancel");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Title is required."));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertTrue(wired.articles.findAll().isEmpty());
+        assertFalse(printed.contains(CreateArticleFlow.SAVED_PREFIX));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelMidCreateReturnsCleanlyWithoutSaving() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "Nightly batch deadlock",
+                "1",
+                "/cancel");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertTrue(wired.articles.findAll().isEmpty());
+        assertFalse(printed.contains(CreateArticleFlow.SAVED_PREFIX));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void blankRequiredFieldIsRepromptedBeforeLaterPrompts() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 "",
+                "Nightly batch deadlock",
                 "1",
                 "Two updates wait on each other.",
-                "",
-                "",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
                 "Lock the parent row first.",
+                "deadlock",
                 "",
                 "Lock tables in a fixed order",
                 "Acquire locks from parent to child.",
@@ -79,10 +113,46 @@ class CreateArticleFlowTest {
         flow.run(developer);
 
         String printed = console.capturedOutput();
+        Article saved = wired.articles.findById(1).orElseThrow();
         assertTrue(printed.contains("Title is required."));
-        assertTrue(wired.articles.findAll().isEmpty());
-        assertFalse(printed.contains(CreateArticleFlow.SAVED_PREFIX));
+        assertTrue(printed.indexOf("Title is required.") < printed.indexOf("Technology category:"));
+        assertEquals("Nightly batch deadlock", saved.title());
+        assertTrue(printed.contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void multiLineSnippetEndingWithEndPersistsJoinedLines() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "Nightly batch deadlock",
+                "1",
+                "Two updates wait on each other.",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
+                "Lock the parent row first.",
+                "deadlock",
+                "",
+                "Lock tables in a fixed order",
+                "Acquire locks from parent to child.",
+                "y",
+                "SQL",
+                "BEGIN;",
+                "    LOCK TABLE accounts;",
+                "END;",
+                "END",
+                "Lock parent first.",
+                "n",
+                "n");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
+
+        flow.run(developer);
+
+        Article saved = wired.articles.findById(1).orElseThrow();
+        assertEquals(
+                "BEGIN;\n    LOCK TABLE accounts;\nEND;",
+                saved.solutions().getFirst().snippets().getFirst().codeText());
+        assertTrue(console.capturedOutput().contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
     }
 
     @Test

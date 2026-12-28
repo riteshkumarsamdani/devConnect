@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,7 +57,7 @@ class ReviewQueueFlowTest {
         stamp(later, LATER, VerificationStatus.UNVERIFIED);
         stamp(earlier, EARLIER, VerificationStatus.UNVERIFIED);
         stamp(verified, EARLIER, VerificationStatus.VERIFIED);
-        ScriptedConsoleIO console = new ScriptedConsoleIO();
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
         ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
 
         flow.run(reviewer);
@@ -137,14 +138,59 @@ class ReviewQueueFlowTest {
         assertFalse(printed.contains("at com.devconnect"));
     }
 
-    private static ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, ArticleRepository articles) {
-        return new ReviewQueueFlow(
-                console,
-                new VerificationService(
-                        new AccessPolicy(),
-                        articles,
-                        new InMemoryVerificationRepository(),
-                        new ImmediateTransactionManager()));
+    @Test
+    void blankVerifyIdReturnsWithoutVerifying() {
+        createNamed(developer, "Later deadlock");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(ListedIdPrompt.VERIFY_ARTICLE_PROMPT));
+        assertFalse(printed.contains(VerifyArticleFlow.STATUS_PROMPT));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void listedQueueIdDelegatesDirectlyToVerification() {
+        Article saved = createNamed(developer, "Queued deadlock");
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), "1", "Checked on 3.2", "n");
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Article " + saved.id() + " marked VERIFIED."));
+        assertEquals(VerificationStatus.VERIFIED, reload(saved).status());
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void nonNumericAndUnlistedQueueIdsRepromptBeforeVerifying() {
+        createNamed(developer, "Queued deadlock");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("abc", "99", "");
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains("Please enter a number."));
+        assertTrue(printed.contains(ListedIdPrompt.INVALID_LISTED_ARTICLE));
+        assertFalse(printed.contains(VerifyArticleFlow.STATUS_PROMPT));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    private ReviewQueueFlow reviewQueueFlow(ScriptedConsoleIO console, ArticleRepository articles) {
+        VerificationService verificationService = new VerificationService(
+                new AccessPolicy(),
+                articles,
+                wired.verifications,
+                wired.transactions);
+        VerifyArticleFlow verifyArticleFlow =
+                new VerifyArticleFlow(console, wired.service, verificationService, new ArticleView());
+        return new ReviewQueueFlow(console, verificationService, verifyArticleFlow);
     }
 
     private Article createNamed(User author, String title) {

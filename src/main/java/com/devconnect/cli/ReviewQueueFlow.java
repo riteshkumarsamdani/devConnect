@@ -8,8 +8,11 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.VerificationService;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * Prints the unverified article queue for a reviewer and returns to the caller menu.
@@ -26,19 +29,34 @@ public final class ReviewQueueFlow {
 
     private final ConsoleIO console;
     private final VerificationService verificationService;
+    private final VerifyArticleFlow verifyArticleFlow;
 
-    public ReviewQueueFlow(ConsoleIO console, VerificationService verificationService) {
+    public ReviewQueueFlow(
+            ConsoleIO console, VerificationService verificationService, VerifyArticleFlow verifyArticleFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.verificationService = Objects.requireNonNull(verificationService, "verificationService");
+        this.verifyArticleFlow = Objects.requireNonNull(verifyArticleFlow, "verifyArticleFlow");
     }
 
     public void run(User signedInUser) {
         try {
             List<ReviewQueueItem> queue = verificationService.getUnverifiedQueue(signedInUser);
             printQueue(queue);
+            verifySelectedArticle(signedInUser, queue);
         } catch (AuthorizationException | ValidationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
+        }
+    }
+
+    private void verifySelectedArticle(User signedInUser, List<ReviewQueueItem> queue) {
+        if (queue.isEmpty()) {
+            return;
+        }
+        OptionalInt selectedId = ListedIdPrompt.read(
+                console, ListedIdPrompt.VERIFY_ARTICLE_PROMPT, displayedIds(queue));
+        if (selectedId.isPresent()) {
+            verifyArticleFlow.verifyById(signedInUser, selectedId.getAsInt(), true);
         }
     }
 
@@ -48,6 +66,10 @@ public final class ReviewQueueFlow {
             console.print("");
             return;
         }
+        printAlignedQueue(console, queue);
+    }
+
+    static void printAlignedQueue(ConsoleIO console, List<ReviewQueueItem> queue) {
         console.print(HEADING);
         List<List<String>> rows = new ArrayList<>();
         for (ReviewQueueItem item : queue) {
@@ -57,6 +79,14 @@ public final class ReviewQueueFlow {
             console.print(line);
         }
         console.print("");
+    }
+
+    static Set<Integer> displayedIds(List<ReviewQueueItem> queue) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (ReviewQueueItem item : queue) {
+            ids.add(item.id());
+        }
+        return ids;
     }
 
     private static List<String> tableRow(ReviewQueueItem item) {

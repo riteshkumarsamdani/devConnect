@@ -38,6 +38,9 @@ class ActivationFlowTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(ActivationFlow.HEADING));
+        assertTrue(printed.contains("ID"));
+        assertTrue(printed.contains(bob.username()));
+        assertFalse(printed.contains(SENTINEL_HASH));
         assertTrue(printed.contains("User: " + bob.fullName() + " (" + bob.username() + ")"));
         assertTrue(printed.contains("Current status: Active"));
         assertTrue(printed.contains("Account updated: bob is now Deactivated."));
@@ -139,6 +142,31 @@ class ActivationFlowTest {
         assertFalse(printed.contains("Account updated:"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void blankOrCancelOnUserIdReturnsWithoutChangingActivation() {
+        ScriptedConsoleIO blankConsole = new ScriptedConsoleIO("");
+        ActivationFlow blankFlow = activationFlow(blankConsole);
+
+        blankFlow.run(admin);
+
+        String blankPrinted = blankConsole.capturedOutput();
+        assertTrue(blankPrinted.contains(ActivationFlow.USER_ID_PROMPT));
+        assertTrue(users.findById(bob.id()).orElseThrow().active());
+        assertFalse(blankPrinted.contains("Account updated:"));
+        assertFalse(blankPrinted.contains(SENTINEL_HASH));
+
+        ScriptedConsoleIO cancelConsole = new ScriptedConsoleIO("/back");
+        ActivationFlow cancelFlow = activationFlow(cancelConsole);
+
+        cancelFlow.run(admin);
+
+        String cancelPrinted = cancelConsole.capturedOutput();
+        assertTrue(cancelPrinted.contains(InputCancel.CANCELLED_MESSAGE));
+        assertTrue(users.findById(bob.id()).orElseThrow().active());
+        assertFalse(cancelPrinted.contains("Account updated:"));
+        assertFalse(cancelPrinted.contains("at com.devconnect"));
     }
 
     @Test

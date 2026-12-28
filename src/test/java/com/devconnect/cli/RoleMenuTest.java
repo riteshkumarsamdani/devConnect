@@ -195,7 +195,8 @@ class RoleMenuTest {
         return new SearchFlow(
                 console,
                 new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
+                new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()),
+                openArticleFlow(console));
     }
 
     private static CreateArticleFlow createArticleFlow(ConsoleIO console) {
@@ -206,7 +207,7 @@ class RoleMenuTest {
 
     private static ReviewQueueFlow reviewQueueFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        return new ReviewQueueFlow(console, verificationService(wired));
+        return new ReviewQueueFlow(console, verificationService(wired), verifyArticleFlow(console));
     }
 
     private static VerifyArticleFlow verifyArticleFlow(ConsoleIO console) {
@@ -259,7 +260,7 @@ class RoleMenuTest {
 
     private static MyArticlesFlow myArticlesFlow(ConsoleIO console) {
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
-        return new MyArticlesFlow(console, wired.service);
+        return new MyArticlesFlow(console, wired.service, openArticleFlow(console));
     }
 
     private static OpenArticleFlow openArticleFlow(ConsoleIO console) {

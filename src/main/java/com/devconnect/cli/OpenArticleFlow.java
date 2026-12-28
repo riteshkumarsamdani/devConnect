@@ -59,10 +59,22 @@ public final class OpenArticleFlow {
     public void run(User signedInUser) {
         try {
             int articleId = console.readInt(ARTICLE_ID_PROMPT);
-            ArticleDetails details = articleService.getArticleDetails(signedInUser, articleId);
+            openById(signedInUser, articleId);
+        } catch (NotFoundException
+                | AuthorizationException
+                | ValidationException
+                | DataAccessException failure) {
+            console.print(failure.getMessage());
+            console.print("");
+        }
+    }
+
+    public void openById(User actor, int articleId) {
+        try {
+            ArticleDetails details = articleService.getArticleDetails(actor, articleId);
             console.print(articleView.render(details));
             console.print("");
-            new ArticleActionMenu(signedInUser, details).show();
+            new ArticleActionMenu(actor, details).show();
         } catch (NotFoundException
                 | AuthorizationException
                 | ValidationException

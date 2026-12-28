@@ -48,6 +48,10 @@ public final class UserListFlow {
             return;
         }
         console.print(HEADING);
+        printAlignedUsers(console, users);
+    }
+
+    static void printAlignedUsers(ConsoleIO console, List<UserSummary> users) {
         List<List<String>> rows = new ArrayList<>();
         for (UserSummary user : users) {
             rows.add(tableRow(user));

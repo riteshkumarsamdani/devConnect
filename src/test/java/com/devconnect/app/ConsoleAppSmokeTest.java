@@ -412,13 +412,6 @@ class ConsoleAppSmokeTest {
                         console,
                         wired.service,
                         new CategoryService(new AccessPolicy(), createArticleCategories));
-        SearchFlow searchFlow = new SearchFlow(
-                console,
-                new SearchService(new AccessPolicy(), new EmptySearchRepository()),
-                new CategoryService(new AccessPolicy(), wired.categories));
-        VerificationService verificationService = new VerificationService(
-                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
-        ReviewQueueFlow reviewQueueFlow = new ReviewQueueFlow(console, verificationService);
         ArticleView articleView = new ArticleView();
         OpenArticleFlow openArticleFlow = new OpenArticleFlow(
                 console,
@@ -428,7 +421,18 @@ class ConsoleAppSmokeTest {
                 new VersionHistoryFlow(console, wired.service),
                 wired.ratingService,
                 wired.encounterService);
-        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service);
+        SearchFlow searchFlow = new SearchFlow(
+                console,
+                new SearchService(new AccessPolicy(), new EmptySearchRepository()),
+                new CategoryService(new AccessPolicy(), wired.categories),
+                openArticleFlow);
+        VerificationService verificationService = new VerificationService(
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+        VerifyArticleFlow verifyArticleFlow =
+                new VerifyArticleFlow(console, wired.service, verificationService, articleView);
+        ReviewQueueFlow reviewQueueFlow =
+                new ReviewQueueFlow(console, verificationService, verifyArticleFlow);
+        MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, wired.service, openArticleFlow);
         FrequentProblemsFlow frequentProblemsFlow =
                 new FrequentProblemsFlow(
                         console,
@@ -436,8 +440,6 @@ class ConsoleAppSmokeTest {
                         new CategoryService(new AccessPolicy(), wired.categories));
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
-        VerifyArticleFlow verifyArticleFlow =
-                new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         CategoriesFlow categoriesFlow = new CategoriesFlow(
                 console, new CategoryService(new AccessPolicy(), wired.categories));
         SummaryFlow summaryFlow = new SummaryFlow(
