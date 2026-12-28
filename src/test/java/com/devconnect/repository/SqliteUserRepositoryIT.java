@@ -91,6 +91,20 @@ class SqliteUserRepositoryIT {
     }
 
     @Test
+    void displayReadsOmitThePasswordHash() {
+        User saved = users.save(RepositoryFixtures.unsavedAlice());
+
+        User listed = users.findAllForDisplay().getFirst();
+        User loaded = users.findDisplayById(saved.id()).orElseThrow();
+
+        assertEquals(saved.id(), listed.id());
+        assertEquals(saved.username(), loaded.username());
+        assertThrows(IllegalStateException.class, listed::passwordHash);
+        assertThrows(IllegalStateException.class, loaded::passwordHash);
+        assertEquals(saved.passwordHash(), users.findById(saved.id()).orElseThrow().passwordHash());
+    }
+
+    @Test
     void findAllReturnsEverySavedUserAsAnUnmodifiableList() {
         users.save(RepositoryFixtures.unsavedAlice());
         users.save(RepositoryFixtures.unsavedUser("bob", "bob@devconnect.local"));

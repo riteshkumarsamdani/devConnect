@@ -1,9 +1,7 @@
 package com.devconnect.repository.sqlite;
 
-import com.devconnect.domain.VerificationStatus;
 import com.devconnect.dto.ArticleSummary;
 import com.devconnect.dto.SearchCriteria;
-import com.devconnect.exception.DataAccessException;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.SqlExecutor;
 import com.devconnect.repository.SearchRepository;
@@ -45,17 +43,9 @@ public final class SqliteSearchRepository implements SearchRepository {
                 resultSet.getInt("id"),
                 resultSet.getString("title"),
                 resultSet.getString("technology"),
-                statusFrom(resultSet.getString("verification_status")),
+                SqliteRowMappers.statusFrom(resultSet.getString("verification_status")),
                 averageRating,
                 ratingCount,
                 resultSet.getInt("encounter_count"));
-    }
-
-    private static VerificationStatus statusFrom(String storedStatus) {
-        try {
-            return VerificationStatus.valueOf(storedStatus);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored article status is invalid.", exception);
-        }
     }
 }

@@ -43,6 +43,11 @@ public final class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
+    public Optional<User> findDisplayById(int userId) {
+        return findById(userId).map(User::toDisplayUser);
+    }
+
+    @Override
     public Optional<User> findByUsername(String username) {
         String lookup = lookupKey(username);
         return store.users.values().stream()
@@ -65,6 +70,11 @@ public final class InMemoryUserRepository implements UserRepository {
     @Override
     public List<User> findAll() {
         return List.copyOf(store.users.values());
+    }
+
+    @Override
+    public List<User> findAllForDisplay() {
+        return store.users.values().stream().map(User::toDisplayUser).toList();
     }
 
     @Override

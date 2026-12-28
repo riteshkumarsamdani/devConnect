@@ -650,6 +650,11 @@ class ConsoleAppSmokeTest {
         }
 
         @Override
+        public java.util.Optional<User> findDisplayById(int userId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public java.util.Optional<User> findByUsername(String username) {
             throw new UnsupportedOperationException();
         }
@@ -666,6 +671,11 @@ class ConsoleAppSmokeTest {
 
         @Override
         public List<User> findAll() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             throw new UnsupportedOperationException();
         }
 

@@ -43,6 +43,7 @@ public final class ActivationFlow {
                 return;
             }
             UserListFlow.printAlignedUsers(console, users);
+            console.print(InputCancel.FLOW_CANCEL_HINT);
             OptionalInt userId = ConsolePrompts.readOptionalUserId(console, USER_ID_PROMPT);
             if (userId.isEmpty()) {
                 return;

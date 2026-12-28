@@ -71,6 +71,7 @@ public final class EditArticleFlow {
 
     public boolean run(User actor, Article current) {
         Article requiredCurrent = Objects.requireNonNull(current, "current");
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         EditArticleMenu menu = new EditArticleMenu(actor, requiredCurrent);
         menu.show();
         return menu.savedAny;
@@ -172,12 +173,6 @@ public final class EditArticleFlow {
         String value = console.readLine(prompt);
         ConsolePrompts.abortIfCancelled(value);
         return value.trim();
-    }
-
-    private String readLine(String prompt) {
-        String value = console.readLine(prompt);
-        ConsolePrompts.abortIfCancelled(value);
-        return value;
     }
 
     private static String displayedTags(List<Tag> tags) {

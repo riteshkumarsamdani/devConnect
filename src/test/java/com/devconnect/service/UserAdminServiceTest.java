@@ -50,6 +50,20 @@ class UserAdminServiceTest {
     }
 
     @Test
+    void adminReadsDoNotLoadPasswordHashes() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveUser("Bob Dev", "bob", "bob@devconnect.local", Role.DEVELOPER, true);
+
+        userAdminService.listUsers(admin);
+        User listed = users.findAllForDisplay().getFirst();
+        User loaded = users.findDisplayById(bob.id()).orElseThrow();
+
+        assertThrows(IllegalStateException.class, listed::passwordHash);
+        assertThrows(IllegalStateException.class, loaded::passwordHash);
+        assertFalse(users.findById(bob.id()).orElseThrow().passwordHash().isBlank());
+    }
+
+    @Test
     void listUsersReturnsEmptyListWhenNoUsersExist() {
         User admin = actor(1, "admin", Role.ADMIN);
 
@@ -569,6 +583,12 @@ class UserAdminServiceTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            findByIdCalls++;
+            throw new AssertionError("User repository must not be called.");
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             throw new AssertionError("User repository must not be called.");
         }
@@ -585,6 +605,12 @@ class UserAdminServiceTest {
 
         @Override
         public List<User> findAll() {
+            findAllCalls++;
+            throw new AssertionError("findAll must not be called before authorization.");
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             findAllCalls++;
             throw new AssertionError("findAll must not be called before authorization.");
         }

@@ -126,6 +126,11 @@ class UserListFlowTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            throw new DataAccessException("Users could not be loaded.");
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             throw new DataAccessException("Users could not be loaded.");
         }
@@ -142,6 +147,11 @@ class UserListFlowTest {
 
         @Override
         public List<User> findAll() {
+            throw new DataAccessException("Users could not be loaded.");
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             throw new DataAccessException("Users could not be loaded.");
         }
 

@@ -2,6 +2,7 @@ package com.devconnect.repository.sqlite;
 
 import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
+import com.devconnect.domain.VerificationStatus;
 import com.devconnect.exception.DataAccessException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -36,6 +37,14 @@ final class SqliteRowMappers {
                 resultSet.getString(prefix + "email"),
                 roleFrom(resultSet.getString(prefix + "role")),
                 resultSet.getInt(prefix + "is_active") == ACTIVE_FLAG);
+    }
+
+    static VerificationStatus statusFrom(String storedStatus) {
+        try {
+            return VerificationStatus.valueOf(storedStatus);
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            throw new DataAccessException("A stored article status is invalid.", exception);
+        }
     }
 
     static Role roleFrom(String storedRole) {

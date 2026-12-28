@@ -36,7 +36,7 @@ public final class UserAdminService {
 
     public List<UserSummary> listUsers(User actor) {
         accessPolicy.requireAdmin(actor);
-        return users.findAll().stream()
+        return users.findAllForDisplay().stream()
                 .map(UserAdminService::toSummary)
                 .toList();
     }
@@ -93,7 +93,7 @@ public final class UserAdminService {
     }
 
     private User requireUser(int userId) {
-        return users.findById(userId)
+        return users.findDisplayById(userId)
                 .orElseThrow(() -> new NotFoundException("User " + userId + " was not found."));
     }
 

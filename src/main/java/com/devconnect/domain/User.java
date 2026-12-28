@@ -64,7 +64,7 @@ public final class User {
         this.fullName = requireText(fullName, "Full name is required.");
         this.username = requireText(username, "Username is required.");
         this.email = requireText(email, "Email is required.");
-        this.passwordHash = passwordHash;
+        this.passwordHash = requirePasswordHash(passwordHash, displayOnly);
         this.role = requireRole(role);
         this.active = active;
         this.displayOnly = displayOnly;
@@ -111,6 +111,16 @@ public final class User {
 
     public boolean canAuthor() {
         return role.includes(Role.DEVELOPER);
+    }
+
+    /**
+     * Returns a display copy of this user. Display instances are returned unchanged.
+     */
+    public User toDisplayUser() {
+        if (displayOnly) {
+            return this;
+        }
+        return forDisplay(id, fullName, username, email, role, active);
     }
 
     public User withRole(Role newRole) {
@@ -189,5 +199,15 @@ public final class User {
             throw new ValidationException(message);
         }
         return value.trim();
+    }
+
+    private static String requirePasswordHash(String passwordHash, boolean displayOnly) {
+        if (displayOnly) {
+            if (passwordHash != null) {
+                throw new IllegalArgumentException("A display user cannot hold a password hash.");
+            }
+            return null;
+        }
+        return requireText(passwordHash, "Password hash is required.");
     }
 }

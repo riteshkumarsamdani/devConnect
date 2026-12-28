@@ -105,6 +105,20 @@ class InMemoryUserRepositoryTest {
     }
 
     @Test
+    void displayReadsReturnUsersWithoutAPasswordHash() {
+        User saved = users.save(RepositoryFixtures.unsavedAlice());
+
+        User listed = users.findAllForDisplay().getFirst();
+        User loaded = users.findDisplayById(saved.id()).orElseThrow();
+
+        assertEquals(saved, listed);
+        assertEquals(saved.username(), loaded.username());
+        assertThrows(IllegalStateException.class, listed::passwordHash);
+        assertThrows(IllegalStateException.class, loaded::passwordHash);
+        assertEquals(saved.passwordHash(), users.findById(saved.id()).orElseThrow().passwordHash());
+    }
+
+    @Test
     void findAllReturnsAnUnmodifiableSnapshot() {
         users.save(RepositoryFixtures.unsavedAlice());
 

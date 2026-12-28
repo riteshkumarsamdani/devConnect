@@ -51,6 +51,7 @@ public final class VerifyArticleFlow {
 
     public void run(User signedInUser) {
         console.print(HEADING);
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         OptionalInt articleId = readArticleId(ARTICLE_ID_PROMPT);
         if (articleId.isEmpty()) {
             return;

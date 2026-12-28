@@ -46,6 +46,7 @@ public final class MyArticlesFlow {
         if (items.isEmpty()) {
             return;
         }
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         OptionalInt selectedId = ListedIdPrompt.read(
                 console,
                 ListedIdPrompt.OPEN_ARTICLE_PROMPT,

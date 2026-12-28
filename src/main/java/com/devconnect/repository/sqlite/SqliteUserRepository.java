@@ -28,6 +28,10 @@ public final class SqliteUserRepository implements UserRepository {
             SELECT id, full_name, username, email, password_hash, role, is_active
             FROM users WHERE id = ?
             """;
+    private static final String FIND_DISPLAY_BY_ID = """
+            SELECT id, full_name, username, email, role, is_active
+            FROM users WHERE id = ?
+            """;
     private static final String FIND_BY_USERNAME = """
             SELECT id, full_name, username, email, password_hash, role, is_active
             FROM users WHERE username = ?
@@ -37,6 +41,10 @@ public final class SqliteUserRepository implements UserRepository {
     private static final String EXISTS_BY_EMAIL = "SELECT 1 FROM users WHERE email = ?";
     private static final String FIND_ALL = """
             SELECT id, full_name, username, email, password_hash, role, is_active
+            FROM users ORDER BY id
+            """;
+    private static final String FIND_ALL_FOR_DISPLAY = """
+            SELECT id, full_name, username, email, role, is_active
             FROM users ORDER BY id
             """;
     private static final String UPDATE_ROLE = "UPDATE users SET role = ? WHERE id = ?";
@@ -81,6 +89,12 @@ public final class SqliteUserRepository implements UserRepository {
     }
 
     @Override
+    public Optional<User> findDisplayById(int userId) {
+        return sqlExecutor.queryOne(
+                FIND_DISPLAY_BY_ID, "The user could not be loaded.", SqliteRowMappers::displayUser, userId);
+    }
+
+    @Override
     public Optional<User> findByUsername(String username) {
         return sqlExecutor.queryOne(
                 FIND_BY_USERNAME, "The user could not be loaded.", this::mapUser, lookupValue(username));
@@ -99,6 +113,12 @@ public final class SqliteUserRepository implements UserRepository {
     @Override
     public List<User> findAll() {
         return sqlExecutor.query(FIND_ALL, "Users could not be loaded.", this::mapUser);
+    }
+
+    @Override
+    public List<User> findAllForDisplay() {
+        return sqlExecutor.query(
+                FIND_ALL_FOR_DISPLAY, "Users could not be loaded.", SqliteRowMappers::displayUser);
     }
 
     @Override

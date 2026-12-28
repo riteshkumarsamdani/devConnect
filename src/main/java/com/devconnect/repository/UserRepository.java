@@ -11,6 +11,8 @@ public interface UserRepository {
 
     Optional<User> findById(int userId);
 
+    Optional<User> findDisplayById(int userId);
+
     Optional<User> findByUsername(String username);
 
     boolean existsByUsername(String username);
@@ -18,6 +20,8 @@ public interface UserRepository {
     boolean existsByEmail(String email);
 
     List<User> findAll();
+
+    List<User> findAllForDisplay();
 
     void updateRole(int userId, Role role);
 

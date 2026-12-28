@@ -335,6 +335,8 @@ class AuthServiceTest {
         assertTrue(session.isSignedIn());
         assertEquals(registered, session.getCurrentUser().orElseThrow());
         assertEquals(Role.DEVELOPER, session.getCurrentUser().orElseThrow().role());
+        assertThrows(IllegalStateException.class, authenticated::passwordHash);
+        assertThrows(IllegalStateException.class, () -> session.getCurrentUser().orElseThrow().passwordHash());
     }
 
     @Test
@@ -520,11 +522,13 @@ class AuthServiceTest {
                 registered, PASSWORD.toCharArray(), "new-correct-horse".toCharArray());
 
         User after = session.getCurrentUser().orElseThrow();
+        String updatedHash = users.findById(registered.id()).orElseThrow().passwordHash();
         assertEquals(before.id(), after.id());
-        assertEquals(
-                users.findById(registered.id()).orElseThrow().passwordHash(),
-                after.passwordHash());
-        assertFalse(after.toString().contains(after.passwordHash()));
+        assertThrows(IllegalStateException.class, before::passwordHash);
+        assertThrows(IllegalStateException.class, after::passwordHash);
+        assertFalse(after.toString().toLowerCase().contains("hash"));
+        assertTrue(hasher.matches("new-correct-horse".toCharArray(), updatedHash));
+        assertFalse(hasher.matches(PASSWORD.toCharArray(), updatedHash));
     }
 
     @Test
@@ -709,6 +713,11 @@ class AuthServiceTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            return Optional.empty();
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             return Optional.empty();
         }
@@ -725,6 +734,11 @@ class AuthServiceTest {
 
         @Override
         public List<User> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             return List.of();
         }
 
@@ -770,6 +784,11 @@ class AuthServiceTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            return Optional.empty();
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             return Optional.empty();
         }
@@ -786,6 +805,11 @@ class AuthServiceTest {
 
         @Override
         public List<User> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             return List.of();
         }
 
@@ -833,6 +857,11 @@ class AuthServiceTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            return Optional.empty();
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             return Optional.empty();
         }
@@ -852,6 +881,11 @@ class AuthServiceTest {
 
         @Override
         public List<User> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             return List.of();
         }
 

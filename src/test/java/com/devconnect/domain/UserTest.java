@@ -102,6 +102,18 @@ class UserTest {
     }
 
     @Test
+    void toDisplayUserDropsThePasswordHashAndKeepsIdentity() {
+        User auth = DomainFixtures.developer();
+
+        User display = auth.toDisplayUser();
+
+        assertEquals(auth, display);
+        assertEquals(auth.username(), display.username());
+        assertThrows(IllegalStateException.class, display::passwordHash);
+        assertEquals(display, display.toDisplayUser());
+    }
+
+    @Test
     void displayUserCopiesKeepPasswordHashUnavailable() {
         User display = User.forDisplay(
                 7, "Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, true);

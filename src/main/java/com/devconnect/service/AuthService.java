@@ -64,8 +64,9 @@ public final class AuthService {
         requirePassword(password);
         User authenticated = authenticate(usernameValue, password);
         requireActiveAccount(authenticated);
-        session.login(authenticated);
-        return authenticated;
+        User displayUser = authenticated.toDisplayUser();
+        session.login(displayUser);
+        return displayUser;
     }
 
     public void logout() {
@@ -94,7 +95,7 @@ public final class AuthService {
             User reloaded = users.findById(stored.id())
                     .orElseThrow(() -> new NotFoundException("User " + stored.id() + " was not found."));
             if (session.getCurrentUser().filter(user -> user.id() == stored.id()).isPresent()) {
-                session.login(reloaded);
+                session.login(reloaded.toDisplayUser());
             }
         } finally {
             wipe(currentPassword);

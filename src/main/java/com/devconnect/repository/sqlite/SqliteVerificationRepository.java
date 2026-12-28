@@ -1,8 +1,6 @@
 package com.devconnect.repository.sqlite;
 
 import com.devconnect.domain.Verification;
-import com.devconnect.domain.VerificationStatus;
-import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.SqlExecutor;
@@ -91,7 +89,7 @@ public final class SqliteVerificationRepository implements VerificationRepositor
         return new Verification(
                 resultSet.getInt("id"),
                 resultSet.getInt("article_id"),
-                statusFrom(resultSet.getString("status")),
+                SqliteRowMappers.statusFrom(resultSet.getString("status")),
                 SqliteRowMappers.displayUser(resultSet, "reviewer_id", ""),
                 resultSet.getString("note"),
                 SqliteRowMappers.timeFrom(
@@ -113,13 +111,5 @@ public final class SqliteVerificationRepository implements VerificationRepositor
             throw new ValidationException("Verification is required.");
         }
         return verification;
-    }
-
-    private static VerificationStatus statusFrom(String storedStatus) {
-        try {
-            return VerificationStatus.valueOf(storedStatus);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored verification status is invalid.", exception);
-        }
     }
 }

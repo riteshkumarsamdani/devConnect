@@ -49,6 +49,7 @@ public final class ReviewQueueFlow {
         if (queue.isEmpty()) {
             return;
         }
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         OptionalInt selectedId = ListedIdPrompt.read(
                 console,
                 ListedIdPrompt.VERIFY_ARTICLE_PROMPT,

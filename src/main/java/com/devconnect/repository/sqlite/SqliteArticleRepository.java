@@ -392,8 +392,8 @@ public final class SqliteArticleRepository implements ArticleRepository {
         return new CodeSnippet(snippetId, snippet.language(), snippet.codeText(), snippet.explanation());
     }
 
-    private void insertTags(int articleId, List<Tag> tags) {
-        for (Tag tag : tags) {
+    private void insertTags(int articleId, List<Tag> articleTags) {
+        for (Tag tag : articleTags) {
             sqlExecutor.update(
                     INSERT_ARTICLE_TAG, "The article tag could not be saved.", articleId, resolveTagId(tag));
         }
@@ -518,7 +518,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getString("environment"),
                 resultSet.getString("root_cause"),
                 resultSet.getString("troubleshooting_steps"),
-                statusFrom(resultSet.getString("verification_status")),
+                SqliteRowMappers.statusFrom(resultSet.getString("verification_status")),
                 SqliteRowMappers.prefixedDisplayUser(resultSet, "author_"),
                 resultSet.getInt("current_version"),
                 articleTime(resultSet.getString("created_at")),
@@ -557,7 +557,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getInt("id"),
                 resultSet.getString("title"),
                 resultSet.getString("technology"),
-                statusFrom(resultSet.getString("verification_status")),
+                SqliteRowMappers.statusFrom(resultSet.getString("verification_status")),
                 resultSet.getInt("current_version"));
     }
 
@@ -566,7 +566,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getInt("id"),
                 resultSet.getString("title"),
                 resultSet.getString("technology"),
-                statusFrom(resultSet.getString("verification_status")),
+                SqliteRowMappers.statusFrom(resultSet.getString("verification_status")),
                 resultSet.getString("author_name"),
                 resultSet.getInt("current_version"));
     }
@@ -587,14 +587,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
 
     private static LocalDateTime articleTime(String storedTime) {
         return SqliteRowMappers.timeFrom(storedTime, "A stored article timestamp is invalid.");
-    }
-
-    private static VerificationStatus statusFrom(String storedStatus) {
-        try {
-            return VerificationStatus.valueOf(storedStatus);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored article status is invalid.", exception);
-        }
     }
 
     private static Article requireArticle(Article article) {

@@ -54,12 +54,18 @@ public final class AuthMenu extends AbstractMenu {
     }
 
     private boolean signIn() {
-        String username = console().readLine(USERNAME_PROMPT);
-        char[] password = console().readPassword(PASSWORD_PROMPT).toCharArray();
+        char[] password = new char[0];
+        console().print(InputCancel.FLOW_CANCEL_HINT);
         try {
+            String username = console().readLine(USERNAME_PROMPT);
+            ConsolePrompts.abortIfCancelled(username);
+            password = readSignInPassword();
             authService.login(username, password);
             console().print("");
             return false;
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console());
+            return true;
         } catch (ValidationException | AuthenticationException | DataAccessException failure) {
             console().print(failure.getMessage());
             console().print("");
@@ -67,6 +73,15 @@ public final class AuthMenu extends AbstractMenu {
         } finally {
             Arrays.fill(password, '\0');
         }
+    }
+
+    private char[] readSignInPassword() {
+        String rawPassword = console().readPassword(PASSWORD_PROMPT);
+        ConsolePrompts.abortIfCancelled(rawPassword);
+        if (rawPassword == null) {
+            return new char[0];
+        }
+        return rawPassword.toCharArray();
     }
 
     private boolean register() {

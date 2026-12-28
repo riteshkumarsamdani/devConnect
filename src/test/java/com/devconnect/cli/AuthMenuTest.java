@@ -383,6 +383,48 @@ class AuthMenuTest {
     }
 
     @Test
+    void cancelAtTheSignInUsernamePromptReturnsToTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        authService.register(registrationRequest());
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "/cancel", EXIT_OPTION);
+        AuthMenu menu = entryMenu(console, authService, users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains("Password (hidden): "));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void backAtTheSignInPasswordPromptReturnsToTheEntryMenu() {
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, new StubPasswordHasher(), session);
+        authService.register(registrationRequest());
+        ScriptedConsoleIO console = new ScriptedConsoleIO(SIGN_IN_OPTION, "ada", "/back", EXIT_OPTION);
+        AuthMenu menu = entryMenu(console, authService, users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertFalse(session.isSignedIn());
+        assertFalse(printed.contains("Invalid username or password"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void cancelAtTheRegistrationFullNamePromptReturnsToTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(REGISTER_OPTION, "/cancel", EXIT_OPTION);
         InMemoryUserRepository users = new InMemoryUserRepository();
@@ -634,6 +676,11 @@ class AuthMenuTest {
         }
 
         @Override
+        public Optional<User> findDisplayById(int userId) {
+            return Optional.empty();
+        }
+
+        @Override
         public Optional<User> findByUsername(String username) {
             return Optional.empty();
         }
@@ -650,6 +697,11 @@ class AuthMenuTest {
 
         @Override
         public List<User> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public List<User> findAllForDisplay() {
             return List.of();
         }
 
