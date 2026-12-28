@@ -1,0 +1,40 @@
+# Build outputs
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+dependency-reduced-pom.xml
+
+# Runtime SQLite databases (keep schema/seed .sql files tracked)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets and local overrides
+.env
+*.local.properties
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE-specific files and folders
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+nbproject/
+.nb-gradle/
+
+.cursorignore
+.cursor
