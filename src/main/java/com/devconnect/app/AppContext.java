@@ -114,7 +114,8 @@ public final class AppContext implements AutoCloseable {
         this.tags = new SqliteTagRepository(connectionProvider);
         this.articles = new SqliteArticleRepository(connectionProvider);
         this.articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        this.contributors = new SqliteContributorRepository(connectionProvider);
+        Clock clock = Clock.systemDefaultZone();
+        this.contributors = new SqliteContributorRepository(connectionProvider, clock);
         this.verifications = new SqliteVerificationRepository(connectionProvider);
         this.ratings = new SqliteRatingRepository(connectionProvider);
         this.encounters = new SqliteEncounterRepository(connectionProvider);
@@ -126,7 +127,7 @@ public final class AppContext implements AutoCloseable {
         this.accessPolicy = new AccessPolicy();
         ArticleValidator articleValidator = new ArticleValidator(categories);
         ArticleRevisionWriter revisionWriter =
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager);
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, clock);
         this.articleService = new ArticleService(
                 accessPolicy,
                 articleValidator,
@@ -138,12 +139,13 @@ public final class AppContext implements AutoCloseable {
                 ratings,
                 encounters,
                 transactionManager,
-                revisionWriter);
-        this.ratingService = new RatingService(accessPolicy, articles, ratings);
-        this.encounterService = new EncounterService(accessPolicy, articles, encounters, Clock.systemDefaultZone());
+                revisionWriter,
+                clock);
+        this.ratingService = new RatingService(accessPolicy, articles, ratings, clock);
+        this.encounterService = new EncounterService(accessPolicy, articles, encounters, clock);
         this.searchService = new SearchService(accessPolicy, searches);
         this.verificationService =
-                new VerificationService(accessPolicy, articles, verifications, transactionManager);
+                new VerificationService(accessPolicy, articles, verifications, transactionManager, clock);
         this.demoDataService = new DemoDataService(
                 users,
                 passwordHasher,
@@ -153,7 +155,7 @@ public final class AppContext implements AutoCloseable {
                 verificationService,
                 ratingService,
                 encounters,
-                Clock.systemDefaultZone());
+                clock);
         this.userAdminService = new UserAdminService(accessPolicy, users, passwordHasher);
         this.categoryService = new CategoryService(accessPolicy, categories);
         this.reportService = new ReportService(accessPolicy, reports);
@@ -173,10 +175,6 @@ public final class AppContext implements AutoCloseable {
 
     public SessionContext session() {
         return session;
-    }
-
-    public AccessPolicy accessPolicy() {
-        return accessPolicy;
     }
 
     public ArticleService articleService() {
@@ -227,7 +225,7 @@ public final class AppContext implements AutoCloseable {
         SearchFlow searchFlow = new SearchFlow(console, searchService, categoryService, openArticleFlow);
         MyArticlesFlow myArticlesFlow = new MyArticlesFlow(console, articleService, openArticleFlow);
         FrequentProblemsFlow frequentProblemsFlow =
-                new FrequentProblemsFlow(console, encounterService, categoryService);
+                new FrequentProblemsFlow(console, encounterService, categoryService, openArticleFlow);
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         VerifyArticleFlow verifyArticleFlow =

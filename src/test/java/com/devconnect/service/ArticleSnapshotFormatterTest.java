@@ -29,6 +29,8 @@ class ArticleSnapshotFormatterTest {
         String snapshot = ArticleSnapshotFormatter.format(article);
 
         assertTrue(snapshot.contains("Title: Nightly batch deadlock"));
+        assertTrue(snapshot.contains("Technology: SQL"));
+        assertTrue(snapshot.contains("Tags: deadlock"));
         assertTrue(snapshot.contains("Problem:\nTwo updates wait on each other."));
         assertTrue(snapshot.contains("Environment:\nPostgreSQL 16"));
         assertTrue(snapshot.contains("Root cause:\nLock order differs between jobs."));
@@ -60,6 +62,49 @@ class ArticleSnapshotFormatterTest {
 
         assertTrue(snapshot.contains("Environment:\nNot specified"));
         assertTrue(snapshot.contains("Root cause:\nNot specified"));
+    }
+
+    @Test
+    void sortsTagsByNormalizedNameAndPrintsNoneWhenEmpty() {
+        Article tagged = completeArticle("PostgreSQL 16", "Lock order differs between jobs.");
+        Article unsorted = new Article(
+                tagged.id(),
+                tagged.title(),
+                tagged.category(),
+                tagged.problemDescription(),
+                tagged.environment(),
+                tagged.rootCause(),
+                tagged.troubleshootingSteps(),
+                tagged.status(),
+                tagged.author(),
+                tagged.currentVersion(),
+                tagged.createdAt(),
+                tagged.updatedAt(),
+                tagged.solutions(),
+                List.of(new Tag(2, "Locking"), new Tag(1, "deadlock")),
+                tagged.contributors());
+        Article untagged = new Article(
+                tagged.id(),
+                tagged.title(),
+                tagged.category(),
+                tagged.problemDescription(),
+                tagged.environment(),
+                tagged.rootCause(),
+                tagged.troubleshootingSteps(),
+                tagged.status(),
+                tagged.author(),
+                tagged.currentVersion(),
+                tagged.createdAt(),
+                tagged.updatedAt(),
+                tagged.solutions(),
+                List.of(),
+                tagged.contributors());
+
+        String sortedSnapshot = ArticleSnapshotFormatter.format(unsorted);
+        String emptySnapshot = ArticleSnapshotFormatter.format(untagged);
+
+        assertTrue(sortedSnapshot.contains("Tags: deadlock, Locking"));
+        assertTrue(emptySnapshot.contains("Tags: None"));
     }
 
     @Test

@@ -476,6 +476,58 @@ class AuthServiceTest {
     }
 
     @Test
+    void changePasswordRefusesAnUnchangedPasswordAfterTheCurrentPasswordMatches() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        mappingAuthService.login(USERNAME, PASSWORD.toCharArray());
+        String originalHash = users.findById(registered.id()).orElseThrow().passwordHash();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(
+                        registered, PASSWORD.toCharArray(), PASSWORD.toCharArray()));
+
+        assertEquals(AuthService.NEW_PASSWORD_MUST_DIFFER, exception.getMessage());
+        assertEquals(originalHash, users.findById(registered.id()).orElseThrow().passwordHash());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+    }
+
+    @Test
+    void changePasswordReportsAWrongCurrentPasswordEvenWhenTheNewPasswordMatchesTheTypedCurrentPassword() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(
+                        registered, "wrong-password".toCharArray(), "wrong-password".toCharArray()));
+
+        assertEquals(AuthService.CURRENT_PASSWORD_INCORRECT, exception.getMessage());
+        assertFalse(exception.getMessage().contains("wrong-password"));
+    }
+
+    @Test
+    void changePasswordRefreshesTheSignedInSessionUser() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        mappingAuthService.login(USERNAME, PASSWORD.toCharArray());
+        User before = session.getCurrentUser().orElseThrow();
+
+        mappingAuthService.changePassword(
+                registered, PASSWORD.toCharArray(), "new-correct-horse".toCharArray());
+
+        User after = session.getCurrentUser().orElseThrow();
+        assertEquals(before.id(), after.id());
+        assertEquals(
+                users.findById(registered.id()).orElseThrow().passwordHash(),
+                after.passwordHash());
+        assertFalse(after.toString().contains(after.passwordHash()));
+    }
+
+    @Test
     void changePasswordRefusesAWrongCurrentPasswordWithoutChangingTheHash() {
         MappingPasswordHasher hasher = new MappingPasswordHasher();
         AuthService mappingAuthService = new AuthService(users, hasher, session);

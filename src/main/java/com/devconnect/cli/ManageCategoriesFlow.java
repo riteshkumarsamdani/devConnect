@@ -10,6 +10,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.service.CategoryService;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Lets an administrator view, add, and rename technology categories. Delete is not offered.
@@ -43,6 +44,7 @@ public final class ManageCategoriesFlow {
             console.print("");
             return;
         }
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         new ManageCategoriesMenu(signedInUser).show();
     }
 
@@ -103,10 +105,12 @@ public final class ManageCategoriesFlow {
 
         private boolean addCategory() {
             try {
-                String name = console.readOptional(NAME_PROMPT);
+                String name = ConsolePrompts.readCancellableOptional(console, NAME_PROMPT);
                 Category saved = categoryService.addCategory(signedInUser, name);
                 console.print("Category added: " + saved.name() + ".");
                 console.print("");
+            } catch (InputCancel.CancelledInputException cancelled) {
+                InputCancel.printCancelled(console);
             } catch (AuthorizationException
                     | ValidationException
                     | DuplicateException
@@ -128,10 +132,12 @@ public final class ManageCategoriesFlow {
                 }
                 printNumberedCategories(listed);
                 Category selected = readCategorySelection(listed);
-                String newName = console.readOptional(NEW_NAME_PROMPT);
+                String newName = ConsolePrompts.readCancellableOptional(console, NEW_NAME_PROMPT);
                 Category renamed = categoryService.renameCategory(signedInUser, selected.id(), newName);
                 console.print("Category renamed: " + renamed.name() + ".");
                 console.print("");
+            } catch (InputCancel.CancelledInputException cancelled) {
+                InputCancel.printCancelled(console);
             } catch (AuthorizationException
                     | ValidationException
                     | DuplicateException
@@ -145,9 +151,15 @@ public final class ManageCategoriesFlow {
 
         private Category readCategorySelection(List<Category> listed) {
             while (true) {
-                int selection = console.readInt(CATEGORY_NUMBER_PROMPT);
-                if (selection >= 1 && selection <= listed.size()) {
-                    return listed.get(selection - 1);
+                String rawChoice = ConsolePrompts.readCancellableLine(console, CATEGORY_NUMBER_PROMPT);
+                OptionalInt selection = ConsolePrompts.parseInteger(rawChoice);
+                if (selection.isEmpty()) {
+                    console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+                    continue;
+                }
+                int choice = selection.getAsInt();
+                if (choice >= 1 && choice <= listed.size()) {
+                    return listed.get(choice - 1);
                 }
                 console.print(INVALID_OPTION_MESSAGE);
             }

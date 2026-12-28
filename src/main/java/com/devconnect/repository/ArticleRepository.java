@@ -31,7 +31,7 @@ public interface ArticleRepository {
 
     List<AdminArticleItem> findAll();
 
-    List<ReviewQueueItem> findUnverified();
+    List<ReviewQueueItem> findUnverified(int reviewerId);
 
     void updateVerificationStatus(int articleId, VerificationStatus status);
 }

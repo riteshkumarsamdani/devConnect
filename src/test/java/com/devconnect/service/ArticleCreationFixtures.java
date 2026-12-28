@@ -90,7 +90,7 @@ public final class ArticleCreationFixtures {
         public final ArticleValidator validator = new ArticleValidator(categories);
         public final ImmediateTransactionManager transactions = new ImmediateTransactionManager();
         public final ArticleRevisionWriter revisionWriter =
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions);
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions, Clock.systemUTC());
         public final ArticleService service = new ArticleService(
                 new AccessPolicy(),
                 validator,
@@ -102,8 +102,8 @@ public final class ArticleCreationFixtures {
                 ratings,
                 encounters,
                 transactions,
-                revisionWriter);
-        public final RatingService ratingService = new RatingService(new AccessPolicy(), articles, ratings);
+                revisionWriter, Clock.systemUTC());
+        public final RatingService ratingService = new RatingService(new AccessPolicy(), articles, ratings, Clock.systemUTC());
         public final EncounterService encounterService =
                 new EncounterService(new AccessPolicy(), articles, encounters, Clock.systemDefaultZone());
         public final Category sql;

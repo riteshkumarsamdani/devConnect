@@ -13,6 +13,7 @@ import com.devconnect.service.RatingService;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Opens one article by id, renders it, and returns to the caller menu.
@@ -57,8 +58,31 @@ public final class OpenArticleFlow {
     }
 
     public void run(User signedInUser) {
-        int articleId = console.readInt(ARTICLE_ID_PROMPT);
-        openById(signedInUser, articleId);
+        console.print(InputCancel.FLOW_CANCEL_HINT);
+        try {
+            OptionalInt articleId = readArticleId();
+            if (articleId.isEmpty()) {
+                return;
+            }
+            openById(signedInUser, articleId.getAsInt());
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console);
+        }
+    }
+
+    private OptionalInt readArticleId() {
+        while (true) {
+            String rawChoice = ConsolePrompts.readCancellableLine(console, ARTICLE_ID_PROMPT);
+            if (rawChoice == null || rawChoice.isBlank()) {
+                return OptionalInt.empty();
+            }
+            OptionalInt parsed = ConsolePrompts.parseInteger(rawChoice);
+            if (parsed.isEmpty()) {
+                console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+                continue;
+            }
+            return parsed;
+        }
     }
 
     public void openById(User actor, int articleId) {
@@ -119,7 +143,7 @@ public final class OpenArticleFlow {
 
         private boolean rateCurrentArticle() {
             try {
-                String rawScore = console.readOptional(SCORE_PROMPT);
+                String rawScore = ConsolePrompts.readCancellableOptional(console, SCORE_PROMPT);
                 int score;
                 try {
                     score = Integer.parseInt(rawScore);
@@ -131,6 +155,8 @@ public final class OpenArticleFlow {
                 currentDetails = articleService.getArticleDetails(signedInUser, currentDetails.article().id());
                 console.print(articleView.render(currentDetails));
                 console.print("");
+            } catch (InputCancel.CancelledInputException cancelled) {
+                InputCancel.printCancelled(console);
             } catch (ValidationException
                     | AuthorizationException
                     | NotFoundException

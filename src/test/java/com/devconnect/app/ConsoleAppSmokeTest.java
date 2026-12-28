@@ -429,7 +429,7 @@ class ConsoleAppSmokeTest {
                 new CategoryService(new AccessPolicy(), wired.categories),
                 openArticleFlow);
         VerificationService verificationService = new VerificationService(
-                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions, Clock.systemUTC());
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, articleView);
         ReviewQueueFlow reviewQueueFlow =
@@ -439,7 +439,8 @@ class ConsoleAppSmokeTest {
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
-                        new CategoryService(new AccessPolicy(), wired.categories));
+                        new CategoryService(new AccessPolicy(), wired.categories),
+                        openArticleFlow);
         AuthoringFlows authoringFlows = new AuthoringFlows(
                 searchFlow, createArticleFlow, openArticleFlow, myArticlesFlow, frequentProblemsFlow);
         CategoriesFlow categoriesFlow = new CategoriesFlow(
@@ -517,15 +518,15 @@ class ConsoleAppSmokeTest {
                 ratings,
                 encounters,
                 transactions,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
         return new DemoDataService(
                 new FailingLookupUserRepository(),
                 new SmokePasswordHasher(),
                 transactions,
                 categories,
                 articleService,
-                new VerificationService(accessPolicy, articles, verifications, transactions),
-                new RatingService(accessPolicy, articles, ratings),
+                new VerificationService(accessPolicy, articles, verifications, transactions, Clock.systemUTC()),
+                new RatingService(accessPolicy, articles, ratings, Clock.systemUTC()),
                 encounters,
                 Clock.systemUTC());
     }
@@ -557,15 +558,15 @@ class ConsoleAppSmokeTest {
                 ratings,
                 encounters,
                 transactions,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
         return new DemoDataService(
                 users,
                 passwordHasher,
                 transactions,
                 categories,
                 articleService,
-                new VerificationService(accessPolicy, articles, verifications, transactions),
-                new RatingService(accessPolicy, articles, ratings),
+                new VerificationService(accessPolicy, articles, verifications, transactions, Clock.systemUTC()),
+                new RatingService(accessPolicy, articles, ratings, Clock.systemUTC()),
                 encounters,
                 Clock.systemUTC());
     }

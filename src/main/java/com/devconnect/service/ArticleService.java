@@ -28,6 +28,7 @@ import com.devconnect.repository.RatingRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.TransactionManager;
 import com.devconnect.repository.VerificationRepository;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -68,6 +69,7 @@ public final class ArticleService {
     private final EncounterRepository encounters;
     private final TransactionManager transactionManager;
     private final ArticleRevisionWriter revisionWriter;
+    private final Clock clock;
 
     public ArticleService(
             AccessPolicy accessPolicy,
@@ -80,7 +82,8 @@ public final class ArticleService {
             RatingRepository ratings,
             EncounterRepository encounters,
             TransactionManager transactionManager,
-            ArticleRevisionWriter revisionWriter) {
+            ArticleRevisionWriter revisionWriter,
+            Clock clock) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
         this.articleValidator = Objects.requireNonNull(articleValidator, "articleValidator");
         this.articles = Objects.requireNonNull(articles, "articles");
@@ -92,6 +95,7 @@ public final class ArticleService {
         this.encounters = Objects.requireNonNull(encounters, "encounters");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
         this.revisionWriter = Objects.requireNonNull(revisionWriter, "revisionWriter");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public Article createArticle(User actor, ArticleDraft draft) {
@@ -208,7 +212,7 @@ public final class ArticleService {
 
     private Article saveNewArticle(User actor, ArticleDraft draft) {
         Category category = requireCategory(draft.categoryId());
-        LocalDateTime savedAt = LocalDateTime.now();
+        LocalDateTime savedAt = LocalDateTime.now(clock);
         Article unsaved = newUnsavedArticle(actor, draft, category, savedAt);
         int articleId = articles.insert(unsaved);
         return articles.findById(articleId).orElseThrow(() -> new DataAccessException(ARTICLE_NOT_LOADED));

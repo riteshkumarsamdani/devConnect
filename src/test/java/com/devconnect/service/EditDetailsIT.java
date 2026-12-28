@@ -1,5 +1,6 @@
 package com.devconnect.service;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,7 +63,7 @@ class EditDetailsIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
                 new AccessPolicy(),
@@ -75,7 +76,7 @@ class EditDetailsIT {
                 new SqliteRatingRepository(connectionProvider),
                 new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

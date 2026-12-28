@@ -10,6 +10,7 @@ import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.ArticleVersionRepository;
 import com.devconnect.repository.ContributorRepository;
 import com.devconnect.repository.TransactionManager;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -28,16 +29,19 @@ public final class ArticleRevisionWriter {
     private final ArticleVersionRepository articleVersions;
     private final ContributorRepository contributors;
     private final TransactionManager transactionManager;
+    private final Clock clock;
 
     public ArticleRevisionWriter(
             ArticleRepository articles,
             ArticleVersionRepository articleVersions,
             ContributorRepository contributors,
-            TransactionManager transactionManager) {
+            TransactionManager transactionManager,
+            Clock clock) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.articleVersions = Objects.requireNonNull(articleVersions, "articleVersions");
         this.contributors = Objects.requireNonNull(contributors, "contributors");
         this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public Article saveRevision(Article current, User editor, String changeNote, ArticleEdit edit) {
@@ -61,7 +65,7 @@ public final class ArticleRevisionWriter {
 
     private Article persistTextRevision(
             Article current, User editor, String changeNote, ArticleEdit edit) {
-        LocalDateTime savedAt = LocalDateTime.now();
+        LocalDateTime savedAt = LocalDateTime.now(clock);
         saveHistorySnapshot(current, editor, changeNote, savedAt);
         Article updated = current.withRevisedContent(
                 edit.title(),
@@ -77,7 +81,7 @@ public final class ArticleRevisionWriter {
 
     private Article persistChildRevision(
             Article current, User editor, String changeNote, Consumer<LocalDateTime> childChange) {
-        LocalDateTime savedAt = LocalDateTime.now();
+        LocalDateTime savedAt = LocalDateTime.now(clock);
         saveHistorySnapshot(current, editor, changeNote, savedAt);
         Article updated = current.withRevisedContent(
                 current.title(),

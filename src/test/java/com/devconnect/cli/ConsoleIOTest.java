@@ -35,16 +35,6 @@ class ConsoleIOTest {
     }
 
     @Test
-    void readRequiredRejectsBlankInputAndReprompts() {
-        ScriptedConsoleIO console = new ScriptedConsoleIO("   ", "Deadlock");
-
-        String value = console.readRequired("Title: ");
-
-        assertEquals("Deadlock", value);
-        assertTrue(console.capturedOutput().contains(ConsoleIO.REQUIRED_VALUE_MESSAGE));
-    }
-
-    @Test
     void readOptionalAcceptsBlankInput() {
         ScriptedConsoleIO console = new ScriptedConsoleIO("   ");
 

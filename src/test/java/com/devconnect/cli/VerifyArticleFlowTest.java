@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -219,7 +220,7 @@ class VerifyArticleFlowTest {
 
     private VerificationService verificationService() {
         return new VerificationService(
-                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions, Clock.systemUTC());
     }
 
     private Article createArticle(User author) {

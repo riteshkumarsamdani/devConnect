@@ -29,6 +29,7 @@ import com.devconnect.repository.sqlite.SqliteEncounterRepository;
 import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -64,7 +65,7 @@ class OpenArticleIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        contributors = new SqliteContributorRepository(connectionProvider);
+        contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         verifications = new SqliteVerificationRepository(connectionProvider);
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         articleService = new ArticleService(
@@ -78,7 +79,7 @@ class OpenArticleIT {
                 new SqliteRatingRepository(connectionProvider),
                 new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));

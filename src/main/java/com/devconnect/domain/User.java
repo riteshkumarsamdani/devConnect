@@ -87,10 +87,6 @@ public final class User {
         return new User(id, fullName, username, email, passwordHash, role, newActive);
     }
 
-    public User withPasswordHash(String newPasswordHash) {
-        return new User(id, fullName, username, email, newPasswordHash, role, active);
-    }
-
     public boolean sameIdentityAs(User other) {
         if (other == null) {
             return false;

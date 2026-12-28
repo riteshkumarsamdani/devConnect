@@ -383,6 +383,25 @@ class AuthMenuTest {
     }
 
     @Test
+    void cancelAtTheRegistrationFullNamePromptReturnsToTheEntryMenu() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(REGISTER_OPTION, "/cancel", EXIT_OPTION);
+        InMemoryUserRepository users = new InMemoryUserRepository();
+        AuthMenu menu = entryMenu(
+                console, new AuthService(users, new StubPasswordHasher(), new SessionContext()), users);
+
+        menu.show();
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(printed.contains(AuthMenu.REGISTRATION_SUCCESS));
+        assertEquals(2, countOccurrences(printed, AuthMenu.TITLE));
+        assertTrue(users.findAll().isEmpty());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void cancelAtTheRegistrationPasswordPromptReturnsToTheEntryMenu() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 REGISTER_OPTION,
@@ -520,15 +539,15 @@ class AuthMenuTest {
                 ratings,
                 encounters,
                 transactions,
-                new ArticleRevisionWriter(demoArticles, articleVersions, contributors, transactions));
+                new ArticleRevisionWriter(demoArticles, articleVersions, contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
         return new DemoDataService(
                 users,
                 new StubPasswordHasher(),
                 transactions,
                 categories,
                 articleService,
-                new VerificationService(accessPolicy, demoArticles, verifications, transactions),
-                new RatingService(accessPolicy, demoArticles, ratings),
+                new VerificationService(accessPolicy, demoArticles, verifications, transactions, Clock.systemUTC()),
+                new RatingService(accessPolicy, demoArticles, ratings, Clock.systemUTC()),
                 encounters,
                 Clock.systemUTC());
     }

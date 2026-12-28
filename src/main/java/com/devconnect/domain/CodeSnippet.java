@@ -15,7 +15,7 @@ public final class CodeSnippet {
     public CodeSnippet(int id, String language, String codeText, String explanation) {
         this.id = requireNonNegativeId(id);
         this.language = requireText(language, "Code snippet language is required.");
-        this.codeText = requireText(codeText, "Code snippet code is required.");
+        this.codeText = requireCodeText(codeText);
         this.explanation = optionalText(explanation);
     }
 
@@ -40,6 +40,13 @@ public final class CodeSnippet {
             throw new ValidationException(message);
         }
         return value.trim();
+    }
+
+    private static String requireCodeText(String value) {
+        if (value == null || value.isBlank()) {
+            throw new ValidationException("Code snippet code is required.");
+        }
+        return value;
     }
 
     private static String optionalText(String value) {

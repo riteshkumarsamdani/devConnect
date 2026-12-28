@@ -71,6 +71,7 @@ public final class AuthMenu extends AbstractMenu {
 
     private boolean register() {
         char[] password = new char[0];
+        console().print(InputCancel.FLOW_CANCEL_HINT);
         try {
             String fullName = readAcceptedValue(FULL_NAME_PROMPT, authService::validateFullName);
             String username = readAcceptedValue(USERNAME_PROMPT, authService::validateUsernameForRegistration);
@@ -94,6 +95,7 @@ public final class AuthMenu extends AbstractMenu {
     private String readAcceptedValue(String prompt, Consumer<String> validator) {
         while (true) {
             String value = console().readLine(prompt);
+            ConsolePrompts.abortIfCancelled(value);
             try {
                 validator.accept(value);
                 return value;

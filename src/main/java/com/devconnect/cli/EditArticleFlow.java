@@ -33,6 +33,9 @@ public final class EditArticleFlow {
     static final String NO_SOLUTIONS_MESSAGE = "No solutions available.";
     static final String INVALID_OPTION_MESSAGE = "Invalid option";
     static final String INVALID_YES_NO = "Please enter y or n.";
+    static final String SOLUTION_TITLE_REQUIRED = "Solution title is required.";
+    static final String SOLUTION_EXPLANATION_REQUIRED = "Solution explanation is required.";
+    static final String SNIPPET_LANGUAGE_REQUIRED = "Code snippet language is required.";
     private static final String KEEP_HINT = " (press Enter to keep current)";
     private static final String EMPTY_VALUE = "(empty)";
     private static final String NONE_VALUE = "(none)";
@@ -99,8 +102,8 @@ public final class EditArticleFlow {
     }
 
     private SolutionDraft readSolution() {
-        String title = readOptional(SOLUTION_TITLE_PROMPT);
-        String explanation = readOptional(SOLUTION_EXPLANATION_PROMPT);
+        String title = readRequired(SOLUTION_TITLE_PROMPT, SOLUTION_TITLE_REQUIRED);
+        String explanation = readRequired(SOLUTION_EXPLANATION_PROMPT, SOLUTION_EXPLANATION_REQUIRED);
         return new SolutionDraft(title, explanation, readSnippets());
     }
 
@@ -113,7 +116,7 @@ public final class EditArticleFlow {
     }
 
     private SnippetDraft readSnippet() {
-        String language = readLine(SNIPPET_LANGUAGE_PROMPT);
+        String language = readRequired(SNIPPET_LANGUAGE_PROMPT, SNIPPET_LANGUAGE_REQUIRED);
         String codeText = MultiLineInput.readMultiLineCode(console);
         String explanation = readOptional(SNIPPET_EXPLANATION_PROMPT);
         return new SnippetDraft(language, codeText, explanation);
@@ -152,6 +155,17 @@ public final class EditArticleFlow {
             tagNames.add(tagName.trim());
         }
         return tagNames;
+    }
+
+    private String readRequired(String prompt, String requiredMessage) {
+        while (true) {
+            String value = console.readLine(prompt);
+            ConsolePrompts.abortIfCancelled(value);
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+            console.print(requiredMessage);
+        }
     }
 
     private String readOptional(String prompt) {

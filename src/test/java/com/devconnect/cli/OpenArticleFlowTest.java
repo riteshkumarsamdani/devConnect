@@ -305,6 +305,49 @@ class OpenArticleFlowTest {
     }
 
     @Test
+    void blankArticleIdReturnsWithoutOpeningAnArticle() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelAtTheArticleIdPromptPrintsCancelled() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO("/back");
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(printed.contains("Article actions"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelAtTheRatingScorePromptPrintsCancelledAndSavesNothing() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                String.valueOf(saved.id()), RATE_OPTION, "/cancel", BACK_OPTION);
+        OpenArticleFlow flow = openArticleFlow(console);
+
+        flow.run(bob);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertEquals(0, wired.ratings.summaryFor(saved.id()).ratingCount());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void encounterFailurePrintsMessageWithoutStackTrace() {
         Article saved = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO(

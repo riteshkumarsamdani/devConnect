@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Lists an article's version history and prints one selected snapshot. History is read-only.
@@ -42,7 +43,10 @@ public final class VersionHistoryFlow {
             List<ArticleVersion> history = articleService.listVersions(signedInUser, requiredCurrent.id());
             printHistory(requiredCurrent, history);
             console.print("");
+            console.print(InputCancel.FLOW_CANCEL_HINT);
             promptUntilBack(signedInUser, requiredCurrent, history);
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console);
         } catch (ValidationException
                 | AuthorizationException
                 | NotFoundException
@@ -68,12 +72,21 @@ public final class VersionHistoryFlow {
 
     private void promptUntilBack(User signedInUser, Article current, List<ArticleVersion> history) {
         while (true) {
-            int versionNumber = console.readInt(VERSION_PROMPT);
-            if (versionNumber == GO_BACK) {
+            OptionalInt versionNumber = readVersionNumber();
+            if (versionNumber.isEmpty()) {
+                console.print(ConsoleIO.ENTER_A_NUMBER_MESSAGE);
+                continue;
+            }
+            if (versionNumber.getAsInt() == GO_BACK) {
                 return;
             }
-            displaySelectedVersion(signedInUser, current, history, versionNumber);
+            displaySelectedVersion(signedInUser, current, history, versionNumber.getAsInt());
         }
+    }
+
+    private OptionalInt readVersionNumber() {
+        String rawChoice = ConsolePrompts.readCancellableLine(console, VERSION_PROMPT);
+        return ConsolePrompts.parseInteger(rawChoice);
     }
 
     private void displaySelectedVersion(

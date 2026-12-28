@@ -271,10 +271,10 @@ class DemoDataServiceTest {
                 ratings,
                 encounters,
                 transactions,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
         VerificationService verificationService =
-                new VerificationService(accessPolicy, articles, verifications, transactions);
-        RatingService ratingService = new RatingService(accessPolicy, articles, ratings);
+                new VerificationService(accessPolicy, articles, verifications, transactions, Clock.systemUTC());
+        RatingService ratingService = new RatingService(accessPolicy, articles, ratings, Clock.systemUTC());
         DemoDataService demoDataService = new DemoDataService(
                 users,
                 passwordHasher,

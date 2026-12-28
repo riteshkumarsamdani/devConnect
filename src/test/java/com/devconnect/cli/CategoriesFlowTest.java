@@ -117,6 +117,21 @@ class CategoriesFlowTest {
     }
 
     @Test
+    void cancelAtTheCategoryNamePromptPrintsCancelled() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(ADD_OPTION, "/cancel", BACK_OPTION);
+        CategoriesFlow flow = new CategoriesFlow(console, categoryService);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertTrue(categories.findAll().isEmpty());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void developerIsRefusedWithoutSubmenuOrStackTrace() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
         CategoriesFlow flow = new CategoriesFlow(console, categoryService);

@@ -97,7 +97,7 @@ class ChangeRoleFlowTest {
     }
 
     @Test
-    void lastActiveAdminDemotionPrintsRefusalWithoutStackTrace() {
+    void deactivatedAdminDemotionPrintsRefusalWithoutStackTrace() {
         User ann = saveUser("Ann Admin", "ann", "ann@devconnect.local", Role.ADMIN, true);
         User dan = saveUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN, false);
         users.updateRole(admin.id(), Role.DEVELOPER);
@@ -107,7 +107,7 @@ class ChangeRoleFlowTest {
         flow.run(dan);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("The last active administrator cannot be demoted"));
+        assertTrue(printed.contains("This account is deactivated."));
         assertEquals(Role.ADMIN, users.findById(ann.id()).orElseThrow().role());
         assertFalse(printed.contains("Role updated:"));
         assertFalse(printed.contains("Exception"));

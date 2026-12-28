@@ -11,6 +11,7 @@ import com.devconnect.exception.ValidationException;
 public final class AccessPolicy {
 
     static final String USER_REQUIRED = "User is required.";
+    static final String ACCOUNT_INACTIVE = "This account is deactivated.";
     static final String AUTHOR_PERMISSION_REQUIRED = "Developer or reviewer permission is required.";
     static final String REVIEWER_PERMISSION_REQUIRED = "Reviewer permission is required.";
     static final String ADMIN_PERMISSION_REQUIRED = "Admin permission is required.";
@@ -47,6 +48,9 @@ public final class AccessPolicy {
     private static User requireUser(User user) {
         if (user == null) {
             throw new ValidationException(USER_REQUIRED);
+        }
+        if (!user.active()) {
+            throw new AuthorizationException(ACCOUNT_INACTIVE);
         }
         return user;
     }

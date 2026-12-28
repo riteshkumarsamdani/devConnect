@@ -53,7 +53,7 @@ class ReportIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         SqliteVerificationRepository verifications = new SqliteVerificationRepository(connectionProvider);
         SqliteRatingRepository ratings = new SqliteRatingRepository(connectionProvider);
         SqliteEncounterRepository encounters = new SqliteEncounterRepository(connectionProvider);
@@ -72,10 +72,10 @@ class ReportIT {
                 ratings,
                 encounters,
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         VerificationService verificationService =
-                new VerificationService(accessPolicy, articles, verifications, transactionManager);
-        RatingService ratingService = new RatingService(accessPolicy, articles, ratings);
+                new VerificationService(accessPolicy, articles, verifications, transactionManager, Clock.systemUTC());
+        RatingService ratingService = new RatingService(accessPolicy, articles, ratings, Clock.systemUTC());
         demoDataService = new DemoDataService(
                 users,
                 passwordHasher,

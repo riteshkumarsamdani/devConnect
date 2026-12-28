@@ -186,6 +186,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
             JOIN categories c ON c.id = a.category_id
             JOIN users u ON u.id = a.author_id
             WHERE a.verification_status = ?
+              AND a.author_id <> ?
             ORDER BY a.updated_at, a.id
             """;
     private static final int ACTIVE_FLAG = 1;
@@ -286,12 +287,13 @@ public final class SqliteArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ReviewQueueItem> findUnverified() {
+    public List<ReviewQueueItem> findUnverified(int reviewerId) {
         return sqlExecutor.query(
                 FIND_REVIEW_QUEUE,
                 "Articles could not be loaded.",
                 this::mapReviewQueueItem,
-                VerificationStatus.UNVERIFIED.name());
+                VerificationStatus.UNVERIFIED.name(),
+                reviewerId);
     }
 
     @Override

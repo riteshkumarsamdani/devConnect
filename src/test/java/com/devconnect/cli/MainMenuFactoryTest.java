@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -244,7 +245,8 @@ class MainMenuFactoryTest {
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
-                        new CategoryService(new AccessPolicy(), wired.categories)));
+                        new CategoryService(new AccessPolicy(), wired.categories),
+                        openArticleFlow(console, wired)));
     }
 
     private static SearchFlow searchFlow(ConsoleIO console) {
@@ -342,7 +344,7 @@ class MainMenuFactoryTest {
 
     private static VerificationService verificationService(WiredArticles wired) {
         return new VerificationService(
-                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions, Clock.systemUTC());
     }
 
     private static ScriptedConsoleIO consoleForCreateThenSignOut() {

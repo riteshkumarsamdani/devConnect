@@ -68,4 +68,11 @@ class SolutionAndSnippetTest {
         assertEquals("SELECT 1;", snippet.codeText());
         assertEquals("", snippet.explanation());
     }
+
+    @Test
+    void snippetPreservesLeadingIndentationOnTheFirstLine() {
+        CodeSnippet snippet = new CodeSnippet(1, "SQL", "    LOCK TABLE accounts;", "Lock parent first.");
+
+        assertEquals("    LOCK TABLE accounts;", snippet.codeText());
+    }
 }

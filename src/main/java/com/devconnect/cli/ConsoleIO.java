@@ -11,7 +11,6 @@ import java.util.Optional;
 public interface ConsoleIO {
 
     String ENTER_A_NUMBER_MESSAGE = "Please enter a number.";
-    String REQUIRED_VALUE_MESSAGE = "Please enter a value.";
 
     /**
      * Writes a full line of text.
@@ -46,19 +45,6 @@ public interface ConsoleIO {
                 return parsed.get();
             }
             print(ENTER_A_NUMBER_MESSAGE);
-        }
-    }
-
-    /**
-     * Reads a required value, re-prompting while the input is blank.
-     */
-    default String readRequired(String prompt) {
-        while (true) {
-            String value = readLine(prompt).trim();
-            if (!value.isEmpty()) {
-                return value;
-            }
-            print(REQUIRED_VALUE_MESSAGE);
         }
     }
 

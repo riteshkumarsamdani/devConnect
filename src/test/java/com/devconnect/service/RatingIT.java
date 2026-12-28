@@ -1,5 +1,6 @@
 package com.devconnect.service;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,7 +60,7 @@ class RatingIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         SqliteVerificationRepository verifications = new SqliteVerificationRepository(connectionProvider);
         SqliteRatingRepository ratings = new SqliteRatingRepository(connectionProvider);
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
@@ -75,8 +76,8 @@ class RatingIT {
                 ratings,
                 new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
-        ratingService = new RatingService(accessPolicy, articles, ratings);
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
+        ratingService = new RatingService(accessPolicy, articles, ratings, Clock.systemUTC());
         searchService = new SearchService(accessPolicy, new SqliteSearchRepository(connectionProvider));
         alice = users.save(unsavedUser("alice", Role.DEVELOPER));
         bob = users.save(unsavedUser("bob", Role.DEVELOPER));

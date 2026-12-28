@@ -15,7 +15,7 @@ public final class Rating {
     private final int id;
     private final int articleId;
     private final User user;
-    private int score;
+    private final int score;
     private final LocalDateTime updatedAt;
 
     public Rating(int id, int articleId, User user, int score, LocalDateTime updatedAt) {
@@ -44,10 +44,6 @@ public final class Rating {
 
     public LocalDateTime updatedAt() {
         return updatedAt;
-    }
-
-    public void updateScore(int newScore) {
-        this.score = requireScore(newScore);
     }
 
     private static int requireScore(int score) {

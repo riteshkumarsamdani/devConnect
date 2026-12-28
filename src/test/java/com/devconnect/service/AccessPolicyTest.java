@@ -105,6 +105,23 @@ class AccessPolicyTest {
     }
 
     @Test
+    void inactiveUserIsRejectedByRequireAuthor() {
+        User inactive = new User(
+                1,
+                "alice Example",
+                "alice",
+                "alice@devconnect.local",
+                "stored-hash",
+                Role.DEVELOPER,
+                false);
+
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> accessPolicy.requireAuthor(inactive));
+
+        assertEquals(AccessPolicy.ACCOUNT_INACTIVE, exception.getMessage());
+    }
+
+    @Test
     void nullUserIsRejectedByRequireAuthor() {
         ValidationException exception =
                 assertThrows(ValidationException.class, () -> accessPolicy.requireAuthor(null));

@@ -126,6 +126,42 @@ class EditArticleFlowTest {
     }
 
     @Test
+    void blankAddSolutionAndSnippetFieldsAreReprompted() {
+        Article saved = createArticle();
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                ADD_SOLUTION_OPTION,
+                "",
+                "Retry with backoff",
+                "  ",
+                "Wait and retry the transaction.",
+                "n",
+                "Added a retry strategy",
+                ADD_SNIPPET_OPTION,
+                "2",
+                "",
+                "SQL",
+                "SET lock_timeout = '5s';",
+                "END",
+                "",
+                "Added a timeout snippet",
+                BACK_OPTION);
+        EditArticleFlow flow = new EditArticleFlow(console, wired.service);
+
+        boolean savedEdit = flow.run(developer, saved);
+
+        Article updated = wired.articles.findById(saved.id()).orElseThrow();
+        String printed = console.capturedOutput();
+        assertTrue(savedEdit);
+        assertEquals(3, updated.currentVersion());
+        assertEquals("Retry with backoff", updated.solutions().get(1).title());
+        assertEquals("SQL", updated.solutions().get(1).snippets().getFirst().language());
+        assertTrue(printed.contains(EditArticleFlow.SOLUTION_TITLE_REQUIRED));
+        assertTrue(printed.contains(EditArticleFlow.SOLUTION_EXPLANATION_REQUIRED));
+        assertTrue(printed.contains(EditArticleFlow.SNIPPET_LANGUAGE_REQUIRED));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void addSolutionThenAddSnippetUsesFreshUpdatedArticleAndReturnsTrue() {
         Article saved = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO(
@@ -200,7 +236,7 @@ class EditArticleFlowTest {
     void invalidSolutionExplanationPrintsMessageWithoutStackTraceAndStaysInSubmenu() {
         Article saved = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO(
-                ADD_SOLUTION_OPTION, "Retry with backoff", "", "n", "Should not save", BACK_OPTION);
+                ADD_SOLUTION_OPTION, "Retry with backoff", "", "/cancel", BACK_OPTION);
         EditArticleFlow flow = new EditArticleFlow(console, wired.service);
 
         boolean savedEdit = flow.run(developer, saved);

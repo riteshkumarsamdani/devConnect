@@ -27,6 +27,7 @@ import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -59,7 +60,7 @@ class ReviewQueueIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         AccessPolicy accessPolicy = new AccessPolicy();
         articleService = new ArticleService(
@@ -73,12 +74,12 @@ class ReviewQueueIT {
                 new SqliteRatingRepository(connectionProvider),
                 new SqliteEncounterRepository(connectionProvider),
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         verificationService = new VerificationService(
                 accessPolicy,
                 articles,
                 new SqliteVerificationRepository(connectionProvider),
-                transactionManager);
+                transactionManager, Clock.systemUTC());
         developer = users.save(unsavedUser("alice", Role.DEVELOPER));
         reviewer = users.save(unsavedUser("rita", Role.REVIEWER));
         admin = users.save(unsavedUser("ada", Role.ADMIN));
@@ -111,6 +112,18 @@ class ReviewQueueIT {
                 new ReviewQueueItem(later.id(), "Later deadlock", "SQL", developer.fullName(), 1, LATER),
                 queue.get(1));
         assertTrue(queue.stream().noneMatch(item -> item.id() == verified.id()));
+    }
+
+    @Test
+    void reviewerOwnUnverifiedArticleIsOmittedFromTheQueue() {
+        Article own = articleService.createArticle(reviewer, namedDraft("Reviewer own unverified"));
+        Article other = articleService.createArticle(developer, namedDraft("Developer unverified"));
+
+        List<ReviewQueueItem> queue = verificationService.getUnverifiedQueue(reviewer);
+
+        assertEquals(1, queue.size());
+        assertEquals(other.id(), queue.getFirst().id());
+        assertTrue(queue.stream().noneMatch(item -> item.id() == own.id()));
     }
 
     @Test

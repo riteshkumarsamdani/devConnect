@@ -65,7 +65,7 @@ class EncounterIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         SqliteVerificationRepository verifications = new SqliteVerificationRepository(connectionProvider);
         SqliteRatingRepository ratings = new SqliteRatingRepository(connectionProvider);
         SqliteEncounterRepository encounters = new SqliteEncounterRepository(connectionProvider);
@@ -82,7 +82,7 @@ class EncounterIT {
                 ratings,
                 encounters,
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         clock = new MutableClock(FIRST_DAY);
         encounterService = new EncounterService(accessPolicy, articles, encounters, clock);
         searchService = new SearchService(accessPolicy, new SqliteSearchRepository(connectionProvider));

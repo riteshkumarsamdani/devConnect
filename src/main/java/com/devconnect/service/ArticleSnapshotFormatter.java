@@ -3,6 +3,9 @@ package com.devconnect.service;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.CodeSnippet;
 import com.devconnect.domain.Solution;
+import com.devconnect.domain.Tag;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -14,6 +17,7 @@ public final class ArticleSnapshotFormatter {
 
     private static final String LINE_BREAK = "\n";
     private static final String NOT_SPECIFIED = "Not specified";
+    private static final String NO_TAGS = "None";
 
     private ArticleSnapshotFormatter() {
     }
@@ -22,6 +26,8 @@ public final class ArticleSnapshotFormatter {
         Article required = Objects.requireNonNull(article, "article");
         StringBuilder snapshot = new StringBuilder();
         appendLine(snapshot, "Title: " + required.title());
+        appendLine(snapshot, "Technology: " + required.category().name());
+        appendLine(snapshot, "Tags: " + formattedTags(required.tags()));
         appendBlank(snapshot);
         appendSection(snapshot, "Problem", required.problemDescription());
         appendSection(snapshot, "Environment", specifiedOrDefault(required.environment()));
@@ -29,6 +35,19 @@ public final class ArticleSnapshotFormatter {
         appendSection(snapshot, "Troubleshooting steps", required.troubleshootingSteps());
         appendSolutions(snapshot, required.solutions());
         return snapshot.toString().stripTrailing();
+    }
+
+    private static String formattedTags(List<Tag> tags) {
+        if (tags.isEmpty()) {
+            return NO_TAGS;
+        }
+        List<Tag> sorted = new ArrayList<>(tags);
+        sorted.sort(Comparator.comparing(tag -> Tag.normalize(tag.name())));
+        List<String> names = new ArrayList<>();
+        for (Tag tag : sorted) {
+            names.add(tag.name());
+        }
+        return String.join(", ", names);
     }
 
     private static void appendSolutions(StringBuilder snapshot, List<Solution> solutions) {

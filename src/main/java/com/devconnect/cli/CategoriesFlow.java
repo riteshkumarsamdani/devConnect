@@ -38,6 +38,7 @@ public final class CategoriesFlow {
             console.print("");
             return;
         }
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         new CategoriesMenu(signedInUser).show();
     }
 
@@ -92,10 +93,12 @@ public final class CategoriesFlow {
 
         private boolean addCategory() {
             try {
-                String name = console.readOptional(NAME_PROMPT);
+                String name = ConsolePrompts.readCancellableOptional(console, NAME_PROMPT);
                 Category saved = categoryService.addCategory(signedInUser, name);
                 console.print("Category added: " + saved.name() + ".");
                 console.print("");
+            } catch (InputCancel.CancelledInputException cancelled) {
+                InputCancel.printCancelled(console);
             } catch (AuthorizationException
                     | ValidationException
                     | DuplicateException

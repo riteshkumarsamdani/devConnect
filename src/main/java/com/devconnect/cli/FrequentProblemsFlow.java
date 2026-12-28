@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Lists frequently encountered problems, optionally filtered by technology,
@@ -24,29 +25,51 @@ public final class FrequentProblemsFlow {
     static final String TECHNOLOGY_PROMPT = "Technology (blank for all): ";
     static final String EMPTY_MESSAGE = "No encounters logged";
     private static final List<String> TABLE_COLUMNS = List.of(
-            "Title", "Technology", "Encounters", "Avg rating", "Status");
+            "ID", "Title", "Technology", "Encounters", "Avg rating", "Status");
     static final String INVALID_NUMBER_MESSAGE = "Please enter a number.";
     static final String INVALID_OPTION_MESSAGE = "Invalid option";
 
     private final ConsoleIO console;
     private final EncounterService encounterService;
     private final CategoryService categoryService;
+    private final OpenArticleFlow openArticleFlow;
 
     public FrequentProblemsFlow(
-            ConsoleIO console, EncounterService encounterService, CategoryService categoryService) {
+            ConsoleIO console,
+            EncounterService encounterService,
+            CategoryService categoryService,
+            OpenArticleFlow openArticleFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.encounterService = Objects.requireNonNull(encounterService, "encounterService");
         this.categoryService = Objects.requireNonNull(categoryService, "categoryService");
+        this.openArticleFlow = Objects.requireNonNull(openArticleFlow, "openArticleFlow");
     }
 
     public void run(User signedInUser) {
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         try {
             Optional<Integer> categoryId = readCategoryId(signedInUser);
             List<ArticleSummary> results = encounterService.getFrequentProblems(signedInUser, categoryId);
             printResults(results);
+            openSelectedResult(signedInUser, results);
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console);
         } catch (AuthorizationException | ValidationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
+        }
+    }
+
+    private void openSelectedResult(User signedInUser, List<ArticleSummary> results) {
+        if (results.isEmpty()) {
+            return;
+        }
+        OptionalInt selectedId = ListedIdPrompt.read(
+                console,
+                ListedIdPrompt.OPEN_ARTICLE_PROMPT,
+                ListedIdPrompt.displayedIds(results, ArticleSummary::id));
+        if (selectedId.isPresent()) {
+            openArticleFlow.openById(signedInUser, selectedId.getAsInt());
         }
     }
 
@@ -57,7 +80,7 @@ public final class FrequentProblemsFlow {
         }
         printCategories(available);
         while (true) {
-            String rawChoice = console.readOptional(TECHNOLOGY_PROMPT);
+            String rawChoice = ConsolePrompts.readCancellableOptional(console, TECHNOLOGY_PROMPT);
             if (rawChoice.isEmpty()) {
                 return Optional.empty();
             }
@@ -107,6 +130,7 @@ public final class FrequentProblemsFlow {
 
     private static List<String> tableRow(ArticleSummary result) {
         return List.of(
+                String.valueOf(result.id()),
                 TableFormatter.truncate(result.title(), TableFormatter.MAX_TEXT_WIDTH),
                 result.technology(),
                 String.valueOf(result.encounterCount()),

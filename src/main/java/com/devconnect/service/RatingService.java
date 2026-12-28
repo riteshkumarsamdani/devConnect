@@ -8,6 +8,7 @@ import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.RatingRepository;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -23,12 +24,14 @@ public final class RatingService {
     private final AccessPolicy accessPolicy;
     private final ArticleRepository articles;
     private final RatingRepository ratings;
+    private final Clock clock;
 
     public RatingService(
-            AccessPolicy accessPolicy, ArticleRepository articles, RatingRepository ratings) {
+            AccessPolicy accessPolicy, ArticleRepository articles, RatingRepository ratings, Clock clock) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
         this.articles = Objects.requireNonNull(articles, "articles");
         this.ratings = Objects.requireNonNull(ratings, "ratings");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public RatingSummary rate(int articleId, User actor, int score) {
@@ -41,7 +44,7 @@ public final class RatingService {
         if (!article.canBeRatedBy(actor)) {
             throw new ValidationException(SELF_RATING_REFUSED);
         }
-        ratings.saveOrUpdate(new Rating(0, article.id(), actor, score, LocalDateTime.now()));
+        ratings.saveOrUpdate(new Rating(0, article.id(), actor, score, LocalDateTime.now(clock)));
         return ratings.summaryFor(article.id());
     }
 }

@@ -82,7 +82,16 @@ public final class InMemoryUserRepository implements UserRepository {
     @Override
     public void updatePasswordHash(int userId, String passwordHash) {
         User existing = requireExisting(userId);
-        store.users.put(userId, existing.withPasswordHash(passwordHash));
+        store.users.put(
+                userId,
+                new User(
+                        existing.id(),
+                        existing.fullName(),
+                        existing.username(),
+                        existing.email(),
+                        passwordHash,
+                        existing.role(),
+                        existing.active()));
     }
 
     @Override

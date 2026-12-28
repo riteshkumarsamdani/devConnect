@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -166,7 +167,8 @@ class ReviewerMenuTest {
     void selectingReviewQueuePrintsTheQueueAndReturnsToTheMenu() {
         WiredArticles wired = wiredArticles();
         Article saved = wired.service.createArticle(
-                reviewer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
+                ArticleCreationFixtures.user(1, "alice", Role.DEVELOPER),
+                ArticleCreationFixtures.completeDraft(wired.sql.id()));
         ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEW_QUEUE_OPTION, "", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(reviewer());
         ReviewerMenu menu = reviewerMenu(console, session, wired);
@@ -281,7 +283,8 @@ class ReviewerMenuTest {
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
-                        new CategoryService(new AccessPolicy(), wired.categories)));
+                        new CategoryService(new AccessPolicy(), wired.categories),
+                        openArticleFlow(console, wired)));
     }
 
     private static ReviewerFlows reviewerFlows(ScriptedConsoleIO console, WiredArticles wired) {
@@ -313,7 +316,7 @@ class ReviewerMenuTest {
 
     private static VerificationService verificationService(WiredArticles wired) {
         return new VerificationService(
-                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions);
+                new AccessPolicy(), wired.articles, wired.verifications, wired.transactions, Clock.systemUTC());
     }
 
     private static SummaryFlow summaryFlow(ScriptedConsoleIO console) {

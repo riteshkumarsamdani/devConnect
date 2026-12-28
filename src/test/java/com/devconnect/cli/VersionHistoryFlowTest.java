@@ -126,6 +126,26 @@ class VersionHistoryFlowTest {
     }
 
     @Test
+    void cancelAtTheVersionPromptPrintsCancelledAndZeroStaysSilent() {
+        Article current = editToVersionThree(createArticle());
+        ScriptedConsoleIO cancelConsole = new ScriptedConsoleIO("/cancel");
+        ScriptedConsoleIO backConsole = new ScriptedConsoleIO(GO_BACK);
+        VersionHistoryFlow cancelFlow = new VersionHistoryFlow(cancelConsole, wired.service);
+        VersionHistoryFlow backFlow = new VersionHistoryFlow(backConsole, wired.service);
+
+        cancelFlow.run(developer, current);
+        backFlow.run(developer, current);
+
+        String cancelled = cancelConsole.capturedOutput();
+        String silentBack = backConsole.capturedOutput();
+        assertTrue(cancelled.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(cancelled.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(silentBack.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(cancelled.contains("at com.devconnect"));
+        assertFalse(silentBack.contains("at com.devconnect"));
+    }
+
+    @Test
     void adminIsRefusedBeforeTheVersionPrompt() {
         Article current = createArticle();
         ScriptedConsoleIO console = new ScriptedConsoleIO();

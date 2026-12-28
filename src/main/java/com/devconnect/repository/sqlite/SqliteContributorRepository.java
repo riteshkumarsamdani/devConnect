@@ -8,6 +8,7 @@ import com.devconnect.infra.SqlExecutor;
 import com.devconnect.repository.ContributorRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -29,9 +30,11 @@ public final class SqliteContributorRepository implements ContributorRepository 
     private static final int ACTIVE_FLAG = 1;
 
     private final SqlExecutor sqlExecutor;
+    private final Clock clock;
 
-    public SqliteContributorRepository(ConnectionProvider connectionProvider) {
+    public SqliteContributorRepository(ConnectionProvider connectionProvider, Clock clock) {
         this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Override
@@ -41,7 +44,7 @@ public final class SqliteContributorRepository implements ContributorRepository 
                 "The article contributor could not be saved.",
                 articleId,
                 userId,
-                storedTime(LocalDateTime.now()));
+                storedTime(LocalDateTime.now(clock)));
     }
 
     @Override

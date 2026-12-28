@@ -47,7 +47,7 @@ class FrequentProblemsFlowTest {
                 1, "Nightly batch deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.of(4.5), 2, 3);
         ArticleSummary unrated = new ArticleSummary(
                 2, "Alpha deadlock", "SQL", VerificationStatus.UNVERIFIED, Optional.empty(), 0, 1);
-        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("", "");
         FrequentProblemsFlow flow = frequentProblemsFlow(
                 console, new FixedEncounterRepository(List.of(rated, unrated)));
 
@@ -55,9 +55,9 @@ class FrequentProblemsFlowTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
-        assertTrue(printed.contains("Nightly batch deadlock | SQL        | 3          | 4.5        | UNVERIFIED"));
-        assertTrue(printed.contains("Alpha deadlock         | SQL        | 1          |            | UNVERIFIED"));
+        assertTrue(printed.contains("ID | Title                  | Technology | Encounters | Avg rating | Status"));
+        assertTrue(printed.contains("1  | Nightly batch deadlock | SQL        | 3          | 4.5        | UNVERIFIED"));
+        assertTrue(printed.contains("2  | Alpha deadlock         | SQL        | 1          |            | UNVERIFIED"));
         assertFalse(printed.contains("0.0"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
@@ -99,7 +99,7 @@ class FrequentProblemsFlowTest {
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.EMPTY_MESSAGE));
         assertFalse(printed.contains(FrequentProblemsFlow.HEADING));
-        assertFalse(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
+        assertFalse(printed.contains("ID | Title                  | Technology | Encounters | Avg rating | Status"));
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -127,14 +127,31 @@ class FrequentProblemsFlowTest {
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
-                        new CategoryService(new AccessPolicy(), wired.categories));
+                        new CategoryService(new AccessPolicy(), wired.categories),
+                        openArticleFlow(console, wired));
 
         flow.run(admin);
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains("Developer or reviewer permission is required."));
         assertFalse(printed.contains(FrequentProblemsFlow.HEADING));
-        assertFalse(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
+        assertFalse(printed.contains("ID | Title                  | Technology | Encounters | Avg rating | Status"));
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void cancelAtTheTechnologyPromptPrintsCancelledWithoutQuerying() {
+        RecordingEncounterRepository encounters = new RecordingEncounterRepository();
+        ScriptedConsoleIO console = new ScriptedConsoleIO("/cancel");
+        FrequentProblemsFlow flow = frequentProblemsFlow(console, encounters);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(encounters.wasCalled());
         assertFalse(printed.contains("Exception"));
         assertFalse(printed.contains("at com.devconnect"));
     }
@@ -160,8 +177,23 @@ class FrequentProblemsFlowTest {
                         ArticleCreationFixtures.wiredArticles().articles,
                         encounters,
                         Clock.systemDefaultZone());
+        WiredArticles wired = ArticleCreationFixtures.wiredArticles();
         return new FrequentProblemsFlow(
-                console, encounterService, new CategoryService(new AccessPolicy(), categories));
+                console,
+                encounterService,
+                new CategoryService(new AccessPolicy(), categories),
+                openArticleFlow(console, wired));
+    }
+
+    private static OpenArticleFlow openArticleFlow(ScriptedConsoleIO console, WiredArticles wired) {
+        return new OpenArticleFlow(
+                console,
+                wired.service,
+                new ArticleView(),
+                new EditArticleFlow(console, wired.service),
+                new VersionHistoryFlow(console, wired.service),
+                wired.ratingService,
+                wired.encounterService);
     }
 
     private String choiceFor(Category category) {

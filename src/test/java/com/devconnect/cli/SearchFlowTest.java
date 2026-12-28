@@ -383,6 +383,22 @@ class SearchFlowTest {
         }
     }
 
+    @Test
+    void cancelAtTheKeywordPromptPrintsCancelledAndDoesNotSearch() {
+        RecordingSearchRepository searches = new RecordingSearchRepository();
+        ScriptedConsoleIO console = new ScriptedConsoleIO("/cancel");
+        SearchFlow flow = searchFlow(console, searches);
+
+        flow.run(developer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertFalse(searches.wasCalled());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
     private static final class RecordingSearchRepository implements SearchRepository {
 
         private SearchCriteria lastCriteria;

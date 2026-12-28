@@ -358,7 +358,7 @@ class EncounterServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
             reject();
             return List.of();
         }

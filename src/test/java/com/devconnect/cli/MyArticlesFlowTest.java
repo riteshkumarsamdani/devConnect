@@ -1,5 +1,6 @@
 package com.devconnect.cli;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -204,7 +205,7 @@ class MyArticlesFlowTest {
                 wired.ratings,
                 wired.encounters,
                 transactions,
-                new ArticleRevisionWriter(articles, wired.articleVersions, wired.contributors, transactions));
+                new ArticleRevisionWriter(articles, wired.articleVersions, wired.contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
     }
 
     private Article createNamed(User author, String title) {
@@ -283,7 +284,7 @@ class MyArticlesFlowTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
             throw new DataAccessException("Articles could not be loaded.");
         }
 

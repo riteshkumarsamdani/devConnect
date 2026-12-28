@@ -196,17 +196,17 @@ class UserAdminServiceTest {
     }
 
     @Test
-    void soleActiveAdminCannotBeDemotedToDeveloperOrReviewer() {
+    void deactivatedAdminCannotDemoteTheLastActiveAdmin() {
         User ann = saveUser("Ann Admin", "ann", "ann@devconnect.local", Role.ADMIN, true);
         User dan = saveUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN, false);
 
-        ValidationException toDeveloper = assertThrows(
-                ValidationException.class, () -> userAdminService.changeRole(dan, ann.id(), Role.DEVELOPER));
-        ValidationException toReviewer = assertThrows(
-                ValidationException.class, () -> userAdminService.changeRole(dan, ann.id(), Role.REVIEWER));
+        AuthorizationException toDeveloper = assertThrows(
+                AuthorizationException.class, () -> userAdminService.changeRole(dan, ann.id(), Role.DEVELOPER));
+        AuthorizationException toReviewer = assertThrows(
+                AuthorizationException.class, () -> userAdminService.changeRole(dan, ann.id(), Role.REVIEWER));
 
-        assertEquals("The last active administrator cannot be demoted", toDeveloper.getMessage());
-        assertEquals("The last active administrator cannot be demoted", toReviewer.getMessage());
+        assertEquals(AccessPolicy.ACCOUNT_INACTIVE, toDeveloper.getMessage());
+        assertEquals(AccessPolicy.ACCOUNT_INACTIVE, toReviewer.getMessage());
         assertEquals(Role.ADMIN, users.findById(ann.id()).orElseThrow().role());
     }
 
@@ -322,14 +322,14 @@ class UserAdminServiceTest {
     }
 
     @Test
-    void soleActiveAdminCannotBeDeactivated() {
+    void deactivatedAdminCannotDeactivateTheLastActiveAdmin() {
         User ann = saveUser("Ann Admin", "ann", "ann@devconnect.local", Role.ADMIN, true);
         User dan = saveUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN, false);
 
-        ValidationException exception =
-                assertThrows(ValidationException.class, () -> userAdminService.setActive(dan, ann.id(), false));
+        AuthorizationException exception =
+                assertThrows(AuthorizationException.class, () -> userAdminService.setActive(dan, ann.id(), false));
 
-        assertEquals("The last active administrator cannot be deactivated", exception.getMessage());
+        assertEquals(AccessPolicy.ACCOUNT_INACTIVE, exception.getMessage());
         assertTrue(users.findById(ann.id()).orElseThrow().active());
     }
 

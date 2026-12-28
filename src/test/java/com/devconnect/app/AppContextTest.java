@@ -36,7 +36,6 @@ class AppContextTest {
             assertEquals(Role.DEVELOPER, authenticated.role());
             assertTrue(context.session().isSignedIn());
             assertSame(authenticated, context.session().getCurrentUser().orElseThrow());
-            assertNotNull(context.accessPolicy());
             assertNotNull(context.demoDataService());
             assertNotNull(context.articleService());
             assertNotNull(context.ratingService());

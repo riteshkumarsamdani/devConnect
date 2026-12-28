@@ -1,5 +1,6 @@
 package com.devconnect.service;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -135,7 +136,7 @@ class RatingServiceTest {
     void adminCannotRateBeforeAnyRepositoryCall() {
         RejectingArticleRepository articles = new RejectingArticleRepository();
         RejectingRatingRepository ratings = new RejectingRatingRepository();
-        RatingService rejectingService = new RatingService(new AccessPolicy(), articles, ratings);
+        RatingService rejectingService = new RatingService(new AccessPolicy(), articles, ratings, Clock.systemUTC());
 
         AuthorizationException exception =
                 assertThrows(AuthorizationException.class, () -> rejectingService.rate(1, admin, 4));
@@ -149,7 +150,7 @@ class RatingServiceTest {
     void nullActorCannotRateBeforeAnyRepositoryCall() {
         RejectingArticleRepository articles = new RejectingArticleRepository();
         RejectingRatingRepository ratings = new RejectingRatingRepository();
-        RatingService rejectingService = new RatingService(new AccessPolicy(), articles, ratings);
+        RatingService rejectingService = new RatingService(new AccessPolicy(), articles, ratings, Clock.systemUTC());
 
         ValidationException exception =
                 assertThrows(ValidationException.class, () -> rejectingService.rate(1, null, 4));
@@ -229,7 +230,7 @@ class RatingServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
             reject();
             return List.of();
         }

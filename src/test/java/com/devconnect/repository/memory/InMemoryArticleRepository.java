@@ -168,9 +168,10 @@ public final class InMemoryArticleRepository implements ArticleRepository {
     }
 
     @Override
-    public List<ReviewQueueItem> findUnverified() {
+    public List<ReviewQueueItem> findUnverified(int reviewerId) {
         return store.articles.values().stream()
                 .filter(article -> article.status() == VerificationStatus.UNVERIFIED)
+                .filter(article -> article.author().id() != reviewerId)
                 .sorted(Comparator.comparing(Article::updatedAt).thenComparingInt(Article::id))
                 .map(InMemoryArticleRepository::reviewQueueItem)
                 .toList();

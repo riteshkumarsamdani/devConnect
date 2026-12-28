@@ -1,6 +1,8 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,6 +29,7 @@ import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.repository.TagRepository;
 import com.devconnect.repository.memory.ImmediateTransactionManager;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -753,6 +756,11 @@ class ArticleServiceTest {
         assertEquals(List.of("deadlock", "locking"), updated.tags().stream().map(Tag::name).toList());
         assertEquals(List.of(savedReviewer.fullName()),
                 wired.service.getArticleDetails(savedDeveloper, saved.id()).contributorNames());
+        String previousSnapshot = ArticleSnapshotFormatter.format(saved);
+        String updatedSnapshot = ArticleSnapshotFormatter.format(updated);
+        assertNotEquals(previousSnapshot, updatedSnapshot);
+        assertTrue(updatedSnapshot.contains("Tags: deadlock, locking"));
+        assertFalse(updatedSnapshot.contains("stored-hash-"));
     }
 
     @Test
@@ -1026,7 +1034,7 @@ class ArticleServiceTest {
                         articles,
                         wired.articleVersions,
                         wired.contributors,
-                        new ImmediateTransactionManager()));
+                        new ImmediateTransactionManager(), Clock.systemUTC()), Clock.systemUTC());
     }
 
     private static ArticleEdit editedTitle(String title) {
@@ -1074,7 +1082,7 @@ class ArticleServiceTest {
                         wired.articles,
                         wired.articleVersions,
                         wired.contributors,
-                        new ImmediateTransactionManager()));
+                        new ImmediateTransactionManager(), Clock.systemUTC()), Clock.systemUTC());
     }
 
     private static ArticleVersion historyRow(int articleId, User editor) {
@@ -1152,8 +1160,8 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
-            return delegate.findUnverified();
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
+            return delegate.findUnverified(reviewerId);
         }
 
         @Override
@@ -1222,8 +1230,8 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
-            return delegate.findUnverified();
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
+            return delegate.findUnverified(reviewerId);
         }
 
         @Override
@@ -1292,8 +1300,8 @@ class ArticleServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
-            return delegate.findUnverified();
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
+            return delegate.findUnverified(reviewerId);
         }
 
         @Override

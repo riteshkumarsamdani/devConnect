@@ -23,6 +23,7 @@ public final class AuthService {
     static final String INVALID_CREDENTIALS = "Invalid username or password";
     static final String ACCOUNT_DEACTIVATED = "This account is deactivated. Contact an administrator.";
     static final String CURRENT_PASSWORD_INCORRECT = "Current password is incorrect.";
+    static final String NEW_PASSWORD_MUST_DIFFER = "New password must be different from the current password.";
     private static final String USER_REQUIRED = "User is required.";
     private static final String FULL_NAME_REQUIRED = "Full name is required.";
     private static final String USERNAME_REQUIRED = "Username is required.";
@@ -86,7 +87,15 @@ public final class AuthService {
             if (!passwordHasher.matches(currentPassword, stored.passwordHash())) {
                 throw new ValidationException(CURRENT_PASSWORD_INCORRECT);
             }
+            if (Arrays.equals(currentPassword, newPassword)) {
+                throw new ValidationException(NEW_PASSWORD_MUST_DIFFER);
+            }
             users.updatePasswordHash(stored.id(), passwordHasher.hash(newPassword));
+            User reloaded = users.findById(stored.id())
+                    .orElseThrow(() -> new NotFoundException("User " + stored.id() + " was not found."));
+            if (session.getCurrentUser().filter(user -> user.id() == stored.id()).isPresent()) {
+                session.login(reloaded);
+            }
         } finally {
             wipe(currentPassword);
             wipe(newPassword);

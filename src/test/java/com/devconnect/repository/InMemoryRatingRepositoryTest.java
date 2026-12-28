@@ -63,11 +63,11 @@ class InMemoryRatingRepositoryTest {
     }
 
     @Test
-    void mutatingAReturnedRatingDoesNotChangeTheStoredScore() {
-        Rating saved = ratings.saveOrUpdate(new Rating(0, 10, alice, 3, UPDATED_AT));
+    void saveOrUpdateReplacesTheStoredScore() {
+        ratings.saveOrUpdate(new Rating(0, 10, alice, 3, UPDATED_AT));
 
-        saved.updateScore(1);
+        ratings.saveOrUpdate(new Rating(0, 10, alice, 1, UPDATED_AT.plusHours(1)));
 
-        assertEquals(3.0, ratings.summaryFor(10).averageScore().orElseThrow());
+        assertEquals(1.0, ratings.summaryFor(10).averageScore().orElseThrow());
     }
 }

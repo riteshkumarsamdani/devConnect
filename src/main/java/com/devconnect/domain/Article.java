@@ -23,7 +23,7 @@ public final class Article {
     private final String environment;
     private final String rootCause;
     private final String troubleshootingSteps;
-    private VerificationStatus status;
+    private final VerificationStatus status;
     private final User author;
     private final int currentVersion;
     private final LocalDateTime createdAt;
@@ -62,7 +62,7 @@ public final class Article {
         this.updatedAt = requireTime(updatedAt, "Article update time is required.");
         this.solutions = copySolutions(solutions);
         this.tags = copyTags(tags);
-        this.contributors = copyContributors(contributors, this.author);
+        this.contributors = Collections.unmodifiableSet(copyContributors(contributors, this.author));
     }
 
     public int id() {
@@ -122,7 +122,7 @@ public final class Article {
     }
 
     public Set<User> contributors() {
-        return Collections.unmodifiableSet(new LinkedHashSet<>(contributors));
+        return contributors;
     }
 
     public boolean isAuthoredBy(User user) {
@@ -140,20 +140,6 @@ public final class Article {
 
     public boolean canBeRatedBy(User user) {
         return user != null && user.canAuthor() && !isAuthoredBy(user);
-    }
-
-    public void resetToUnverified() {
-        this.status = VerificationStatus.UNVERIFIED;
-    }
-
-    public void addContributor(User contributor) {
-        if (contributor == null) {
-            throw new ValidationException("Contributor is required.");
-        }
-        if (isAuthoredBy(contributor)) {
-            throw new ValidationException("The article author cannot be added as a contributor.");
-        }
-        contributors.add(contributor);
     }
 
     /**

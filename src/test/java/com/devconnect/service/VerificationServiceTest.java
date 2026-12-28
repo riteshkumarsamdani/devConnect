@@ -22,6 +22,7 @@ import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.ArticleRepository;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -128,7 +129,7 @@ class VerificationServiceTest {
     void reviewerVerifiesAnotherUsersArticle() {
         Article saved = createNamed(developer, "Nightly batch deadlock");
         Article before = reload(saved);
-        LocalDateTime startedAt = LocalDateTime.now().minusSeconds(1);
+        LocalDateTime startedAt = LocalDateTime.now(Clock.systemUTC()).minusSeconds(1);
 
         Verification recorded = verificationService.setStatus(
                 reviewer, saved.id(), VerificationStatus.VERIFIED, VERIFY_NOTE);
@@ -280,7 +281,7 @@ class VerificationServiceTest {
 
     private VerificationService verificationService(ArticleRepository articles) {
         return new VerificationService(
-                new AccessPolicy(), articles, wired.verifications, wired.transactions);
+                new AccessPolicy(), articles, wired.verifications, wired.transactions, Clock.systemUTC());
     }
 
     private Article createNamed(User author, String title) {
@@ -403,7 +404,7 @@ class VerificationServiceTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
             findUnverifiedCalls++;
             throw new AssertionError("findUnverified must not be called before authorization.");
         }

@@ -32,6 +32,7 @@ import com.devconnect.repository.sqlite.SqliteEncounterRepository;
 import com.devconnect.repository.sqlite.SqliteRatingRepository;
 import com.devconnect.repository.sqlite.SqliteVerificationRepository;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,8 +84,8 @@ class SearchIT {
                 new ArticleRevisionWriter(
                         articles,
                         articleVersions,
-                        new SqliteContributorRepository(connectionProvider),
-                        transactionManager));
+                        new SqliteContributorRepository(connectionProvider, Clock.systemUTC()),
+                        transactionManager, Clock.systemUTC()), Clock.systemUTC());
         ratings = new SqliteRatingRepository(connectionProvider);
         encounters = new SqliteEncounterRepository(connectionProvider);
         searchService = new SearchService(new AccessPolicy(), new SqliteSearchRepository(connectionProvider));

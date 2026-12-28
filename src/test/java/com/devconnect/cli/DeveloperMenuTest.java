@@ -148,7 +148,7 @@ class DeveloperMenuTest {
         Article saved = wired.service.createArticle(
                 developer(), ArticleCreationFixtures.completeDraft(wired.sql.id()));
         wired.encounterService.logEncounter(saved.id(), ArticleCreationFixtures.user(4, "bob", Role.DEVELOPER));
-        ScriptedConsoleIO console = new ScriptedConsoleIO(FREQUENT_PROBLEMS_OPTION, "", SIGN_OUT_OPTION);
+        ScriptedConsoleIO console = new ScriptedConsoleIO(FREQUENT_PROBLEMS_OPTION, "", "", SIGN_OUT_OPTION);
         SessionContext session = signedInSession(developer());
         DeveloperMenu menu = developerMenu(console, session, wired);
 
@@ -156,7 +156,7 @@ class DeveloperMenuTest {
 
         String printed = console.capturedOutput();
         assertTrue(printed.contains(FrequentProblemsFlow.HEADING));
-        assertTrue(printed.contains("Title                  | Technology | Encounters | Avg rating | Status"));
+        assertTrue(printed.contains("ID | Title                  | Technology | Encounters | Avg rating | Status"));
         assertTrue(printed.contains(saved.title()));
         assertEquals(2, countOccurrences(printed, DeveloperMenu.TITLE));
         assertFalse(session.isSignedIn());
@@ -210,7 +210,8 @@ class DeveloperMenuTest {
                 new FrequentProblemsFlow(
                         console,
                         wired.encounterService,
-                        new CategoryService(new AccessPolicy(), wired.categories)));
+                        new CategoryService(new AccessPolicy(), wired.categories),
+                        openArticleFlow(console, wired)));
     }
 
     private static OpenArticleFlow openArticleFlow(ScriptedConsoleIO console, WiredArticles wired) {

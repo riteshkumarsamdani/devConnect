@@ -68,35 +68,6 @@ class ArticleTest {
     }
 
     @Test
-    void resetToUnverifiedClearsAVerifiedStatus() {
-        Article article = DomainFixtures.verifiedArticleBy(DomainFixtures.developer());
-
-        article.resetToUnverified();
-
-        assertEquals(VerificationStatus.UNVERIFIED, article.status());
-    }
-
-    @Test
-    void addContributorIgnoresARepeatedContributor() {
-        Article article = DomainFixtures.articleBy(DomainFixtures.developer());
-        User editor = DomainFixtures.otherReviewer();
-
-        article.addContributor(editor);
-        article.addContributor(editor);
-
-        assertEquals(1, article.contributors().size());
-        assertTrue(article.contributors().contains(editor));
-    }
-
-    @Test
-    void addContributorRefusesTheAuthor() {
-        User author = DomainFixtures.developer();
-        Article article = DomainFixtures.articleBy(author);
-
-        assertThrows(ValidationException.class, () -> article.addContributor(author));
-    }
-
-    @Test
     void constructorRefusesTheAuthorAsAContributor() {
         User author = DomainFixtures.developer();
 
@@ -148,8 +119,8 @@ class ArticleTest {
 
     @Test
     void solutionsAndContributorsAreReturnedAsUnmodifiableCopies() {
-        Article article = DomainFixtures.articleBy(DomainFixtures.developer());
-        article.addContributor(DomainFixtures.otherReviewer());
+        Article article = articleWithContributors(
+                DomainFixtures.developer(), Set.of(DomainFixtures.otherReviewer()));
 
         assertThrows(
                 UnsupportedOperationException.class,

@@ -231,10 +231,10 @@ class ReportServiceTest {
                     ratings,
                     encounters,
                     transactions,
-                    new ArticleRevisionWriter(articles, articleVersions, contributors, transactions));
+                    new ArticleRevisionWriter(articles, articleVersions, contributors, transactions, Clock.systemUTC()), Clock.systemUTC());
             this.encounterService = new EncounterService(accessPolicy, articles, encounters, Clock.systemUTC());
             this.verificationService =
-                    new VerificationService(accessPolicy, articles, verifications, transactions);
+                    new VerificationService(accessPolicy, articles, verifications, transactions, Clock.systemUTC());
             this.reportService = new ReportService(accessPolicy, new InMemoryReportRepository(store));
         }
 

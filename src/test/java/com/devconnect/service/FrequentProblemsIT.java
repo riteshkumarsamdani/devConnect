@@ -57,7 +57,7 @@ class FrequentProblemsIT {
         SqliteTagRepository tags = new SqliteTagRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
         SqliteArticleVersionRepository articleVersions = new SqliteArticleVersionRepository(connectionProvider);
-        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider);
+        SqliteContributorRepository contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         SqliteVerificationRepository verifications = new SqliteVerificationRepository(connectionProvider);
         SqliteRatingRepository ratings = new SqliteRatingRepository(connectionProvider);
         SqliteEncounterRepository encounters = new SqliteEncounterRepository(connectionProvider);
@@ -74,9 +74,9 @@ class FrequentProblemsIT {
                 ratings,
                 encounters,
                 transactionManager,
-                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager));
+                new ArticleRevisionWriter(articles, articleVersions, contributors, transactionManager, Clock.systemUTC()), Clock.systemUTC());
         encounterService = new EncounterService(accessPolicy, articles, encounters, Clock.systemDefaultZone());
-        ratingService = new RatingService(accessPolicy, articles, ratings);
+        ratingService = new RatingService(accessPolicy, articles, ratings, Clock.systemUTC());
         alice = users.save(unsavedUser("alice", Role.DEVELOPER));
         bob = users.save(unsavedUser("bob", Role.DEVELOPER));
         rita = users.save(unsavedUser("rita", Role.REVIEWER));

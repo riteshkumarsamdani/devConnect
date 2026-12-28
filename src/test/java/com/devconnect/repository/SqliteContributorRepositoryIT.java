@@ -1,5 +1,6 @@
 package com.devconnect.repository;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -49,7 +50,7 @@ class SqliteContributorRepositoryIT {
         SqliteUserRepository users = new SqliteUserRepository(connectionProvider);
         SqliteCategoryRepository categories = new SqliteCategoryRepository(connectionProvider);
         SqliteArticleRepository articles = new SqliteArticleRepository(connectionProvider);
-        contributors = new SqliteContributorRepository(connectionProvider);
+        contributors = new SqliteContributorRepository(connectionProvider, Clock.systemUTC());
         alice = users.save(RepositoryFixtures.unsavedAlice());
         bob = users.save(RepositoryFixtures.unsavedUser("bob", "bob@devconnect.local"));
         cara = users.save(RepositoryFixtures.unsavedUser("cara", "cara@devconnect.local"));

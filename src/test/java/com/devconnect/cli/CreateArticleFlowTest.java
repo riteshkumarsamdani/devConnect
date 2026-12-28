@@ -156,6 +156,38 @@ class CreateArticleFlowTest {
     }
 
     @Test
+    void indentedFirstSnippetLineIsPersistedWithoutTrimming() {
+        ScriptedConsoleIO console = new ScriptedConsoleIO(
+                "Nightly batch deadlock",
+                "1",
+                "Two updates wait on each other.",
+                "PostgreSQL 16",
+                "Lock order differs between jobs.",
+                "Lock the parent row first.",
+                "deadlock",
+                "",
+                "Lock tables in a fixed order",
+                "Acquire locks from parent to child.",
+                "y",
+                "SQL",
+                "    LOCK TABLE accounts;",
+                "END",
+                "Lock parent first.",
+                "n",
+                "n");
+        CreateArticleFlow flow = new CreateArticleFlow(console, wired.service, categoryService());
+
+        flow.run(developer);
+
+        Article saved = wired.articles.findById(1).orElseThrow();
+        assertEquals(
+                "    LOCK TABLE accounts;",
+                saved.solutions().getFirst().snippets().getFirst().codeText());
+        assertTrue(console.capturedOutput().contains(CreateArticleFlow.SAVED_PREFIX + saved.id()));
+        assertFalse(console.capturedOutput().contains("at com.devconnect"));
+    }
+
+    @Test
     void abandonedCreateArticleOnEndOfInputPropagatesAndWritesNothing() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(
                 "Nightly batch deadlock",

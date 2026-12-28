@@ -23,6 +23,7 @@ import com.devconnect.service.AccessPolicy;
 import com.devconnect.service.ArticleCreationFixtures;
 import com.devconnect.service.ArticleCreationFixtures.WiredArticles;
 import com.devconnect.service.VerificationService;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +75,21 @@ class ReviewQueueFlowTest {
         assertFalse(printed.contains(verified.title()));
         assertFalse(printed.contains("stored-hash-"));
         assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
+    void reviewerOwnUnverifiedArticleIsOmittedFromTheQueue() {
+        Article own = createNamed(reviewer, "Reviewer own unverified");
+        Article other = createNamed(developer, "Developer unverified");
+        ScriptedConsoleIO console = new ScriptedConsoleIO("");
+        ReviewQueueFlow flow = reviewQueueFlow(console, wired.articles);
+
+        flow.run(reviewer);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(other.title()));
+        assertFalse(printed.contains(own.title()));
         assertFalse(printed.contains("at com.devconnect"));
     }
 
@@ -185,7 +201,7 @@ class ReviewQueueFlowTest {
                 new AccessPolicy(),
                 articles,
                 wired.verifications,
-                wired.transactions);
+                wired.transactions, Clock.systemUTC());
         VerifyArticleFlow verifyArticleFlow =
                 new VerifyArticleFlow(console, wired.service, verificationService, new ArticleView());
         return new ReviewQueueFlow(console, verificationService, verifyArticleFlow);
@@ -278,7 +294,7 @@ class ReviewQueueFlowTest {
         }
 
         @Override
-        public List<ReviewQueueItem> findUnverified() {
+        public List<ReviewQueueItem> findUnverified(int reviewerId) {
             throw new DataAccessException("Articles could not be loaded.");
         }
 

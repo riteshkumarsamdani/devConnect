@@ -168,6 +168,22 @@ class ManageCategoriesFlowTest {
     }
 
     @Test
+    void cancelAtTheCategoryNumberPromptPrintsCancelled() {
+        categories.save(new Category(0, "SQL"));
+        ScriptedConsoleIO console = new ScriptedConsoleIO(RENAME_OPTION, "/back", BACK_OPTION);
+        ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);
+
+        flow.run(admin);
+
+        String printed = console.capturedOutput();
+        assertTrue(printed.contains(InputCancel.FLOW_CANCEL_HINT));
+        assertTrue(printed.contains(InputCancel.CANCELLED_MESSAGE));
+        assertEquals("SQL", categories.findByName("SQL").orElseThrow().name());
+        assertFalse(printed.contains("Exception"));
+        assertFalse(printed.contains("at com.devconnect"));
+    }
+
+    @Test
     void developerIsRefusedWithoutSubmenuOrStackTrace() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
         ManageCategoriesFlow flow = new ManageCategoriesFlow(console, categoryService);

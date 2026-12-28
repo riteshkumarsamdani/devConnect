@@ -36,19 +36,8 @@ class RatingTest {
     }
 
     @Test
-    void updateScoreRejectsValuesOutsideTheAllowedRange() {
-        Rating rating = ratingWithScore(3);
-
-        assertThrows(ValidationException.class, () -> rating.updateScore(0));
-        assertThrows(ValidationException.class, () -> rating.updateScore(6));
-        assertEquals(3, rating.score());
-    }
-
-    @Test
-    void updateScoreAcceptsAValidReplacement() {
-        Rating rating = ratingWithScore(2);
-
-        rating.updateScore(4);
+    void constructorKeepsTheAssignedScore() {
+        Rating rating = ratingWithScore(4);
 
         assertEquals(4, rating.score());
     }

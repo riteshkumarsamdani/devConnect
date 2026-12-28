@@ -28,6 +28,16 @@ final class ConsolePrompts {
         }
     }
 
+    static String readCancellableLine(ConsoleIO console, String prompt) {
+        String value = console.readLine(prompt);
+        abortIfCancelled(value);
+        return value;
+    }
+
+    static String readCancellableOptional(ConsoleIO console, String prompt) {
+        return readCancellableLine(console, prompt).trim();
+    }
+
     static boolean readYesNo(ConsoleIO console, String prompt, String invalidMessage) {
         while (true) {
             String rawAnswer = console.readLine(prompt);

@@ -290,7 +290,7 @@ class SqliteArticleRepositoryIT {
         int earlierId =
                 articles.insert(namedArticle("Earlier unverified", bob, CREATED_AT, VerificationStatus.UNVERIFIED));
 
-        List<ReviewQueueItem> unverified = articles.findUnverified();
+        List<ReviewQueueItem> unverified = articles.findUnverified(UNKNOWN_ID);
 
         assertEquals(2, unverified.size());
         assertEquals(
@@ -301,6 +301,20 @@ class SqliteArticleRepositoryIT {
                 unverified.get(1));
         assertTrue(unverified.stream().noneMatch(item -> item.id() == verifiedId));
         assertTrue(unverified.stream().noneMatch(item -> item.title().equals("Verified article")));
+    }
+
+    @Test
+    void findUnverifiedOmitsArticlesAuthoredByTheReviewer() {
+        int aliceArticle = articles.insert(
+                namedArticle("Alice unverified", alice, CREATED_AT, VerificationStatus.UNVERIFIED));
+        int bobArticle = articles.insert(
+                namedArticle("Bob unverified", bob, UPDATED_AT, VerificationStatus.UNVERIFIED));
+
+        List<ReviewQueueItem> unverified = articles.findUnverified(alice.id());
+
+        assertEquals(1, unverified.size());
+        assertEquals(bobArticle, unverified.getFirst().id());
+        assertTrue(unverified.stream().noneMatch(item -> item.id() == aliceArticle));
     }
 
     @Test

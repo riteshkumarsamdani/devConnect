@@ -53,16 +53,19 @@ public final class SearchFlow {
     }
 
     public void run(User signedInUser) {
+        console.print(InputCancel.FLOW_CANCEL_HINT);
         try {
-            String keyword = console.readOptional(KEYWORD_PROMPT);
+            String keyword = ConsolePrompts.readCancellableOptional(console, KEYWORD_PROMPT);
             Optional<Integer> categoryId = readCategoryId(signedInUser);
-            String tag = console.readOptional(TAG_PROMPT);
+            String tag = ConsolePrompts.readCancellableOptional(console, TAG_PROMPT);
             Optional<VerificationStatus> status = readStatus();
             List<ArticleSummary> results = searchService.search(
                     signedInUser,
                     new SearchCriteria(keyword, categoryId.orElse(null), tag, status.orElse(null)));
             printResults(results);
             openSelectedResult(signedInUser, results);
+        } catch (InputCancel.CancelledInputException cancelled) {
+            InputCancel.printCancelled(console);
         } catch (ValidationException | AuthorizationException | DataAccessException failure) {
             console.print(failure.getMessage());
             console.print("");
@@ -89,7 +92,7 @@ public final class SearchFlow {
         }
         printCategories(available);
         while (true) {
-            String rawChoice = console.readOptional(TECHNOLOGY_PROMPT);
+            String rawChoice = ConsolePrompts.readCancellableOptional(console, TECHNOLOGY_PROMPT);
             if (rawChoice.isEmpty()) {
                 return Optional.empty();
             }
@@ -125,7 +128,7 @@ public final class SearchFlow {
         console.print(VERIFIED_STATUS_OPTION);
         console.print(UNVERIFIED_STATUS_OPTION);
         while (true) {
-            String rawChoice = console.readOptional(STATUS_PROMPT);
+            String rawChoice = ConsolePrompts.readCancellableOptional(console, STATUS_PROMPT);
             if (rawChoice.isEmpty() || "1".equals(rawChoice)) {
                 return Optional.empty();
             }

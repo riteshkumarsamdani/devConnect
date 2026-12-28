@@ -1,5 +1,6 @@
 package com.devconnect.service;
 
+import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +73,7 @@ class UserAdminIT {
         passwordHasher = new Pbkdf2PasswordHasher();
         userAdminService = new UserAdminService(accessPolicy, users, passwordHasher);
         verificationService = new VerificationService(
-                accessPolicy, articles, verifications, transactionManager);
+                accessPolicy, articles, verifications, transactionManager, Clock.systemUTC());
         articleService = new ArticleService(
                 accessPolicy,
                 new ArticleValidator(categories),
@@ -87,8 +88,8 @@ class UserAdminIT {
                 new ArticleRevisionWriter(
                         articles,
                         articleVersions,
-                        new SqliteContributorRepository(connectionProvider),
-                        transactionManager));
+                        new SqliteContributorRepository(connectionProvider, Clock.systemUTC()),
+                        transactionManager, Clock.systemUTC()), Clock.systemUTC());
         session = new SessionContext();
         authService = new AuthService(users, passwordHasher, session);
         sql = categories.findByName("SQL").orElseThrow();
@@ -134,11 +135,13 @@ class UserAdminIT {
 
     @Test
     void promotedDeveloperCanSignInAndGetsReviewerPermissions() {
+        users.updateActive(bob.id(), true);
         userAdminService.changeRole(admin, bob.id(), Role.REVIEWER);
 
         User reloadedBob = users.findById(bob.id()).orElseThrow();
 
         assertEquals(Role.REVIEWER, reloadedBob.role());
+        assertTrue(reloadedBob.active());
         assertDoesNotThrow(() -> accessPolicy.requireReviewer(reloadedBob));
     }
 
@@ -164,18 +167,18 @@ class UserAdminIT {
     }
 
     @Test
-    void soleActiveAdminCannotBeDemotedAgainstSqlite() {
+    void deactivatedAdminCannotDemoteTheLastActiveAdminAgainstSqlite() {
         User deactivatedAdmin =
                 users.save(unsavedUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN));
         users.updateActive(deactivatedAdmin.id(), false);
         deactivatedAdmin = deactivatedAdmin.withActive(false);
 
         User actor = deactivatedAdmin;
-        ValidationException exception = assertThrows(
-                ValidationException.class,
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
                 () -> userAdminService.changeRole(actor, admin.id(), Role.DEVELOPER));
 
-        assertEquals("The last active administrator cannot be demoted", exception.getMessage());
+        assertEquals("This account is deactivated.", exception.getMessage());
         assertEquals(Role.ADMIN, users.findById(admin.id()).orElseThrow().role());
     }
 
@@ -242,17 +245,17 @@ class UserAdminIT {
     }
 
     @Test
-    void soleActiveAdminCannotBeDeactivatedAgainstSqlite() {
+    void deactivatedAdminCannotDeactivateTheLastActiveAdminAgainstSqlite() {
         User deactivatedAdmin =
                 users.save(unsavedUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN));
         users.updateActive(deactivatedAdmin.id(), false);
         deactivatedAdmin = deactivatedAdmin.withActive(false);
 
         User actor = deactivatedAdmin;
-        ValidationException exception = assertThrows(
-                ValidationException.class, () -> userAdminService.setActive(actor, admin.id(), false));
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class, () -> userAdminService.setActive(actor, admin.id(), false));
 
-        assertEquals("The last active administrator cannot be deactivated", exception.getMessage());
+        assertEquals("This account is deactivated.", exception.getMessage());
         assertTrue(users.findById(admin.id()).orElseThrow().active());
     }
 

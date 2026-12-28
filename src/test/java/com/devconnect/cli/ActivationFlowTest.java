@@ -128,7 +128,7 @@ class ActivationFlowTest {
     }
 
     @Test
-    void lastActiveAdminDeactivationPrintsRefusalWithoutStackTrace() {
+    void deactivatedAdminDeactivationPrintsRefusalWithoutStackTrace() {
         User ann = saveUser("Ann Admin", "ann", "ann@devconnect.local", Role.ADMIN, true);
         User dan = saveUser("Dan Admin", "dan", "dan@devconnect.local", Role.ADMIN, false);
         users.updateRole(admin.id(), Role.DEVELOPER);
@@ -138,7 +138,7 @@ class ActivationFlowTest {
         flow.run(dan);
 
         String printed = console.capturedOutput();
-        assertTrue(printed.contains("The last active administrator cannot be deactivated"));
+        assertTrue(printed.contains("This account is deactivated."));
         assertTrue(users.findById(ann.id()).orElseThrow().active());
         assertFalse(printed.contains("Account updated:"));
         assertFalse(printed.contains("Exception"));
