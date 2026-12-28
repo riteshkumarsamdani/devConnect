@@ -69,7 +69,8 @@ class UserAdminIT {
         SqliteVerificationRepository verifications = new SqliteVerificationRepository(connectionProvider);
         JdbcTransactionManager transactionManager = new JdbcTransactionManager(connectionProvider);
         accessPolicy = new AccessPolicy();
-        userAdminService = new UserAdminService(accessPolicy, users);
+        passwordHasher = new Pbkdf2PasswordHasher();
+        userAdminService = new UserAdminService(accessPolicy, users, passwordHasher);
         verificationService = new VerificationService(
                 accessPolicy, articles, verifications, transactionManager);
         articleService = new ArticleService(
@@ -89,7 +90,6 @@ class UserAdminIT {
                         new SqliteContributorRepository(connectionProvider),
                         transactionManager));
         session = new SessionContext();
-        passwordHasher = new Pbkdf2PasswordHasher();
         authService = new AuthService(users, passwordHasher, session);
         sql = categories.findByName("SQL").orElseThrow();
         admin = users.save(unsavedUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN));

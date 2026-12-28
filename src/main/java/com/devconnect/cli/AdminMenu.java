@@ -7,9 +7,9 @@ import java.util.Objects;
 
 /**
  * Signed-in menu for administration. Admin accounts do not receive article authoring or review options.
- * Exposes user administration through View all users, Change user role, and Activate or deactivate user,
- * category administration through Manage categories, article listing through View all articles,
- * and the knowledge-base summary.
+ * Exposes user administration through View all users, Change user role, Activate or deactivate user,
+ * and Reset user password, category administration through Manage categories, article listing through
+ * View all articles, the knowledge-base summary, and Change password.
  */
 public final class AdminMenu extends AbstractMenu {
 
@@ -20,6 +20,8 @@ public final class AdminMenu extends AbstractMenu {
     static final String MANAGE_CATEGORIES_LABEL = "Manage categories";
     static final String ALL_ARTICLES_LABEL = "View all articles";
     static final String SUMMARY_LABEL = "Knowledge-base summary";
+    static final String RESET_PASSWORD_LABEL = "Reset user password";
+    static final String CHANGE_PASSWORD_LABEL = "Change password";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
@@ -47,6 +49,8 @@ public final class AdminMenu extends AbstractMenu {
                 new MenuOption(MANAGE_CATEGORIES_LABEL, this::manageCategories),
                 new MenuOption(ALL_ARTICLES_LABEL, this::viewAllArticles),
                 new MenuOption(SUMMARY_LABEL, this::showSummary),
+                new MenuOption(RESET_PASSWORD_LABEL, this::resetUserPassword),
+                new MenuOption(CHANGE_PASSWORD_LABEL, this::changePassword),
                 new MenuOption(SIGN_OUT_LABEL, this::signOut));
     }
 
@@ -77,6 +81,16 @@ public final class AdminMenu extends AbstractMenu {
 
     private boolean showSummary() {
         adminFlows.summary().run(signedInUser);
+        return true;
+    }
+
+    private boolean resetUserPassword() {
+        adminFlows.resetPassword().run(signedInUser);
+        return true;
+    }
+
+    private boolean changePassword() {
+        adminFlows.changePassword().run(signedInUser);
         return true;
     }
 

@@ -157,6 +157,30 @@ class SqliteUserRepositoryIT {
         assertTrue(users.findByUsername("missing").isEmpty());
         assertThrows(NotFoundException.class, () -> users.updateRole(42, Role.REVIEWER));
         assertThrows(NotFoundException.class, () -> users.updateActive(42, false));
+        assertThrows(NotFoundException.class, () -> users.updatePasswordHash(42, "replacement-hash"));
+    }
+
+    @Test
+    void updatePasswordHashPersistsAcrossReopenWithoutChangingOtherFields() throws SQLException {
+        User saved = users.save(RepositoryFixtures.unsavedAlice());
+        String originalEmail = saved.email();
+        Role originalRole = saved.role();
+        boolean originalActive = saved.active();
+
+        users.updatePasswordHash(saved.id(), "replacement-hash-value");
+        connectionProvider.close();
+
+        connectionProvider = new ConnectionProvider(tempDirectory.resolve("user-repository-it.db"));
+        users = new SqliteUserRepository(connectionProvider);
+        User reloaded = users.findById(saved.id()).orElseThrow();
+
+        assertEquals("replacement-hash-value", reloaded.passwordHash());
+        assertEquals(originalRole, reloaded.role());
+        assertEquals(originalActive, reloaded.active());
+        assertEquals(originalEmail, reloaded.email());
+        assertEquals(saved.username(), reloaded.username());
+        assertEquals(saved.fullName(), reloaded.fullName());
+        assertStoredUser(reloaded);
     }
 
     @Test

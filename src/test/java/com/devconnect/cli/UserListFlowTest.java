@@ -9,6 +9,7 @@ import com.devconnect.exception.DataAccessException;
 import com.devconnect.repository.UserRepository;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.UserAdminService;
 import java.util.List;
 import java.util.Optional;
@@ -115,7 +116,21 @@ class UserListFlowTest {
     }
 
     private static UserListFlow userListFlow(ScriptedConsoleIO console, UserRepository users) {
-        return new UserListFlow(console, new UserAdminService(new AccessPolicy(), users));
+        return new UserListFlow(
+                console, new UserAdminService(new AccessPolicy(), users, new UnusedPasswordHasher()));
+    }
+
+    private static final class UnusedPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return "unused-hash";
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return false;
+        }
     }
 
     private static List<String> row(User user, String status) {
@@ -167,6 +182,11 @@ class UserListFlowTest {
 
         @Override
         public void updateActive(int userId, boolean active) {
+            throw new DataAccessException("Users could not be loaded.");
+        }
+
+        @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
             throw new DataAccessException("Users could not be loaded.");
         }
 

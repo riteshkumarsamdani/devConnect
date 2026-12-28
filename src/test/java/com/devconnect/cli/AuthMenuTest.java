@@ -595,6 +595,11 @@ class AuthMenuTest {
         }
 
         @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
+            throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
         public int countActiveAdmins() {
             return 0;
         }

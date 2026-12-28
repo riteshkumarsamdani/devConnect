@@ -6,6 +6,7 @@ import com.devconnect.dto.RegistrationRequest;
 import com.devconnect.exception.AuthenticationException;
 import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.DuplicateException;
+import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.UserRepository;
 import java.util.Arrays;
@@ -21,6 +22,8 @@ public final class AuthService {
     static final String EMAIL_ALREADY_REGISTERED = "Email already registered";
     static final String INVALID_CREDENTIALS = "Invalid username or password";
     static final String ACCOUNT_DEACTIVATED = "This account is deactivated. Contact an administrator.";
+    static final String CURRENT_PASSWORD_INCORRECT = "Current password is incorrect.";
+    private static final String USER_REQUIRED = "User is required.";
     private static final String FULL_NAME_REQUIRED = "Full name is required.";
     private static final String USERNAME_REQUIRED = "Username is required.";
     private static final String EMAIL_REQUIRED = "Email is required.";
@@ -66,6 +69,28 @@ public final class AuthService {
 
     public void logout() {
         session.logout();
+    }
+
+    /**
+     * Replaces the signed-in user's password after verifying the current password.
+     * The session stays signed in. Both password arrays are cleared before this method returns.
+     */
+    public void changePassword(User actor, char[] currentPassword, char[] newPassword) {
+        try {
+            User signedIn = requireActor(actor);
+            requirePassword(currentPassword);
+            requirePassword(newPassword);
+            User stored = users.findById(signedIn.id())
+                    .orElseThrow(() -> new NotFoundException("User " + signedIn.id() + " was not found."));
+            requireActiveAccount(stored);
+            if (!passwordHasher.matches(currentPassword, stored.passwordHash())) {
+                throw new ValidationException(CURRENT_PASSWORD_INCORRECT);
+            }
+            users.updatePasswordHash(stored.id(), passwordHasher.hash(newPassword));
+        } finally {
+            wipe(currentPassword);
+            wipe(newPassword);
+        }
     }
 
     /**
@@ -166,9 +191,22 @@ public final class AuthService {
         }
     }
 
-    private static void requirePassword(char[] password) {
+    static void requirePassword(char[] password) {
         if (isBlank(password)) {
             throw new ValidationException(PASSWORD_REQUIRED);
+        }
+    }
+
+    private static User requireActor(User actor) {
+        if (actor == null) {
+            throw new ValidationException(USER_REQUIRED);
+        }
+        return actor;
+    }
+
+    private static void wipe(char[] password) {
+        if (password != null) {
+            Arrays.fill(password, '\0');
         }
     }
 

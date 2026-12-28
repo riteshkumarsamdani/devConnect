@@ -25,8 +25,9 @@ public final class ReviewerMenu extends DeveloperMenu {
             AuthService authService,
             User signedInUser,
             AuthoringFlows authoringFlows,
-            ReviewerFlows reviewerFlows) {
-        super(console, authService, signedInUser, authoringFlows);
+            ReviewerFlows reviewerFlows,
+            ChangePasswordFlow changePasswordFlow) {
+        super(console, authService, signedInUser, authoringFlows, changePasswordFlow);
         this.reviewerFlows = Objects.requireNonNull(reviewerFlows, "reviewerFlows");
     }
 
@@ -42,6 +43,7 @@ public final class ReviewerMenu extends DeveloperMenu {
         options.add(new MenuOption(VERIFY_ARTICLE_LABEL, this::verifyArticle));
         options.add(new MenuOption(CATEGORIES_LABEL, this::openCategories));
         options.add(new MenuOption(SUMMARY_LABEL, this::showSummary));
+        options.add(changePasswordOption());
         options.add(signOutOption());
         return options;
     }

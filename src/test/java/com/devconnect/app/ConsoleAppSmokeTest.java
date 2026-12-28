@@ -9,6 +9,7 @@ import com.devconnect.cli.AllArticlesFlow;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.AuthoringFlows;
 import com.devconnect.cli.CategoriesFlow;
+import com.devconnect.cli.ChangePasswordFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.CreateArticleFlow;
 import com.devconnect.cli.FrequentProblemsFlow;
@@ -18,6 +19,7 @@ import com.devconnect.cli.EditArticleFlow;
 import com.devconnect.cli.MainMenuFactory;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
+import com.devconnect.cli.ResetPasswordFlow;
 import com.devconnect.cli.ReviewerFlows;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.ScriptedConsoleIO;
@@ -72,9 +74,9 @@ class ConsoleAppSmokeTest {
     private static final String EXIT_OPTION = "4";
     private static final String SIGN_IN_OPTION = "1";
     private static final String LOAD_DEMO_OPTION = "3";
-    private static final String SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
-    private static final String ADMIN_SIGN_OUT_OPTION = "7";
+    private static final String SIGN_OUT_OPTION = "7";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "11";
+    private static final String ADMIN_SIGN_OUT_OPTION = "9";
 
     @Test
     void runPrintsTheEntryMenuAndExitsWhenUserSelectsExit() {
@@ -332,7 +334,7 @@ class ConsoleAppSmokeTest {
         assertTrue(printed.contains(ConsoleApp.UNEXPECTED_ERROR_MESSAGE));
         assertFalse(printed.contains("SELECT"));
         assertFalse(printed.contains("secret-pass"));
-        assertFalse(printed.contains("password"));
+        assertFalse(printed.contains(PASSWORD));
         assertFalse(printed.contains("IllegalStateException"));
         assertFalse(printed.contains("at com.devconnect"));
         assertTrue(printed.contains("Goodbye."));
@@ -448,26 +450,31 @@ class ConsoleAppSmokeTest {
         ReviewerFlows reviewerFlows =
                 new ReviewerFlows(reviewQueueFlow, verifyArticleFlow, categoriesFlow, summaryFlow);
         UserAdminService userAdminService =
-                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository(), new SmokePasswordHasher());
         UserListFlow userListFlow = new UserListFlow(console, userAdminService);
         ChangeRoleFlow changeRoleFlow = new ChangeRoleFlow(console, userAdminService);
         ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
         ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(
                 console, new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository()));
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, wired.service);
+        ChangePasswordFlow changePasswordFlow = new ChangePasswordFlow(console, authService);
+        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService, authService);
         AdminFlows adminFlows = new AdminFlows(
                 userListFlow,
                 changeRoleFlow,
                 activationFlow,
                 manageCategoriesFlow,
                 allArticlesFlow,
-                summaryFlow);
+                summaryFlow,
+                resetPasswordFlow,
+                changePasswordFlow);
         return new ConsoleApp(
                 console,
                 authService,
                 demoDataService,
                 session,
-                new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows));
+                new MainMenuFactory(
+                        console, authService, authoringFlows, reviewerFlows, adminFlows, changePasswordFlow));
     }
 
     private static User registerAda(AuthService authService) {
@@ -669,6 +676,11 @@ class ConsoleAppSmokeTest {
 
         @Override
         public void updateActive(int userId, boolean active) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
             throw new UnsupportedOperationException();
         }
 

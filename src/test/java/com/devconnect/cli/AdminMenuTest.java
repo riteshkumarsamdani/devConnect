@@ -34,7 +34,9 @@ class AdminMenuTest {
     private static final String MANAGE_CATEGORIES_OPTION = "4";
     private static final String ALL_ARTICLES_OPTION = "5";
     private static final String SUMMARY_OPTION = "6";
-    private static final String SIGN_OUT_OPTION = "7";
+    private static final String RESET_PASSWORD_OPTION = "7";
+    private static final String CHANGE_PASSWORD_OPTION = "8";
+    private static final String SIGN_OUT_OPTION = "9";
     private static final String RENAME_CATEGORY_OPTION = "3";
     private static final String MANAGE_CATEGORIES_BACK_OPTION = "4";
 
@@ -70,7 +72,9 @@ class AdminMenuTest {
         assertTrue(printed.contains("4. Manage categories"));
         assertTrue(printed.contains("5. View all articles"));
         assertTrue(printed.contains("6. Knowledge-base summary"));
-        assertTrue(printed.contains("7. Sign out"));
+        assertTrue(printed.contains("7. Reset user password"));
+        assertTrue(printed.contains("8. Change password"));
+        assertTrue(printed.contains("9. Sign out"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
         assertFalse(printed.contains("Open article by id"));
@@ -227,7 +231,7 @@ class AdminMenuTest {
 
     private AdminMenu adminMenu(ScriptedConsoleIO console, SessionContext session, WiredArticles wired) {
         AuthService authService = new AuthService(users, new UnusedPasswordHasher(), session);
-        UserAdminService userAdminService = new UserAdminService(new AccessPolicy(), users);
+        UserAdminService userAdminService = new UserAdminService(new AccessPolicy(), users, new UnusedPasswordHasher());
         CategoryService categoryService = new CategoryService(new AccessPolicy(), categories);
         AdminFlows adminFlows = new AdminFlows(
                 new UserListFlow(console, userAdminService),
@@ -238,7 +242,9 @@ class AdminMenuTest {
                 new SummaryFlow(
                         console,
                         new ReportService(
-                                new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore()))));
+                                new AccessPolicy(), new InMemoryReportRepository(new InMemoryStore()))),
+                new ResetPasswordFlow(console, userAdminService, authService),
+                new ChangePasswordFlow(console, authService));
         return new AdminMenu(console, authService, admin, adminFlows);
     }
 

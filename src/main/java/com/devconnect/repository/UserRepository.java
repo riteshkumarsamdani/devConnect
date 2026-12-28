@@ -23,5 +23,7 @@ public interface UserRepository {
 
     void updateActive(int userId, boolean active);
 
+    void updatePasswordHash(int userId, String passwordHash);
+
     int countActiveAdmins();
 }

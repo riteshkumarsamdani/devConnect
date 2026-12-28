@@ -6,6 +6,7 @@ import com.devconnect.dto.UserSummary;
 import com.devconnect.exception.NotFoundException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.repository.UserRepository;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,13 +22,16 @@ public final class UserAdminService {
     static final String LAST_ADMIN_DEACTIVATION_REFUSED =
             "The last active administrator cannot be deactivated";
     static final String ROLE_REQUIRED = "Role is required.";
+    static final String OWN_PASSWORD_RESET_REFUSED = "Use Change password to update your own password.";
 
     private final AccessPolicy accessPolicy;
     private final UserRepository users;
+    private final PasswordHasher passwordHasher;
 
-    public UserAdminService(AccessPolicy accessPolicy, UserRepository users) {
+    public UserAdminService(AccessPolicy accessPolicy, UserRepository users, PasswordHasher passwordHasher) {
         this.accessPolicy = Objects.requireNonNull(accessPolicy, "accessPolicy");
         this.users = Objects.requireNonNull(users, "users");
+        this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
     }
 
     public List<UserSummary> listUsers(User actor) {
@@ -62,6 +66,23 @@ public final class UserAdminService {
         }
         users.updateActive(userId, active);
         return toSummary(target.withActive(active));
+    }
+
+    public UserSummary resetPassword(User actor, int targetUserId, char[] newPassword) {
+        try {
+            accessPolicy.requireAdmin(actor);
+            if (actor.id() == targetUserId) {
+                throw new ValidationException(OWN_PASSWORD_RESET_REFUSED);
+            }
+            AuthService.requirePassword(newPassword);
+            User target = requireUser(targetUserId);
+            users.updatePasswordHash(target.id(), passwordHasher.hash(newPassword));
+            return toSummary(target);
+        } finally {
+            if (newPassword != null) {
+                Arrays.fill(newPassword, '\0');
+            }
+        }
     }
 
     private User requireUser(int userId) {

@@ -142,7 +142,7 @@ class DemoWorkflowIT {
             "3",
             "5",
             "5",
-            "6",
+            "7",
             "1",
             "rita",
             RITA_PASSWORD,
@@ -167,7 +167,7 @@ class DemoWorkflowIT {
             "1",
             VERIFICATION_NOTE,
             "n",
-            "10",
+            "11",
             "1",
             "bob",
             BOB_PASSWORD,
@@ -186,7 +186,7 @@ class DemoWorkflowIT {
             "1",
             "0",
             "5",
-            "6",
+            "7",
             "1",
             "admin",
             ADMIN_PASSWORD,
@@ -202,7 +202,7 @@ class DemoWorkflowIT {
             "3",
             "1",
             "y",
-            "7",
+            "9",
             "4"
         };
     }

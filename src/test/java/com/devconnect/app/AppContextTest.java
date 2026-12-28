@@ -69,7 +69,7 @@ class AppContextTest {
             context.initialize();
             context.authService().register(registrationRequest());
             User signedInUser = context.authService().login("ada", PASSWORD.toCharArray());
-            ScriptedConsoleIO console = new ScriptedConsoleIO("6");
+            ScriptedConsoleIO console = new ScriptedConsoleIO("7");
             MainMenuFactory factory = context.mainMenuFactory(console);
 
             factory.forUser(signedInUser).show();

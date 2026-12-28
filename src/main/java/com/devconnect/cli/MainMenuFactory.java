@@ -17,26 +17,30 @@ public final class MainMenuFactory {
     private final AuthoringFlows authoringFlows;
     private final ReviewerFlows reviewerFlows;
     private final AdminFlows adminFlows;
+    private final ChangePasswordFlow changePasswordFlow;
 
     public MainMenuFactory(
             ConsoleIO console,
             AuthService authService,
             AuthoringFlows authoringFlows,
             ReviewerFlows reviewerFlows,
-            AdminFlows adminFlows) {
+            AdminFlows adminFlows,
+            ChangePasswordFlow changePasswordFlow) {
         this.console = Objects.requireNonNull(console, "console");
         this.authService = Objects.requireNonNull(authService, "authService");
         this.authoringFlows = Objects.requireNonNull(authoringFlows, "authoringFlows");
         this.reviewerFlows = Objects.requireNonNull(reviewerFlows, "reviewerFlows");
         this.adminFlows = Objects.requireNonNull(adminFlows, "adminFlows");
+        this.changePasswordFlow = Objects.requireNonNull(changePasswordFlow, "changePasswordFlow");
     }
 
     public Menu forUser(User user) {
         User signedInUser = requireUser(user);
         return switch (signedInUser.role()) {
-            case DEVELOPER -> new DeveloperMenu(console, authService, signedInUser, authoringFlows);
+            case DEVELOPER -> new DeveloperMenu(
+                    console, authService, signedInUser, authoringFlows, changePasswordFlow);
             case REVIEWER -> new ReviewerMenu(
-                    console, authService, signedInUser, authoringFlows, reviewerFlows);
+                    console, authService, signedInUser, authoringFlows, reviewerFlows, changePasswordFlow);
             case ADMIN -> new AdminMenu(console, authService, signedInUser, adminFlows);
         };
     }

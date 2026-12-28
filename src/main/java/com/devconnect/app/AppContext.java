@@ -5,6 +5,7 @@ import com.devconnect.cli.AdminFlows;
 import com.devconnect.cli.AllArticlesFlow;
 import com.devconnect.cli.ArticleView;
 import com.devconnect.cli.CategoriesFlow;
+import com.devconnect.cli.ChangePasswordFlow;
 import com.devconnect.cli.ChangeRoleFlow;
 import com.devconnect.cli.ConsoleIO;
 import com.devconnect.cli.AuthoringFlows;
@@ -16,6 +17,7 @@ import com.devconnect.cli.ManageCategoriesFlow;
 import com.devconnect.cli.MyArticlesFlow;
 import com.devconnect.cli.OpenArticleFlow;
 import com.devconnect.cli.ReviewQueueFlow;
+import com.devconnect.cli.ResetPasswordFlow;
 import com.devconnect.cli.ReviewerFlows;
 import com.devconnect.cli.SearchFlow;
 import com.devconnect.cli.SummaryFlow;
@@ -152,7 +154,7 @@ public final class AppContext implements AutoCloseable {
                 ratingService,
                 encounters,
                 Clock.systemDefaultZone());
-        this.userAdminService = new UserAdminService(accessPolicy, users);
+        this.userAdminService = new UserAdminService(accessPolicy, users, passwordHasher);
         this.categoryService = new CategoryService(accessPolicy, categories);
         this.reportService = new ReportService(accessPolicy, reports);
     }
@@ -241,9 +243,19 @@ public final class AppContext implements AutoCloseable {
         ActivationFlow activationFlow = new ActivationFlow(console, userAdminService);
         ManageCategoriesFlow manageCategoriesFlow = new ManageCategoriesFlow(console, categoryService);
         AllArticlesFlow allArticlesFlow = new AllArticlesFlow(console, articleService);
+        ChangePasswordFlow changePasswordFlow = new ChangePasswordFlow(console, authService);
+        ResetPasswordFlow resetPasswordFlow = new ResetPasswordFlow(console, userAdminService, authService);
         AdminFlows adminFlows = new AdminFlows(
-                userListFlow, changeRoleFlow, activationFlow, manageCategoriesFlow, allArticlesFlow, summaryFlow);
-        return new MainMenuFactory(console, authService, authoringFlows, reviewerFlows, adminFlows);
+                userListFlow,
+                changeRoleFlow,
+                activationFlow,
+                manageCategoriesFlow,
+                allArticlesFlow,
+                summaryFlow,
+                resetPasswordFlow,
+                changePasswordFlow);
+        return new MainMenuFactory(
+                console, authService, authoringFlows, reviewerFlows, adminFlows, changePasswordFlow);
     }
 
     TransactionManager transactionManager() {

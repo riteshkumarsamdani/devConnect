@@ -80,6 +80,12 @@ public final class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
+    public void updatePasswordHash(int userId, String passwordHash) {
+        User existing = requireExisting(userId);
+        store.users.put(userId, existing.withPasswordHash(passwordHash));
+    }
+
+    @Override
     public int countActiveAdmins() {
         return (int) store.users.values().stream()
                 .filter(user -> user.isAdmin() && user.active())

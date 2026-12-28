@@ -449,6 +449,108 @@ class AuthServiceTest {
         assertTrue(session.getCurrentUser().isEmpty());
     }
 
+    @Test
+    void changePasswordAcceptsTheNewPasswordAndKeepsTheUserSignedIn() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        mappingAuthService.login(USERNAME, PASSWORD.toCharArray());
+        String newPassword = "new-correct-horse";
+        char[] currentPassword = PASSWORD.toCharArray();
+        char[] replacementPassword = newPassword.toCharArray();
+
+        mappingAuthService.changePassword(registered, currentPassword, replacementPassword);
+
+        assertTrue(session.isSignedIn());
+        assertEquals(registered.id(), session.getCurrentUser().orElseThrow().id());
+        assertArrayEquals(new char[PASSWORD.length()], currentPassword);
+        assertArrayEquals(new char[newPassword.length()], replacementPassword);
+        mappingAuthService.logout();
+        AuthenticationException oldPasswordRejected = assertThrows(
+                AuthenticationException.class, () -> mappingAuthService.login(USERNAME, PASSWORD.toCharArray()));
+        assertEquals(AuthService.INVALID_CREDENTIALS, oldPasswordRejected.getMessage());
+        User signedIn = mappingAuthService.login(USERNAME, newPassword.toCharArray());
+        assertEquals(registered.id(), signedIn.id());
+        assertFalse(users.findById(registered.id()).orElseThrow().passwordHash().contains(PASSWORD));
+        assertFalse(users.findById(registered.id()).orElseThrow().passwordHash().contains(newPassword));
+    }
+
+    @Test
+    void changePasswordRefusesAWrongCurrentPasswordWithoutChangingTheHash() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        String originalHash = users.findById(registered.id()).orElseThrow().passwordHash();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(
+                        registered, "wrong-password".toCharArray(), "new-correct-horse".toCharArray()));
+
+        assertEquals(AuthService.CURRENT_PASSWORD_INCORRECT, exception.getMessage());
+        assertEquals(originalHash, users.findById(registered.id()).orElseThrow().passwordHash());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+        assertFalse(exception.getMessage().contains("wrong-password"));
+        assertFalse(exception.getMessage().contains("new-correct-horse"));
+    }
+
+    @Test
+    void changePasswordRejectsBlankCurrentOrNewPassword() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        String originalHash = users.findById(registered.id()).orElseThrow().passwordHash();
+
+        ValidationException blankCurrent = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(registered, "   ".toCharArray(), PASSWORD.toCharArray()));
+        ValidationException blankNew = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(registered, PASSWORD.toCharArray(), "   ".toCharArray()));
+
+        assertEquals("Password is required.", blankCurrent.getMessage());
+        assertEquals("Password is required.", blankNew.getMessage());
+        assertEquals(originalHash, users.findById(registered.id()).orElseThrow().passwordHash());
+        assertFalse(blankCurrent.getMessage().contains(PASSWORD));
+        assertFalse(blankNew.getMessage().contains(PASSWORD));
+    }
+
+    @Test
+    void changePasswordRefusesADeactivatedUser() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+        users.updateActive(registered.id(), false);
+        String originalHash = users.findById(registered.id()).orElseThrow().passwordHash();
+
+        AuthenticationException exception = assertThrows(
+                AuthenticationException.class,
+                () -> mappingAuthService.changePassword(
+                        registered, PASSWORD.toCharArray(), "new-correct-horse".toCharArray()));
+
+        assertEquals(AuthService.ACCOUNT_DEACTIVATED, exception.getMessage());
+        assertEquals(originalHash, users.findById(registered.id()).orElseThrow().passwordHash());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+        assertFalse(exception.getMessage().contains("new-correct-horse"));
+    }
+
+    @Test
+    void changePasswordFailuresNeverIncludeThePasswordInTheErrorMessage() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        AuthService mappingAuthService = new AuthService(users, hasher, session);
+        User registered = mappingAuthService.register(validRequest());
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> mappingAuthService.changePassword(
+                        registered, "wrong-password".toCharArray(), "new-correct-horse".toCharArray()));
+
+        assertFalse(exception.getMessage().contains(PASSWORD));
+        assertFalse(exception.getMessage().contains("wrong-password"));
+        assertFalse(exception.getMessage().contains("new-correct-horse"));
+        assertFalse(exception.getMessage().contains(users.findById(registered.id()).orElseThrow().passwordHash()));
+    }
+
     private void assertRejectedBlankField(RegistrationRequest request, String expectedMessage) {
         ValidationException exception = assertThrows(ValidationException.class, () -> authService.register(request));
 
@@ -467,6 +569,19 @@ class AuthServiceTest {
     private static void assertPasswordCleared(RegistrationRequest request) {
         char[] remainingPassword = request.password();
         assertArrayEquals(new char[PASSWORD.length()], remainingPassword);
+    }
+
+    private static final class MappingPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return password != null && hash(password).equals(encodedHash);
+        }
     }
 
     private static final class FakePasswordHasher implements PasswordHasher {
@@ -555,6 +670,11 @@ class AuthServiceTest {
         }
 
         @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
+            throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
         public int countActiveAdmins() {
             return 0;
         }
@@ -607,6 +727,11 @@ class AuthServiceTest {
 
         @Override
         public void updateActive(int userId, boolean active) {
+            throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
             throw new NotFoundException("User " + userId + " was not found.");
         }
 
@@ -668,6 +793,11 @@ class AuthServiceTest {
 
         @Override
         public void updateActive(int userId, boolean active) {
+            throw new NotFoundException("User " + userId + " was not found.");
+        }
+
+        @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
             throw new NotFoundException("User " + userId + " was not found.");
         }
 

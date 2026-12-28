@@ -17,18 +17,25 @@ public class DeveloperMenu extends AbstractMenu {
     static final String OPEN_ARTICLE_LABEL = "Open article by id";
     static final String MY_ARTICLES_LABEL = "My articles";
     static final String FREQUENT_PROBLEMS_LABEL = "Frequently encountered problems";
+    static final String CHANGE_PASSWORD_LABEL = "Change password";
     static final String SIGN_OUT_LABEL = "Sign out";
 
     private final AuthService authService;
     private final User signedInUser;
     private final AuthoringFlows authoringFlows;
+    private final ChangePasswordFlow changePasswordFlow;
 
     public DeveloperMenu(
-            ConsoleIO console, AuthService authService, User signedInUser, AuthoringFlows authoringFlows) {
+            ConsoleIO console,
+            AuthService authService,
+            User signedInUser,
+            AuthoringFlows authoringFlows,
+            ChangePasswordFlow changePasswordFlow) {
         super(console);
         this.authService = Objects.requireNonNull(authService, "authService");
         this.signedInUser = Objects.requireNonNull(signedInUser, "signedInUser");
         this.authoringFlows = Objects.requireNonNull(authoringFlows, "authoringFlows");
+        this.changePasswordFlow = Objects.requireNonNull(changePasswordFlow, "changePasswordFlow");
     }
 
     @Override
@@ -39,6 +46,7 @@ public class DeveloperMenu extends AbstractMenu {
     @Override
     protected List<MenuOption> options() {
         List<MenuOption> options = new ArrayList<>(authoringOptions());
+        options.add(changePasswordOption());
         options.add(signOutOption());
         return options;
     }
@@ -63,6 +71,10 @@ public class DeveloperMenu extends AbstractMenu {
     private boolean searchArticles() {
         authoringFlows.search().run(signedInUser);
         return true;
+    }
+
+    protected final MenuOption changePasswordOption() {
+        return new MenuOption(CHANGE_PASSWORD_LABEL, this::changePassword);
     }
 
     protected final MenuOption signOutOption() {
@@ -102,6 +114,11 @@ public class DeveloperMenu extends AbstractMenu {
 
     private boolean frequentProblems() {
         authoringFlows.frequentProblems().run(signedInUser);
+        return true;
+    }
+
+    private boolean changePassword() {
+        changePasswordFlow.run(signedInUser);
         return true;
     }
 

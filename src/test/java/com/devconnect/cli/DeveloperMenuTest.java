@@ -32,7 +32,8 @@ class DeveloperMenuTest {
     private static final String OPEN_ARTICLE_OPTION = "3";
     private static final String MY_ARTICLES_OPTION = "4";
     private static final String FREQUENT_PROBLEMS_OPTION = "5";
-    private static final String SIGN_OUT_OPTION = "6";
+    private static final String CHANGE_PASSWORD_OPTION = "6";
+    private static final String SIGN_OUT_OPTION = "7";
     private static final String BACK_OPTION = "5";
 
     @Test
@@ -50,7 +51,8 @@ class DeveloperMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
         assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
-        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains("Knowledge-base summary"));
         assertFalse(printed.contains("View all users"));
@@ -182,8 +184,13 @@ class DeveloperMenuTest {
     private static DeveloperMenu developerMenu(
             ScriptedConsoleIO console, SessionContext session, WiredArticles wired, SearchFlow searchFlow) {
         User signedInUser = developer();
+        AuthService authService = authService(session);
         return new DeveloperMenu(
-                console, authService(session), signedInUser, authoringFlows(console, wired, searchFlow));
+                console,
+                authService,
+                signedInUser,
+                authoringFlows(console, wired, searchFlow),
+                new ChangePasswordFlow(console, authService));
     }
 
     private static AuthoringFlows authoringFlows(

@@ -8,6 +8,7 @@ import com.devconnect.domain.Role;
 import com.devconnect.domain.User;
 import com.devconnect.repository.memory.InMemoryUserRepository;
 import com.devconnect.service.AccessPolicy;
+import com.devconnect.service.PasswordHasher;
 import com.devconnect.service.UserAdminService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -187,7 +188,21 @@ class ActivationFlowTest {
     }
 
     private ActivationFlow activationFlow(ScriptedConsoleIO console) {
-        return new ActivationFlow(console, new UserAdminService(new AccessPolicy(), users));
+        return new ActivationFlow(
+                console, new UserAdminService(new AccessPolicy(), users, new UnusedPasswordHasher()));
+    }
+
+    private static final class UnusedPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return "unused-hash";
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return false;
+        }
     }
 
     private User saveUser(String fullName, String username, String email, Role role, boolean active) {

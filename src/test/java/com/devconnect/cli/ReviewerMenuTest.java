@@ -39,7 +39,8 @@ class ReviewerMenuTest {
     private static final String VERIFY_ARTICLE_OPTION = "7";
     private static final String CATEGORIES_OPTION = "8";
     private static final String SUMMARY_OPTION = "9";
-    private static final String SIGN_OUT_OPTION = "10";
+    private static final String CHANGE_PASSWORD_OPTION = "10";
+    private static final String SIGN_OUT_OPTION = "11";
     private static final String BACK_OPTION = "5";
     private static final String CATEGORIES_BACK_OPTION = "3";
     private static final String ADD_CATEGORY_OPTION = "2";
@@ -63,7 +64,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
         assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
-        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("11. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Manage categories"));
@@ -117,7 +119,8 @@ class ReviewerMenuTest {
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
         assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
-        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("11. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(session.isSignedIn());
     }
 
@@ -250,12 +253,14 @@ class ReviewerMenuTest {
 
     private static ReviewerMenu reviewerMenu(
             ScriptedConsoleIO console, SessionContext session, WiredArticles wired, SearchFlow searchFlow) {
+        AuthService authService = authService(session);
         return new ReviewerMenu(
                 console,
-                authService(session),
+                authService,
                 reviewer(),
                 authoringFlows(console, wired, searchFlow),
-                reviewerFlows(console, wired));
+                reviewerFlows(console, wired),
+                new ChangePasswordFlow(console, authService));
     }
 
     private static AuthoringFlows authoringFlows(

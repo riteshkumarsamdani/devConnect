@@ -27,16 +27,21 @@ import org.junit.jupiter.api.Test;
 
 class RoleMenuTest {
 
-    private static final String DEVELOPER_SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
-    private static final String ADMIN_SIGN_OUT_OPTION = "7";
+    private static final String DEVELOPER_SIGN_OUT_OPTION = "7";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "11";
+    private static final String ADMIN_SIGN_OUT_OPTION = "9";
 
     @Test
     void developerMenuShowsDeveloperOperationsOnly() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(DEVELOPER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.DEVELOPER);
+        AuthService authService = authService(session);
         DeveloperMenu menu = new DeveloperMenu(
-                console, authService(session), signedInUser(Role.DEVELOPER), authoringFlows(console));
+                console,
+                authService,
+                signedInUser(Role.DEVELOPER),
+                authoringFlows(console),
+                new ChangePasswordFlow(console, authService));
 
         menu.show();
 
@@ -47,7 +52,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("3. " + DeveloperMenu.OPEN_ARTICLE_LABEL));
         assertTrue(printed.contains("4. " + DeveloperMenu.MY_ARTICLES_LABEL));
         assertTrue(printed.contains("5. " + DeveloperMenu.FREQUENT_PROBLEMS_LABEL));
-        assertTrue(printed.contains("6. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("6. " + DeveloperMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("7. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Review unverified"));
         assertFalse(printed.contains(ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertFalse(printed.contains("Categories"));
@@ -66,12 +72,14 @@ class RoleMenuTest {
     void reviewerMenuIncludesDeveloperAndReviewerOperations() {
         ScriptedConsoleIO console = new ScriptedConsoleIO(REVIEWER_SIGN_OUT_OPTION);
         SessionContext session = signedInSession(Role.REVIEWER);
+        AuthService authService = authService(session);
         ReviewerMenu menu = new ReviewerMenu(
                 console,
-                authService(session),
+                authService,
                 signedInUser(Role.REVIEWER),
                 authoringFlows(console),
-                reviewerFlows(console));
+                reviewerFlows(console),
+                new ChangePasswordFlow(console, authService));
 
         menu.show();
 
@@ -86,7 +94,8 @@ class RoleMenuTest {
         assertTrue(printed.contains("7. " + ReviewerMenu.VERIFY_ARTICLE_LABEL));
         assertTrue(printed.contains("8. " + ReviewerMenu.CATEGORIES_LABEL));
         assertTrue(printed.contains("9. " + ReviewerMenu.SUMMARY_LABEL));
-        assertTrue(printed.contains("10. " + DeveloperMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("10. " + DeveloperMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("11. " + DeveloperMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("View all users"));
         assertFalse(printed.contains("Change user role"));
         assertFalse(printed.contains("Activate or deactivate user"));
@@ -113,7 +122,9 @@ class RoleMenuTest {
         assertTrue(printed.contains("4. " + AdminMenu.MANAGE_CATEGORIES_LABEL));
         assertTrue(printed.contains("5. " + AdminMenu.ALL_ARTICLES_LABEL));
         assertTrue(printed.contains("6. " + AdminMenu.SUMMARY_LABEL));
-        assertTrue(printed.contains("7. " + AdminMenu.SIGN_OUT_LABEL));
+        assertTrue(printed.contains("7. " + AdminMenu.RESET_PASSWORD_LABEL));
+        assertTrue(printed.contains("8. " + AdminMenu.CHANGE_PASSWORD_LABEL));
+        assertTrue(printed.contains("9. " + AdminMenu.SIGN_OUT_LABEL));
         assertFalse(printed.contains("Delete"));
         assertFalse(printed.contains(DeveloperMenu.TITLE));
         assertFalse(printed.contains("Search articles"));
@@ -159,9 +170,15 @@ class RoleMenuTest {
         AuthService authService = authService(session);
         User user = signedInUser(role);
         return switch (role) {
-            case DEVELOPER -> new DeveloperMenu(console, authService, user, authoringFlows(console));
+            case DEVELOPER -> new DeveloperMenu(
+                    console, authService, user, authoringFlows(console), new ChangePasswordFlow(console, authService));
             case REVIEWER -> new ReviewerMenu(
-                    console, authService, user, authoringFlows(console), reviewerFlows(console));
+                    console,
+                    authService,
+                    user,
+                    authoringFlows(console),
+                    reviewerFlows(console),
+                    new ChangePasswordFlow(console, authService));
             case ADMIN -> new AdminMenu(console, authService, user, adminFlows(console));
         };
     }
@@ -226,17 +243,20 @@ class RoleMenuTest {
 
     private static AdminFlows adminFlows(ConsoleIO console) {
         UserAdminService userAdminService =
-                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository(), new UnusedPasswordHasher());
         CategoryService categoryService =
                 new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
         ArticleCreationFixtures.WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        AuthService authService = authService(new SessionContext());
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
                 new ManageCategoriesFlow(console, categoryService),
                 new AllArticlesFlow(console, wired.service),
-                summaryFlow(console));
+                summaryFlow(console),
+                new ResetPasswordFlow(console, userAdminService, authService),
+                new ChangePasswordFlow(console, authService));
     }
 
     private static SummaryFlow summaryFlow(ConsoleIO console) {

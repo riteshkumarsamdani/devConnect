@@ -35,21 +35,23 @@ import org.junit.jupiter.api.Test;
 
 class MainMenuFactoryTest {
 
-    private static final String SIGN_OUT_OPTION = "6";
-    private static final String REVIEWER_SIGN_OUT_OPTION = "10";
-    private static final String ADMIN_SIGN_OUT_OPTION = "7";
+    private static final String SIGN_OUT_OPTION = "7";
+    private static final String REVIEWER_SIGN_OUT_OPTION = "11";
+    private static final String ADMIN_SIGN_OUT_OPTION = "9";
 
     private MainMenuFactory factory;
 
     @BeforeEach
     void setUp() {
         ScriptedConsoleIO console = new ScriptedConsoleIO();
+        AuthService authService = authService(new SessionContext());
         factory = new MainMenuFactory(
                 console,
-                authService(new SessionContext()),
+                authService,
                 authoringFlows(console),
                 reviewerFlows(console),
-                adminFlows(console));
+                adminFlows(console),
+                new ChangePasswordFlow(console, authService));
     }
 
     @Test
@@ -92,7 +94,8 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console));
+                        adminFlows(console),
+                        changePasswordFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -124,7 +127,8 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console));
+                        adminFlows(console),
+                        changePasswordFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -157,7 +161,8 @@ class MainMenuFactoryTest {
                         authService(session),
                         authoringFlows(console, wired),
                         reviewerFlows(console, wired),
-                        adminFlows(console));
+                        adminFlows(console),
+                        changePasswordFlow(console));
 
         menuFactory.forUser(user(Role.DEVELOPER)).show();
 
@@ -178,7 +183,8 @@ class MainMenuFactoryTest {
                         authService(session),
                         authoringFlows(console, wired),
                         reviewerFlows(console, wired),
-                        adminFlows(console));
+                        adminFlows(console),
+                        changePasswordFlow(console));
 
         menuFactory.forUser(user(Role.REVIEWER)).show();
 
@@ -197,7 +203,8 @@ class MainMenuFactoryTest {
                         authService(new SessionContext()),
                         authoringFlows(console),
                         reviewerFlows(console),
-                        adminFlows(console));
+                        adminFlows(console),
+                        changePasswordFlow(console));
 
         menuFactory.forUser(user(Role.ADMIN)).show();
 
@@ -209,7 +216,9 @@ class MainMenuFactoryTest {
         assertTrue(printed.contains("4. Manage categories"));
         assertTrue(printed.contains("5. View all articles"));
         assertTrue(printed.contains("6. Knowledge-base summary"));
-        assertTrue(printed.contains("7. Sign out"));
+        assertTrue(printed.contains("7. Reset user password"));
+        assertTrue(printed.contains("8. Change password"));
+        assertTrue(printed.contains("9. Sign out"));
         assertFalse(printed.contains("Categories"));
         assertFalse(printed.contains("Search articles"));
         assertFalse(printed.contains("Create article"));
@@ -226,6 +235,10 @@ class MainMenuFactoryTest {
 
     private static AuthService authService(SessionContext session) {
         return new AuthService(new InMemoryUserRepository(), new UnusedPasswordHasher(), session);
+    }
+
+    private static ChangePasswordFlow changePasswordFlow(ConsoleIO console) {
+        return new ChangePasswordFlow(console, authService(new SessionContext()));
     }
 
     private static AuthoringFlows authoringFlows(ConsoleIO console) {
@@ -315,17 +328,20 @@ class MainMenuFactoryTest {
 
     private static AdminFlows adminFlows(ConsoleIO console) {
         UserAdminService userAdminService =
-                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository());
+                new UserAdminService(new AccessPolicy(), new InMemoryUserRepository(), new UnusedPasswordHasher());
         CategoryService categoryService =
                 new CategoryService(new AccessPolicy(), new InMemoryCategoryRepository());
         WiredArticles wired = ArticleCreationFixtures.wiredArticles();
+        AuthService authService = authService(new SessionContext());
         return new AdminFlows(
                 new UserListFlow(console, userAdminService),
                 new ChangeRoleFlow(console, userAdminService),
                 new ActivationFlow(console, userAdminService),
                 new ManageCategoriesFlow(console, categoryService),
                 new AllArticlesFlow(console, wired.service),
-                summaryFlow(console));
+                summaryFlow(console),
+                new ResetPasswordFlow(console, userAdminService, authService),
+                new ChangePasswordFlow(console, authService));
     }
 
     private static SummaryFlow summaryFlow(ConsoleIO console) {

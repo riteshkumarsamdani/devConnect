@@ -41,6 +41,7 @@ public final class SqliteUserRepository implements UserRepository {
             """;
     private static final String UPDATE_ROLE = "UPDATE users SET role = ? WHERE id = ?";
     private static final String UPDATE_ACTIVE = "UPDATE users SET is_active = ? WHERE id = ?";
+    private static final String UPDATE_PASSWORD_HASH = "UPDATE users SET password_hash = ? WHERE id = ?";
     private static final String COUNT_ACTIVE_ADMINS =
             "SELECT COUNT(*) FROM users WHERE role = ? AND is_active = ?";
     private static final int ACTIVE_FLAG = 1;
@@ -108,6 +109,16 @@ public final class SqliteUserRepository implements UserRepository {
         int updatedRows = sqlExecutor.update(
                 UPDATE_ACTIVE, "The user status could not be updated.", active, userId);
         requireUpdatedOrExisting(userId, updatedRows, "The user status could not be updated.");
+    }
+
+    @Override
+    public void updatePasswordHash(int userId, String passwordHash) {
+        int updatedRows = sqlExecutor.update(
+                UPDATE_PASSWORD_HASH,
+                "The user password could not be updated.",
+                requirePasswordHash(passwordHash),
+                userId);
+        requireUpdatedOrExisting(userId, updatedRows, "The user password could not be updated.");
     }
 
     @Override
@@ -196,6 +207,13 @@ public final class SqliteUserRepository implements UserRepository {
             throw new ValidationException("Role is required.");
         }
         return role;
+    }
+
+    private static String requirePasswordHash(String passwordHash) {
+        if (passwordHash == null || passwordHash.isBlank()) {
+            throw new ValidationException("Password hash is required.");
+        }
+        return passwordHash;
     }
 
     private static Role roleFrom(String storedRole) {

@@ -11,7 +11,9 @@ public record AdminFlows(
         ActivationFlow activation,
         ManageCategoriesFlow categories,
         AllArticlesFlow allArticles,
-        SummaryFlow summary) {
+        SummaryFlow summary,
+        ResetPasswordFlow resetPassword,
+        ChangePasswordFlow changePassword) {
 
     public AdminFlows {
         Objects.requireNonNull(userList, "userList");
@@ -20,5 +22,7 @@ public record AdminFlows(
         Objects.requireNonNull(categories, "categories");
         Objects.requireNonNull(allArticles, "allArticles");
         Objects.requireNonNull(summary, "summary");
+        Objects.requireNonNull(resetPassword, "resetPassword");
+        Objects.requireNonNull(changePassword, "changePassword");
     }
 }

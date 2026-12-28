@@ -30,7 +30,7 @@ class UserAdminServiceTest {
     @BeforeEach
     void setUp() {
         users = new InMemoryUserRepository();
-        userAdminService = new UserAdminService(new AccessPolicy(), users);
+        userAdminService = new UserAdminService(new AccessPolicy(), users, new StubPasswordHasher());
     }
 
     @Test
@@ -61,7 +61,7 @@ class UserAdminServiceTest {
     @Test
     void developerCannotListUsersBeforeAnyRepositoryLookup() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User developer = actor(2, "alice", Role.DEVELOPER);
 
         AuthorizationException exception =
@@ -74,7 +74,7 @@ class UserAdminServiceTest {
     @Test
     void reviewerCannotListUsersBeforeAnyRepositoryLookup() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User reviewer = actor(3, "rita", Role.REVIEWER);
 
         AuthorizationException exception =
@@ -87,7 +87,7 @@ class UserAdminServiceTest {
     @Test
     void nullActorCannotListUsersBeforeAnyRepositoryLookup() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
 
         ValidationException exception =
                 assertThrows(ValidationException.class, () -> service.listUsers(null));
@@ -131,7 +131,7 @@ class UserAdminServiceTest {
     @Test
     void developerCannotChangeRoleBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User developer = actor(2, "alice", Role.DEVELOPER);
 
         AuthorizationException exception = assertThrows(
@@ -146,7 +146,7 @@ class UserAdminServiceTest {
     @Test
     void reviewerCannotChangeRoleBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User reviewer = actor(3, "rita", Role.REVIEWER);
 
         AuthorizationException exception = assertThrows(
@@ -161,7 +161,7 @@ class UserAdminServiceTest {
     @Test
     void nullActorCannotChangeRoleBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
 
         ValidationException exception =
                 assertThrows(ValidationException.class, () -> service.changeRole(null, 4, Role.REVIEWER));
@@ -269,7 +269,7 @@ class UserAdminServiceTest {
     @Test
     void developerCannotSetActiveBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User developer = actor(2, "alice", Role.DEVELOPER);
 
         AuthorizationException exception =
@@ -284,7 +284,7 @@ class UserAdminServiceTest {
     @Test
     void reviewerCannotSetActiveBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
         User reviewer = actor(3, "rita", Role.REVIEWER);
 
         AuthorizationException exception =
@@ -299,7 +299,7 @@ class UserAdminServiceTest {
     @Test
     void nullActorCannotSetActiveBeforeAnyRepositoryCall() {
         RejectingUserRepository rejectingUsers = new RejectingUserRepository();
-        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers);
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
 
         ValidationException exception =
                 assertThrows(ValidationException.class, () -> service.setActive(null, 4, false));
@@ -359,6 +359,100 @@ class UserAdminServiceTest {
         assertEquals("This account is deactivated. Contact an administrator.", exception.getMessage());
         assertFalse(session.isSignedIn());
         assertTrue(session.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void adminResetsAnotherUsersPasswordAndReturnsASummaryWithoutTheHash() {
+        MappingPasswordHasher hasher = new MappingPasswordHasher();
+        UserAdminService mappingAdminService = new UserAdminService(new AccessPolicy(), users, hasher);
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = users.save(new User(
+                0,
+                "Bob Dev",
+                "bob",
+                "bob@devconnect.local",
+                hasher.hash(LOGIN_PASSWORD.toCharArray()),
+                Role.DEVELOPER,
+                true));
+        String newPassword = "reset-horse";
+
+        UserSummary updated = mappingAdminService.resetPassword(admin, bob.id(), newPassword.toCharArray());
+
+        assertEquals(summary(bob), updated);
+        assertFalse(updated.toString().contains(LOGIN_PASSWORD));
+        assertFalse(updated.toString().contains(newPassword));
+        SessionContext session = new SessionContext();
+        AuthService authService = new AuthService(users, hasher, session);
+        AuthenticationException oldPasswordRejected = assertThrows(
+                AuthenticationException.class, () -> authService.login(bob.username(), LOGIN_PASSWORD.toCharArray()));
+        assertEquals("Invalid username or password", oldPasswordRejected.getMessage());
+        User signedIn = authService.login(bob.username(), newPassword.toCharArray());
+        assertEquals(bob.id(), signedIn.id());
+    }
+
+    @Test
+    void developerCannotResetPasswordBeforeAnyRepositoryCall() {
+        RejectingUserRepository rejectingUsers = new RejectingUserRepository();
+        UserAdminService service = new UserAdminService(new AccessPolicy(), rejectingUsers, new StubPasswordHasher());
+        User developer = actor(2, "alice", Role.DEVELOPER);
+
+        AuthorizationException exception = assertThrows(
+                AuthorizationException.class,
+                () -> service.resetPassword(developer, 4, LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("Admin permission is required.", exception.getMessage());
+        assertEquals(0, rejectingUsers.findByIdCalls());
+    }
+
+    @Test
+    void adminCannotResetOwnPassword() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        String originalHash = users.findById(admin.id()).orElseThrow().passwordHash();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> userAdminService.resetPassword(admin, admin.id(), LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("Use Change password to update your own password.", exception.getMessage());
+        assertEquals(originalHash, users.findById(admin.id()).orElseThrow().passwordHash());
+        assertFalse(exception.getMessage().contains(LOGIN_PASSWORD));
+    }
+
+    @Test
+    void resetPasswordRejectsABlankPassword() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+        User bob = saveLoginDeveloper();
+        String originalHash = users.findById(bob.id()).orElseThrow().passwordHash();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> userAdminService.resetPassword(admin, bob.id(), "   ".toCharArray()));
+
+        assertEquals("Password is required.", exception.getMessage());
+        assertEquals(originalHash, users.findById(bob.id()).orElseThrow().passwordHash());
+        assertFalse(exception.getMessage().contains(LOGIN_PASSWORD));
+    }
+
+    @Test
+    void resetPasswordThrowsNotFoundForUnknownUserId() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class, () -> userAdminService.resetPassword(admin, 99, LOGIN_PASSWORD.toCharArray()));
+
+        assertEquals("User 99 was not found.", exception.getMessage());
+        assertFalse(exception.getMessage().contains(LOGIN_PASSWORD));
+    }
+
+    @Test
+    void resetPasswordFailuresNeverIncludeThePasswordInTheErrorMessage() {
+        User admin = saveUser("Ada Admin", "admin", "admin@devconnect.local", Role.ADMIN, true);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> userAdminService.resetPassword(admin, admin.id(), LOGIN_PASSWORD.toCharArray()));
+
+        assertFalse(exception.getMessage().contains(LOGIN_PASSWORD));
+        assertFalse(exception.getMessage().contains(LOGIN_HASH));
     }
 
     @Test
@@ -480,9 +574,27 @@ class UserAdminServiceTest {
         }
 
         @Override
+        public void updatePasswordHash(int userId, String passwordHash) {
+            throw new AssertionError("User repository must not be called.");
+        }
+
+        @Override
         public int countActiveAdmins() {
             countActiveAdminsCalls++;
             throw new AssertionError("User repository must not be called.");
+        }
+    }
+
+    private static final class MappingPasswordHasher implements PasswordHasher {
+
+        @Override
+        public String hash(char[] password) {
+            return "encoded-" + Integer.toHexString(java.util.Arrays.hashCode(password)) + "-" + password.length;
+        }
+
+        @Override
+        public boolean matches(char[] password, String encodedHash) {
+            return password != null && hash(password).equals(encodedHash);
         }
     }
 
