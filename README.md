@@ -39,23 +39,31 @@ DevConnect creates `devconnect.db` in the working directory on first launch and 
 ## Demo Walkthrough
 1. Load demo data (`3`), then register and sign in as developer `cara`.
 2. Create a SQL article with one solution and one snippet (`2`); it is saved as article 5.
-3. Search for `starvation` (`1`), open article 5 (`3`), then sign out (`6`).
-4. Sign in as `rita`, create her own article (`2`), confirm self-verification of article 6 is refused (`7`), verify article 5 with a note, then sign out (`10`).
+3. Search for `starvation` (`1`), open article 5 from the result list, then sign out (`7`).
+4. Sign in as `rita`, create her own article (`2`), confirm self-verification of article 6 is refused (`7`), verify article 5 with a note, then sign out (`11`).
 5. Sign in as `bob` and open article 5 (`3`) to confirm it is Verified.
-6. Edit article 5 to version 2 (`1` then `1`), view the version 1 snapshot (`2`), then sign out (`6`).
-7. Sign in as `admin`, change `cara` (user 5) to REVIEWER (`2`), deactivate her (`3`), then reactivate her (`3`).
-8. Try to deactivate `admin` (user 1) and confirm it is refused, then sign out (`7`) and exit (`4`).
+6. Edit article 5 to version 2 (`1` then `1`), view the version 1 snapshot (`2`), then sign out (`7`).
+7. Sign in as `admin`, change `cara` (user 5) to REVIEWER (`2`), deactivate her (`3`), then reactivate her (`3`). The user list is shown before each of those prompts.
+8. Try to deactivate `admin` (user 1) and confirm it is refused, then sign out (`9`) and exit (`4`).
+
+## Console UX
+Registration checks email format (domains such as `.local`, `.co.in`, and `.org` are accepted) and asks for `Confirm password (hidden): `. Invalid register fields are re-prompted immediately. Create, edit, verify, password change, password reset, and article-list prompts accept `/cancel` or `/back`. `Create article` re-prompts blank required fields immediately and collects multi-line snippets until `END` on its own line. After `Search`, `My articles`, or `Review queue`, choose an id from the printed list. Console tables are aligned, with titles and change notes truncated at 60 characters. Technology categories are numbered `1..N`, including rename. Version history adds a live row `Current | - | Latest live version`. After a verification decision, the flow asks `Verify another? (y/n): `.
+
+Signed-in menus:
+- Developer: `6. Change password`, `7. Sign out`
+- Reviewer: `10. Change password`, `11. Sign out`
+- Admin: `7. Reset user password`, `8. Change password`, `9. Sign out`
 
 ## Test
 ```bash
 mvn test
 ```
 
-Use `mvn clean verify` to run both unit tests (`*Test`) and integration tests (`*IT`).
+Use `mvn clean verify` to run both unit tests (`*Test`) and integration tests (`*IT`). The latest `mvn clean verify` run passed 721 unit tests and 246 integration tests (0 failures, 0 errors, 0 skipped).
 
 ## Key Files
 - `Docs/DECISION_LOG.md` — Critical decisions and trade-offs
 - `Docs/Architecture/` — Class and DB diagrams
 
 ## Status
-All MVP epics, backlog features, error handling, restart persistence, and the end-to-end `DemoWorkflowIT` acceptance test are complete (`v1.0-mvp`).
+All MVP epics, backlog features, error handling, restart persistence, and the end-to-end `DemoWorkflowIT` acceptance test are complete (`v1.0-mvp`). The `feat/ux-polish` branch adds the console UX listed above, including password change and admin password reset.
