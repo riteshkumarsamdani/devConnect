@@ -110,6 +110,7 @@ class DemoWorkflowIT {
             "cara",
             "cara@devconnect.local",
             CARA_PASSWORD,
+            CARA_PASSWORD,
             "1",
             "cara",
             CARA_PASSWORD,

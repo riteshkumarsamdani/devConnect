@@ -24,6 +24,7 @@ public final class AuthService {
     private static final String FULL_NAME_REQUIRED = "Full name is required.";
     private static final String USERNAME_REQUIRED = "Username is required.";
     private static final String EMAIL_REQUIRED = "Email is required.";
+    private static final String INVALID_EMAIL_ADDRESS = "Please enter a valid email address";
     private static final String PASSWORD_REQUIRED = "Password is required.";
 
     private final UserRepository users;
@@ -67,10 +68,38 @@ public final class AuthService {
         session.logout();
     }
 
+    /**
+     * Rejects a blank registration full name. The same rule is applied by {@link #register}.
+     */
+    public void validateFullName(String fullName) {
+        requireText(fullName, FULL_NAME_REQUIRED);
+    }
+
+    /**
+     * Rejects a blank or already-taken registration username, ignoring case.
+     */
+    public void validateUsernameForRegistration(String username) {
+        rejectTakenUsername(requireText(username, USERNAME_REQUIRED));
+    }
+
+    /**
+     * Rejects a blank, malformed, or already-registered email, ignoring case.
+     */
+    public void validateEmailForRegistration(String email) {
+        rejectTakenEmail(requireRegistrationEmail(email));
+    }
+
+    /**
+     * Rejects a missing or blank registration password. The password value is never included in the error.
+     */
+    public void validatePassword(char[] password) {
+        requirePassword(password);
+    }
+
     private User registerValidated(RegistrationRequest request) {
         String fullName = requireText(request.fullName(), FULL_NAME_REQUIRED);
         String username = requireText(request.username(), USERNAME_REQUIRED);
-        String email = requireText(request.email(), EMAIL_REQUIRED);
+        String email = requireRegistrationEmail(request.email());
         char[] password = request.password();
         try {
             requirePassword(password);
@@ -148,6 +177,41 @@ public final class AuthService {
             throw new ValidationException(message);
         }
         return value.trim();
+    }
+
+    private static String requireRegistrationEmail(String email) {
+        String emailValue = requireText(email, EMAIL_REQUIRED);
+        if (!isWellFormedEmail(emailValue)) {
+            throw new ValidationException(INVALID_EMAIL_ADDRESS);
+        }
+        return emailValue;
+    }
+
+    private static boolean isWellFormedEmail(String email) {
+        if (containsWhitespace(email)) {
+            return false;
+        }
+        int atSign = email.indexOf('@');
+        if (atSign <= 0 || atSign != email.lastIndexOf('@') || atSign == email.length() - 1) {
+            return false;
+        }
+        return isWellFormedDomain(email.substring(atSign + 1));
+    }
+
+    private static boolean isWellFormedDomain(String domain) {
+        return domain.indexOf('.') >= 0
+                && !domain.startsWith(".")
+                && !domain.endsWith(".")
+                && !domain.contains("..");
+    }
+
+    private static boolean containsWhitespace(String value) {
+        for (int index = 0; index < value.length(); index++) {
+            if (Character.isWhitespace(value.charAt(index))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isBlank(char[] password) {

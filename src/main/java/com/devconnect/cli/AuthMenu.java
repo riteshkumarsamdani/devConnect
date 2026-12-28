@@ -10,6 +10,7 @@ import com.devconnect.service.DemoDataService;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Entry menu for unauthenticated users.
@@ -27,6 +28,8 @@ public final class AuthMenu extends AbstractMenu {
     private static final String USERNAME_PROMPT = "Username: ";
     private static final String EMAIL_PROMPT = "Email: ";
     private static final String PASSWORD_PROMPT = "Password (hidden): ";
+    private static final String CONFIRM_PASSWORD_PROMPT = "Confirm password (hidden): ";
+    private static final String PASSWORDS_DO_NOT_MATCH = "Passwords do not match";
 
     private final AuthService authService;
     private final DemoDataService demoDataService;
@@ -68,11 +71,12 @@ public final class AuthMenu extends AbstractMenu {
     }
 
     private boolean register() {
-        String fullName = console().readLine(FULL_NAME_PROMPT);
-        String username = console().readLine(USERNAME_PROMPT);
-        String email = console().readLine(EMAIL_PROMPT);
-        char[] password = console().readPassword(PASSWORD_PROMPT).toCharArray();
+        char[] password = new char[0];
         try {
+            String fullName = readAcceptedValue(FULL_NAME_PROMPT, authService::validateFullName);
+            String username = readAcceptedValue(USERNAME_PROMPT, authService::validateUsernameForRegistration);
+            String email = readAcceptedValue(EMAIL_PROMPT, authService::validateEmailForRegistration);
+            password = readConfirmedPassword();
             authService.register(new RegistrationRequest(fullName, username, email, password));
             console().print(REGISTRATION_SUCCESS);
             console().print("");
@@ -83,6 +87,58 @@ public final class AuthMenu extends AbstractMenu {
             Arrays.fill(password, '\0');
         }
         return true;
+    }
+
+    private String readAcceptedValue(String prompt, Consumer<String> validator) {
+        while (true) {
+            String value = console().readLine(prompt);
+            try {
+                validator.accept(value);
+                return value;
+            } catch (ValidationException | DuplicateException failure) {
+                printPromptFailure(failure.getMessage());
+            }
+        }
+    }
+
+    private char[] readConfirmedPassword() {
+        while (true) {
+            char[] password = console().readPassword(PASSWORD_PROMPT).toCharArray();
+            if (!passwordIsAcceptable(password)) {
+                Arrays.fill(password, '\0');
+                continue;
+            }
+            char[] confirmation = new char[0];
+            boolean matched = false;
+            try {
+                confirmation = console().readPassword(CONFIRM_PASSWORD_PROMPT).toCharArray();
+                matched = Arrays.equals(password, confirmation);
+            } finally {
+                Arrays.fill(confirmation, '\0');
+                if (!matched) {
+                    Arrays.fill(password, '\0');
+                }
+            }
+            if (matched) {
+                return password;
+            }
+            printPromptFailure(PASSWORDS_DO_NOT_MATCH);
+        }
+    }
+
+    private boolean passwordIsAcceptable(char[] password) {
+        try {
+            authService.validatePassword(password);
+            return true;
+        } catch (ValidationException invalidPassword) {
+            printPromptFailure(invalidPassword.getMessage());
+            return false;
+        }
+    }
+
+    private void printPromptFailure(String message) {
+        console().print(message);
+        console().print("");
     }
 
     private boolean loadDemoData() {

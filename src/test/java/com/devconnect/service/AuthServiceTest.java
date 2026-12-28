@@ -1,6 +1,7 @@
 package com.devconnect.service;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -22,6 +23,9 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AuthServiceTest {
 
@@ -105,6 +109,131 @@ class AuthServiceTest {
     @Test
     void registerRejectsABlankPasswordWithoutSavingAUser() {
         assertRejectedBlankField(request(FULL_NAME, USERNAME, EMAIL, "   "), "Password is required.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ritesh@gmail.com",
+            "admin@devconnect.local",
+            "rita@devconnect.local",
+            "name@company.co.in",
+            "dev@example.org",
+            "a@b.dev"
+    })
+    void registerAcceptsAWellFormedEmail(String email) {
+        User registered = authService.register(request(FULL_NAME, USERNAME, email, PASSWORD));
+
+        assertEquals(email, registered.email());
+        assertEquals(1, users.findAll().size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "abc@jkhaad",
+            "abc@",
+            "@gmail.com",
+            "abc@.com",
+            "abc@example.",
+            "abc@a..b.com",
+            "a b@c.com",
+            "a@@b.com"
+    })
+    void registerRejectsAMalformedEmailWithoutSavingAUser(String email) {
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> authService.register(request(FULL_NAME, USERNAME, email, PASSWORD)));
+
+        assertEquals("Please enter a valid email address", exception.getMessage());
+        assertTrue(users.findAll().isEmpty());
+        assertFalse(exception.getMessage().contains(PASSWORD));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "   "})
+    void registerRejectsABlankEmailWithTheRequiredEmailMessage(String email) {
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> authService.register(request(FULL_NAME, USERNAME, email, PASSWORD)));
+
+        assertEquals("Email is required.", exception.getMessage());
+        assertTrue(users.findAll().isEmpty());
+    }
+
+    @Test
+    void validateFullNameRejectsABlankValue() {
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> authService.validateFullName("  "));
+
+        assertEquals("Full name is required.", exception.getMessage());
+    }
+
+    @Test
+    void validateUsernameForRegistrationRejectsABlankUsername() {
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> authService.validateUsernameForRegistration(""));
+
+        assertEquals("Username is required.", exception.getMessage());
+    }
+
+    @Test
+    void validateUsernameForRegistrationRejectsADuplicateUsernameIgnoringCase() {
+        authService.register(validRequest());
+
+        DuplicateException exception = assertThrows(
+                DuplicateException.class, () -> authService.validateUsernameForRegistration("ADA"));
+
+        assertEquals("Username already taken", exception.getMessage());
+    }
+
+    @Test
+    void validateEmailForRegistrationRejectsAMalformedEmail() {
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> authService.validateEmailForRegistration("abc@jkhaad"));
+
+        assertEquals("Please enter a valid email address", exception.getMessage());
+    }
+
+    @Test
+    void validateEmailForRegistrationRejectsADuplicateEmailIgnoringCase() {
+        authService.register(validRequest());
+
+        DuplicateException exception = assertThrows(
+                DuplicateException.class,
+                () -> authService.validateEmailForRegistration("ADA@DEVCONNECT.LOCAL"));
+
+        assertEquals("Email already registered", exception.getMessage());
+    }
+
+    @Test
+    void validatePasswordRejectsABlankPasswordWithoutEchoingIt() {
+        char[] blankPassword = "   ".toCharArray();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class, () -> authService.validatePassword(blankPassword));
+
+        assertEquals("Password is required.", exception.getMessage());
+        assertFalse(exception.getMessage().contains("   "));
+        assertFalse(exception.getMessage().contains(PASSWORD));
+    }
+
+    @Test
+    void validatePasswordAcceptsANonBlankPassword() {
+        assertDoesNotThrow(() -> authService.validatePassword(PASSWORD.toCharArray()));
+    }
+
+    @Test
+    void registrationFailuresNeverIncludeThePasswordInTheErrorMessage() {
+        ValidationException invalidEmail = assertThrows(
+                ValidationException.class,
+                () -> authService.register(request(FULL_NAME, USERNAME, "abc@jkhaad", PASSWORD)));
+        authService.register(validRequest());
+        DuplicateException duplicateUsername = assertThrows(
+                DuplicateException.class,
+                () -> authService.validateUsernameForRegistration(USERNAME));
+
+        assertFalse(invalidEmail.getMessage().contains(PASSWORD));
+        assertFalse(duplicateUsername.getMessage().contains(PASSWORD));
     }
 
     @Test
