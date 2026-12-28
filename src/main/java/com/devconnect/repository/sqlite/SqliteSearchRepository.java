@@ -16,12 +16,15 @@ import java.util.Optional;
 public final class SqliteSearchRepository implements SearchRepository {
 
     private static final String SEARCH_FAILED = "Articles could not be searched.";
-    private static final double RATING_SCALE = 10.0;
 
     private final SqlExecutor sqlExecutor;
 
     public SqliteSearchRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteSearchRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -36,9 +39,8 @@ public final class SqliteSearchRepository implements SearchRepository {
 
     private ArticleSummary mapSummary(ResultSet resultSet) throws SQLException {
         int ratingCount = resultSet.getInt("rating_count");
-        Optional<Double> averageRating = ratingCount == 0
-                ? Optional.empty()
-                : Optional.of(Math.round(resultSet.getDouble("average_rating") * RATING_SCALE) / RATING_SCALE);
+        Optional<Double> averageRating =
+                SqliteRowMappers.averageRating(ratingCount, resultSet.getDouble("average_rating"));
         return new ArticleSummary(
                 resultSet.getInt("id"),
                 resultSet.getString("title"),

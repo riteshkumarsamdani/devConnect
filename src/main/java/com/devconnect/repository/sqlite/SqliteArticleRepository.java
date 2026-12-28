@@ -3,7 +3,6 @@ package com.devconnect.repository.sqlite;
 import com.devconnect.domain.Article;
 import com.devconnect.domain.Category;
 import com.devconnect.domain.CodeSnippet;
-import com.devconnect.domain.Role;
 import com.devconnect.domain.Solution;
 import com.devconnect.domain.Tag;
 import com.devconnect.domain.User;
@@ -20,7 +19,6 @@ import com.devconnect.repository.ArticleRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -63,8 +61,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
             INSERT INTO article_contributors (article_id, user_id, first_contributed_at)
             VALUES (?, ?, ?)
             """;
-    private static final String INSERT_TAG = "INSERT INTO tags(name) VALUES (?) ON CONFLICT(name) DO NOTHING";
-    private static final String FIND_TAG_BY_NAME = "SELECT id FROM tags WHERE name = ?";
     private static final String FIND_ARTICLE = """
             SELECT
               a.id AS article_id,
@@ -83,7 +79,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
               u.full_name AS author_full_name,
               u.username AS author_username,
               u.email AS author_email,
-              u.password_hash AS author_password_hash,
               u.role AS author_role,
               u.is_active AS author_is_active
             FROM articles a
@@ -101,7 +96,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
               u.full_name AS created_by_full_name,
               u.username AS created_by_username,
               u.email AS created_by_email,
-              u.password_hash AS created_by_password_hash,
               u.role AS created_by_role,
               u.is_active AS created_by_is_active
             FROM solutions s
@@ -124,7 +118,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
             ORDER BY t.id
             """;
     private static final String FIND_CONTRIBUTORS = """
-            SELECT u.id, u.full_name, u.username, u.email, u.password_hash, u.role, u.is_active
+            SELECT u.id, u.full_name, u.username, u.email, u.role, u.is_active
             FROM article_contributors ac
             JOIN users u ON u.id = ac.user_id
             WHERE ac.article_id = ?
@@ -189,12 +183,24 @@ public final class SqliteArticleRepository implements ArticleRepository {
               AND a.author_id <> ?
             ORDER BY a.updated_at, a.id
             """;
-    private static final int ACTIVE_FLAG = 1;
-
     private final SqlExecutor sqlExecutor;
+    private final SqliteTagRepository tags;
 
     public SqliteArticleRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(sharedExecutor(connectionProvider));
+    }
+
+    private SqliteArticleRepository(SqlExecutor sqlExecutor) {
+        this(sqlExecutor, new SqliteTagRepository(sqlExecutor));
+    }
+
+    private static SqlExecutor sharedExecutor(ConnectionProvider connectionProvider) {
+        return new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+    }
+
+    public SqliteArticleRepository(SqlExecutor sqlExecutor, SqliteTagRepository tags) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
+        this.tags = Objects.requireNonNull(tags, "tags");
     }
 
     @Override
@@ -397,14 +403,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
         if (tag.id() > 0) {
             return tag.id();
         }
-        sqlExecutor.update(INSERT_TAG, "The tag could not be saved.", tag.name());
-        return sqlExecutor
-                .queryOne(
-                        FIND_TAG_BY_NAME,
-                        "The tag could not be loaded.",
-                        resultSet -> resultSet.getInt("id"),
-                        tag.name())
-                .orElseThrow(() -> new DataAccessException("The tag could not be loaded."));
+        return tags.findOrCreate(tag.name()).id();
     }
 
     private void insertContributors(int articleId, Article article) {
@@ -520,10 +519,10 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getString("root_cause"),
                 resultSet.getString("troubleshooting_steps"),
                 statusFrom(resultSet.getString("verification_status")),
-                mapPrefixedUser(resultSet, "author_"),
+                SqliteRowMappers.prefixedDisplayUser(resultSet, "author_"),
                 resultSet.getInt("current_version"),
-                timeFrom(resultSet.getString("created_at")),
-                timeFrom(resultSet.getString("updated_at")));
+                articleTime(resultSet.getString("created_at")),
+                articleTime(resultSet.getString("updated_at")));
     }
 
     private SolutionRow mapSolutionRow(ResultSet resultSet) throws SQLException {
@@ -531,8 +530,8 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getInt("solution_id"),
                 resultSet.getString("title"),
                 resultSet.getString("explanation"),
-                mapPrefixedUser(resultSet, "created_by_"),
-                timeFrom(resultSet.getString("created_at")));
+                SqliteRowMappers.prefixedDisplayUser(resultSet, "created_by_"),
+                articleTime(resultSet.getString("created_at")));
     }
 
     private SnippetRow mapSnippetRow(ResultSet resultSet) throws SQLException {
@@ -550,18 +549,7 @@ public final class SqliteArticleRepository implements ArticleRepository {
     }
 
     private User mapUser(ResultSet resultSet) throws SQLException {
-        return mapPrefixedUser(resultSet, "");
-    }
-
-    private User mapPrefixedUser(ResultSet resultSet, String prefix) throws SQLException {
-        return new User(
-                resultSet.getInt(prefix + "id"),
-                resultSet.getString(prefix + "full_name"),
-                resultSet.getString(prefix + "username"),
-                resultSet.getString(prefix + "email"),
-                resultSet.getString(prefix + "password_hash"),
-                roleFrom(resultSet.getString(prefix + "role")),
-                resultSet.getInt(prefix + "is_active") == ACTIVE_FLAG);
+        return SqliteRowMappers.displayUser(resultSet);
     }
 
     private AuthoredArticleItem mapAuthoredArticleItem(ResultSet resultSet) throws SQLException {
@@ -590,19 +578,15 @@ public final class SqliteArticleRepository implements ArticleRepository {
                 resultSet.getString("technology"),
                 resultSet.getString("author_name"),
                 resultSet.getInt("current_version"),
-                timeFrom(resultSet.getString("updated_at")));
+                articleTime(resultSet.getString("updated_at")));
     }
 
     private static String storedTime(LocalDateTime time) {
-        return time.toString();
+        return SqliteRowMappers.storedTime(time);
     }
 
-    private static LocalDateTime timeFrom(String storedTime) {
-        try {
-            return LocalDateTime.parse(storedTime);
-        } catch (DateTimeParseException | NullPointerException exception) {
-            throw new DataAccessException("A stored article timestamp is invalid.", exception);
-        }
+    private static LocalDateTime articleTime(String storedTime) {
+        return SqliteRowMappers.timeFrom(storedTime, "A stored article timestamp is invalid.");
     }
 
     private static VerificationStatus statusFrom(String storedStatus) {
@@ -610,14 +594,6 @@ public final class SqliteArticleRepository implements ArticleRepository {
             return VerificationStatus.valueOf(storedStatus);
         } catch (IllegalArgumentException | NullPointerException exception) {
             throw new DataAccessException("A stored article status is invalid.", exception);
-        }
-    }
-
-    private static Role roleFrom(String storedRole) {
-        try {
-            return Role.valueOf(storedRole);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored user role is invalid.", exception);
         }
     }
 

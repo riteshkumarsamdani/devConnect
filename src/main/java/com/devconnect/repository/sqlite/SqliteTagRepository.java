@@ -17,7 +17,11 @@ public final class SqliteTagRepository implements TagRepository {
     private final SqlExecutor sqlExecutor;
 
     public SqliteTagRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteTagRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override

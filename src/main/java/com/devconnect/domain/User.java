@@ -21,6 +21,7 @@ public final class User {
     private final String passwordHash;
     private final Role role;
     private final boolean active;
+    private final boolean displayOnly;
 
     public User(
             int id,
@@ -30,13 +31,43 @@ public final class User {
             String passwordHash,
             Role role,
             boolean active) {
+        this(
+                id,
+                fullName,
+                username,
+                email,
+                requireText(passwordHash, "Password hash is required."),
+                role,
+                active,
+                false);
+    }
+
+    /**
+     * Builds a user loaded for display. The account may be deactivated.
+     * {@link #passwordHash()} is unavailable on the returned instance.
+     */
+    public static User forDisplay(
+            int id, String fullName, String username, String email, Role role, boolean active) {
+        return new User(id, fullName, username, email, null, role, active, true);
+    }
+
+    private User(
+            int id,
+            String fullName,
+            String username,
+            String email,
+            String passwordHash,
+            Role role,
+            boolean active,
+            boolean displayOnly) {
         this.id = requireNonNegativeId(id);
         this.fullName = requireText(fullName, "Full name is required.");
         this.username = requireText(username, "Username is required.");
         this.email = requireText(email, "Email is required.");
-        this.passwordHash = requireText(passwordHash, "Password hash is required.");
+        this.passwordHash = passwordHash;
         this.role = requireRole(role);
         this.active = active;
+        this.displayOnly = displayOnly;
     }
 
     public int id() {
@@ -56,6 +87,9 @@ public final class User {
     }
 
     public String passwordHash() {
+        if (displayOnly) {
+            throw new IllegalStateException("Password hash is not available for a display user.");
+        }
         return passwordHash;
     }
 
@@ -80,11 +114,11 @@ public final class User {
     }
 
     public User withRole(Role newRole) {
-        return new User(id, fullName, username, email, passwordHash, newRole, active);
+        return new User(id, fullName, username, email, passwordHash, newRole, active, displayOnly);
     }
 
     public User withActive(boolean newActive) {
-        return new User(id, fullName, username, email, passwordHash, role, newActive);
+        return new User(id, fullName, username, email, passwordHash, role, newActive, displayOnly);
     }
 
     public boolean sameIdentityAs(User other) {

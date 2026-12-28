@@ -1,7 +1,5 @@
 package com.devconnect.repository.sqlite;
 
-import com.devconnect.domain.Role;
-import com.devconnect.domain.User;
 import com.devconnect.domain.Verification;
 import com.devconnect.domain.VerificationStatus;
 import com.devconnect.exception.DataAccessException;
@@ -11,8 +9,6 @@ import com.devconnect.infra.SqlExecutor;
 import com.devconnect.repository.VerificationRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,7 +33,6 @@ public final class SqliteVerificationRepository implements VerificationRepositor
               u.full_name,
               u.username,
               u.email,
-              u.password_hash,
               u.role,
               u.is_active
             FROM verifications v
@@ -46,12 +41,14 @@ public final class SqliteVerificationRepository implements VerificationRepositor
             ORDER BY v.reviewed_at DESC, v.id DESC
             LIMIT 1
             """;
-    private static final int ACTIVE_FLAG = 1;
-
     private final SqlExecutor sqlExecutor;
 
     public SqliteVerificationRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteVerificationRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -68,7 +65,7 @@ public final class SqliteVerificationRepository implements VerificationRepositor
                 incoming.status().name(),
                 incoming.reviewer().id(),
                 incoming.note(),
-                storedTime(incoming.reviewedAt()));
+                SqliteRowMappers.storedTime(incoming.reviewedAt()));
         return copyWithId(incoming, generatedId);
     }
 
@@ -87,7 +84,7 @@ public final class SqliteVerificationRepository implements VerificationRepositor
                 verification.status().name(),
                 verification.reviewer().id(),
                 verification.note(),
-                storedTime(verification.reviewedAt()));
+                SqliteRowMappers.storedTime(verification.reviewedAt()));
     }
 
     private Verification mapVerification(ResultSet resultSet) throws SQLException {
@@ -95,20 +92,10 @@ public final class SqliteVerificationRepository implements VerificationRepositor
                 resultSet.getInt("id"),
                 resultSet.getInt("article_id"),
                 statusFrom(resultSet.getString("status")),
-                mapReviewer(resultSet),
+                SqliteRowMappers.displayUser(resultSet, "reviewer_id", ""),
                 resultSet.getString("note"),
-                timeFrom(resultSet.getString("reviewed_at")));
-    }
-
-    private User mapReviewer(ResultSet resultSet) throws SQLException {
-        return new User(
-                resultSet.getInt("reviewer_id"),
-                resultSet.getString("full_name"),
-                resultSet.getString("username"),
-                resultSet.getString("email"),
-                resultSet.getString("password_hash"),
-                roleFrom(resultSet.getString("role")),
-                resultSet.getInt("is_active") == ACTIVE_FLAG);
+                SqliteRowMappers.timeFrom(
+                        resultSet.getString("reviewed_at"), "A stored verification timestamp is invalid."));
     }
 
     private static Verification copyWithId(Verification verification, int verificationId) {
@@ -128,31 +115,11 @@ public final class SqliteVerificationRepository implements VerificationRepositor
         return verification;
     }
 
-    private static String storedTime(LocalDateTime time) {
-        return time.toString();
-    }
-
-    private static LocalDateTime timeFrom(String storedTime) {
-        try {
-            return LocalDateTime.parse(storedTime);
-        } catch (DateTimeParseException | NullPointerException exception) {
-            throw new DataAccessException("A stored verification timestamp is invalid.", exception);
-        }
-    }
-
     private static VerificationStatus statusFrom(String storedStatus) {
         try {
             return VerificationStatus.valueOf(storedStatus);
         } catch (IllegalArgumentException | NullPointerException exception) {
             throw new DataAccessException("A stored verification status is invalid.", exception);
-        }
-    }
-
-    private static Role roleFrom(String storedRole) {
-        try {
-            return Role.valueOf(storedRole);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored user role is invalid.", exception);
         }
     }
 }

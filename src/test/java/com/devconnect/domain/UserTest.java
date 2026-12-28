@@ -68,6 +68,54 @@ class UserTest {
     }
 
     @Test
+    void displayUserRefusesPasswordHash() {
+        User display = User.forDisplay(
+                7, "Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, false);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, display::passwordHash);
+
+        assertEquals("Password hash is not available for a display user.", exception.getMessage());
+        assertFalse(display.active());
+    }
+
+    @Test
+    void displayAndAuthUsersWithTheSameIdAreEqual() {
+        User auth = DomainFixtures.user(7, "alice", Role.DEVELOPER);
+        User display = User.forDisplay(
+                7, "Alice Dev", "alice", "alice@devconnect.local", Role.REVIEWER, true);
+
+        assertEquals(auth, display);
+        assertEquals(auth.hashCode(), display.hashCode());
+        assertTrue(auth.sameIdentityAs(display));
+    }
+
+    @Test
+    void displayUserToStringOmitsEmailAndHash() {
+        User display = User.forDisplay(
+                7, "Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, true);
+
+        String displayed = display.toString();
+
+        assertFalse(displayed.contains("alice@devconnect.local"));
+        assertFalse(displayed.toLowerCase().contains("hash"));
+        assertFalse(displayed.contains("alice@"));
+    }
+
+    @Test
+    void displayUserCopiesKeepPasswordHashUnavailable() {
+        User display = User.forDisplay(
+                7, "Alice Dev", "alice", "alice@devconnect.local", Role.DEVELOPER, true);
+
+        User renamedRole = display.withRole(Role.REVIEWER);
+        User deactivated = display.withActive(false);
+
+        assertEquals(Role.REVIEWER, renamedRole.role());
+        assertFalse(deactivated.active());
+        assertThrows(IllegalStateException.class, renamedRole::passwordHash);
+        assertThrows(IllegalStateException.class, deactivated::passwordHash);
+    }
+
+    @Test
     void canAuthorAllowsDevelopersAndReviewersAndRefusesAdministrators() {
         assertTrue(DomainFixtures.developer().canAuthor());
         assertTrue(DomainFixtures.reviewer().canAuthor());

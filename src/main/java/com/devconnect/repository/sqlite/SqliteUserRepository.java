@@ -49,7 +49,11 @@ public final class SqliteUserRepository implements UserRepository {
     private final SqlExecutor sqlExecutor;
 
     public SqliteUserRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteUserRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -180,7 +184,7 @@ public final class SqliteUserRepository implements UserRepository {
                 resultSet.getString("username"),
                 resultSet.getString("email"),
                 resultSet.getString("password_hash"),
-                roleFrom(resultSet.getString("role")),
+                SqliteRowMappers.roleFrom(resultSet.getString("role")),
                 resultSet.getInt("is_active") == ACTIVE_FLAG);
     }
 
@@ -214,14 +218,6 @@ public final class SqliteUserRepository implements UserRepository {
             throw new ValidationException("Password hash is required.");
         }
         return passwordHash;
-    }
-
-    private static Role roleFrom(String storedRole) {
-        try {
-            return Role.valueOf(storedRole);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored user role is invalid.", exception);
-        }
     }
 
     private static String lookupValue(String value) {

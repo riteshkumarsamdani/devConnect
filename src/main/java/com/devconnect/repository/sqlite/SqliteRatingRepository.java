@@ -28,12 +28,15 @@ public final class SqliteRatingRepository implements RatingRepository {
             FROM ratings
             WHERE article_id = ?
             """;
-    private static final double RATING_SCALE = 10.0;
 
     private final SqlExecutor sqlExecutor;
 
     public SqliteRatingRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteRatingRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -47,7 +50,7 @@ public final class SqliteRatingRepository implements RatingRepository {
                 rating.articleId(),
                 rating.user().id(),
                 rating.score(),
-                rating.updatedAt().toString());
+                SqliteRowMappers.storedTime(rating.updatedAt()));
         int persistedId = sqlExecutor
                 .queryOne(
                         FIND_RATING_ID,
@@ -76,8 +79,7 @@ public final class SqliteRatingRepository implements RatingRepository {
         if (ratingCount == 0) {
             return RatingSummary.none();
         }
-        double average = resultSet.getDouble("average_score");
-        double rounded = Math.round(average * RATING_SCALE) / RATING_SCALE;
+        double rounded = SqliteRowMappers.roundedRating(resultSet.getDouble("average_score"));
         return new RatingSummary(Optional.of(rounded), ratingCount);
     }
 }

@@ -47,7 +47,7 @@ DevConnect creates `devconnect.db` in the working directory on first launch and 
 8. Try to deactivate `admin` (user 1) and confirm it is refused, then sign out (`9`) and exit (`4`).
 
 ## Console UX
-Registration checks email format (domains such as `.local`, `.co.in`, and `.org` are accepted) and asks for `Confirm password (hidden): `. Invalid register fields are re-prompted immediately. Create, edit, verify, password change, password reset, and article-list prompts accept `/cancel` or `/back`. `Create article` re-prompts blank required fields immediately and collects multi-line snippets until `END` on its own line. After `Search`, `My articles`, or `Review queue`, choose an id from the printed list. Console tables are aligned, with titles and change notes truncated at 60 characters. Technology categories are numbered `1..N`, including rename. Version history adds a live row `Current | - | Latest live version`. After a verification decision, the flow asks `Verify another? (y/n): `.
+Registration checks email format (domains such as `.local`, `.co.in`, and `.org` are accepted) and asks for `Confirm password (hidden): `. Invalid register fields are re-prompted immediately. `/cancel` or `/back` returns to the menu from create, edit, verify, password change, password reset, article-list, search, open-article id and rating, version history, frequently encountered problems, register name/username/email, and category prompts. `Create article` re-prompts blank required fields immediately and collects multi-line snippets until `END` on its own line. Snippet leading indentation is kept. After `Search`, `My articles`, `Review queue`, or `Frequently encountered problems`, choose an id from the printed list. The frequent-problems table includes an `ID` column. The review queue omits the signed-in reviewer's own unverified articles. New version snapshots include the technology and tags. Changing a password refuses a new password that matches the current one. Console tables are aligned, with titles and change notes truncated at 60 characters. Technology categories are numbered `1..N`, including rename. Version history adds a live row `Current | - | Latest live version`. After a verification decision, the flow asks `Verify another? (y/n): `.
 
 Signed-in menus:
 - Developer: `6. Change password`, `7. Sign out`
@@ -59,11 +59,11 @@ Signed-in menus:
 mvn test
 ```
 
-Use `mvn clean verify` to run both unit tests (`*Test`) and integration tests (`*IT`). The latest `mvn clean verify` run passed 721 unit tests and 246 integration tests (0 failures, 0 errors, 0 skipped).
+Use `mvn clean verify` to run both unit tests (`*Test`) and integration tests (`*IT`). The latest `mvn clean verify` run passed 738 unit tests and 248 integration tests (0 failures, 0 errors, 0 skipped).
 
 ## Key Files
 - `Docs/DECISION_LOG.md` — Critical decisions and trade-offs
 - `Docs/Architecture/` — Class and DB diagrams
 
 ## Status
-All MVP epics, backlog features, error handling, restart persistence, and the end-to-end `DemoWorkflowIT` acceptance test are complete (`v1.0-mvp`). The `feat/ux-polish` branch adds the console UX listed above, including password change and admin password reset.
+v1.1 includes the MVP, console UX, password change and admin password reset, and the post-v1.1 cleanup fixes.

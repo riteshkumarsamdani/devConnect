@@ -1,17 +1,12 @@
 package com.devconnect.repository.sqlite;
 
 import com.devconnect.domain.ArticleVersion;
-import com.devconnect.domain.Role;
-import com.devconnect.domain.User;
-import com.devconnect.exception.DataAccessException;
 import com.devconnect.exception.ValidationException;
 import com.devconnect.infra.ConnectionProvider;
 import com.devconnect.infra.SqlExecutor;
 import com.devconnect.repository.ArticleVersionRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,7 +35,6 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
               u.full_name,
               u.username,
               u.email,
-              u.password_hash,
               u.role,
               u.is_active
             FROM article_versions v
@@ -60,7 +54,6 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
               u.full_name,
               u.username,
               u.email,
-              u.password_hash,
               u.role,
               u.is_active
             FROM article_versions v
@@ -68,12 +61,14 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
             WHERE v.article_id = ? AND v.version_number = ?
             ORDER BY v.version_number
             """;
-    private static final int ACTIVE_FLAG = 1;
-
     private final SqlExecutor sqlExecutor;
 
     public SqliteArticleVersionRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteArticleVersionRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -91,7 +86,7 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
                 incoming.snapshot(),
                 incoming.changeNote(),
                 incoming.editor().id(),
-                storedTime(incoming.savedAt()));
+                SqliteRowMappers.storedTime(incoming.savedAt()));
         return copyWithId(incoming, generatedId);
     }
 
@@ -121,7 +116,7 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
                 version.snapshot(),
                 version.changeNote(),
                 version.editor().id(),
-                storedTime(version.savedAt()));
+                SqliteRowMappers.storedTime(version.savedAt()));
     }
 
     private ArticleVersion mapVersion(ResultSet resultSet) throws SQLException {
@@ -131,19 +126,9 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
                 resultSet.getInt("version_number"),
                 resultSet.getString("snapshot"),
                 resultSet.getString("change_note"),
-                mapEditor(resultSet),
-                timeFrom(resultSet.getString("saved_at")));
-    }
-
-    private User mapEditor(ResultSet resultSet) throws SQLException {
-        return new User(
-                resultSet.getInt("editor_id"),
-                resultSet.getString("full_name"),
-                resultSet.getString("username"),
-                resultSet.getString("email"),
-                resultSet.getString("password_hash"),
-                roleFrom(resultSet.getString("role")),
-                resultSet.getInt("is_active") == ACTIVE_FLAG);
+                SqliteRowMappers.displayUser(resultSet, "editor_id", ""),
+                SqliteRowMappers.timeFrom(
+                        resultSet.getString("saved_at"), "A stored article version timestamp is invalid."));
     }
 
     private static ArticleVersion copyWithId(ArticleVersion version, int versionId) {
@@ -162,25 +147,5 @@ public final class SqliteArticleVersionRepository implements ArticleVersionRepos
             throw new ValidationException("Article version is required.");
         }
         return version;
-    }
-
-    private static String storedTime(LocalDateTime time) {
-        return time.toString();
-    }
-
-    private static LocalDateTime timeFrom(String storedTime) {
-        try {
-            return LocalDateTime.parse(storedTime);
-        } catch (DateTimeParseException | NullPointerException exception) {
-            throw new DataAccessException("A stored article version timestamp is invalid.", exception);
-        }
-    }
-
-    private static Role roleFrom(String storedRole) {
-        try {
-            return Role.valueOf(storedRole);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new DataAccessException("A stored user role is invalid.", exception);
-        }
     }
 }

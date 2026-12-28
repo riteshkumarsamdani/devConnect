@@ -45,12 +45,15 @@ public final class SqliteEncounterRepository implements EncounterRepository {
     private static final String FREQUENT_PROBLEMS_IN_CATEGORY = FREQUENT_PROBLEMS_SELECT
             + "WHERE a.category_id = ?\n"
             + FREQUENT_PROBLEMS_GROUP_ORDER;
-    private static final double RATING_SCALE = 10.0;
 
     private final SqlExecutor sqlExecutor;
 
     public SqliteEncounterRepository(ConnectionProvider connectionProvider) {
-        this.sqlExecutor = new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider"));
+        this(new SqlExecutor(Objects.requireNonNull(connectionProvider, "connectionProvider")));
+    }
+
+    public SqliteEncounterRepository(SqlExecutor sqlExecutor) {
+        this.sqlExecutor = Objects.requireNonNull(sqlExecutor, "sqlExecutor");
     }
 
     @Override
@@ -94,9 +97,8 @@ public final class SqliteEncounterRepository implements EncounterRepository {
 
     private ArticleSummary mapSummary(ResultSet resultSet) throws SQLException {
         int ratingCount = resultSet.getInt("rating_count");
-        Optional<Double> averageRating = ratingCount == 0
-                ? Optional.empty()
-                : Optional.of(Math.round(resultSet.getDouble("average_rating") * RATING_SCALE) / RATING_SCALE);
+        Optional<Double> averageRating =
+                SqliteRowMappers.averageRating(ratingCount, resultSet.getDouble("average_rating"));
         return new ArticleSummary(
                 resultSet.getInt("id"),
                 resultSet.getString("title"),

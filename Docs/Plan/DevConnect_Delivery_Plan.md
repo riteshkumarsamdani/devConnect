@@ -2,7 +2,7 @@
 
 Java 21, Maven, SQLite (JDBC), console UI.
 
-Sources: `Docs/Engineering_Knowledge_Hub_DevConnect (1).docx` (BRD), `Docs/Architecutre/*.png` (ER diagram, use case diagram, class diagram 1 domain model, class diagram 2 CLI and services), and the intentional changes in the planning brief (IC-1 to IC-5 below).
+Sources: `Docs/Engineering_Knowledge_Hub_DevConnect (1).docx` (BRD), `Docs/Architecture/*.png` (ER diagram, use case diagram, class diagram 1 domain model, class diagram 2 CLI and services), and the intentional changes in the planning brief (IC-1 to IC-5 below).
 
 ## Contents
 
@@ -96,7 +96,7 @@ Build order. Phase P8 is skipped in the week and its epic is backlog. E11-S01 (d
 | P2 Persistence layer | Storage behind interfaces; transactions | E03 | Day 1, Day 2 | All repository ITs green on a temp DB; rollback IT proves BR-05 mechanics; no SQL concatenation. |
 | P3 Authentication and roles | Secure sign-in and role separation | E04 | Day 2, Day 3 | Register, sign in (good, bad, deactivated), sign out work; each role sees its own menu; AccessPolicy matrix tests green; demo users can be loaded. |
 | P4 Article creation and viewing | Record and read a solved problem | E05 | Day 3 | An article with solution, snippet and tags is created as v1 Unverified and opened by id; missing id handled. |
-| P5 Search | Find earlier fixes | E06 | Day 3 | Keyword search finds the article by a word in any of the 8 fields; empty search refused. |
+| P5 Search | Find earlier fixes | E06 | Day 3 | Keyword search finds the article by a word in any of the 8 FR-21 fields, mapped to 9 SQL LIKE predicates because solution text is searched as both `s.title` and `s.explanation`; empty search refused. |
 | P6 Editing, versioning and contributors | Improve articles without losing history | E07 | Day 4 | Edit creates history row and next version in one transaction; rollback IT green; contributors recorded; old version readable. |
 | P7 Verification | Trust signal from a non-author reviewer | E08 | Day 4 | A Developer creates an article; a different Reviewer sees it in the queue and verifies it with a note; self-verification and blank note refused; status shown on the article; `VerificationFlowIT` green. |
 | P8 Ratings, encounters and frequent problems | Usefulness and recurrence signals | E09 | Backlog | (Backlog) Ratings upsert, encounter once per day, frequent list ordered. |
@@ -803,6 +803,8 @@ As a reviewer, I want a queue of unverified articles, so that I know what needs 
 
 Updated in feat/ux-polish (2026-12-28): after the aligned queue is printed, the reviewer can choose `Verify article ID (blank to go back): ` from the listed ids.
 
+Updated post-v1.1 cleanup (2026-12-28): the review queue excludes the signed-in reviewer's own unverified articles. Verify-by-id still refuses self-verification. The summary count stays global.
+
 - **Implementation:** Implement VerificationService.getUnverifiedQueue, ReviewQueueFlow and tests.
 - **Verification:** Manual queue check as reviewer, using articles a developer created.
 - **Integration dependencies:** Adds option to ReviewerMenu. Test data is created by signing in as a Developer first; demo articles are not loaded in the initial delivery.
@@ -898,6 +900,8 @@ As a developer, I want a ranked list of articles by encounter count, optionally 
 2. Given two articles with the same count, when listed, then they are ordered by title.
 3. Given technology filter SQL, when applied, then only SQL articles appear.
 4. Given each row, when shown, then it has title, technology, encounter count, average rating and status.
+
+Updated post-v1.1 cleanup (2026-12-28): the frequent-problems table includes an `ID` column, and a listed article can be opened by selecting that id.
 
 - **Implementation:** Implement query, service method, flow and tests.
 - **Verification:** Manual check with demo data.
@@ -1443,12 +1447,12 @@ Every story starts with a branch task and ends with a Clean Code self-review and
 |---|---|
 | E06-S01-T01 | Create branch `feature/e06-s01-search-by-keyword` from `main` |
 | E06-S01-T02 | Implement `SearchService.search(SearchCriteria)`: reject when `!criteria.hasAnyCriterion()` (BR-11) |
-| E06-S01-T03 | Write `SqliteSearchRepository` keyword query: LEFT JOIN solutions, code_snippets, article_tags, tags; `LOWER(col) LIKE ? ESCAPE '\'` on the 8 fields; `SELECT DISTINCT` article ids |
+| E06-S01-T03 | Write `SqliteSearchRepository` keyword query: LEFT JOIN solutions, code_snippets, article_tags, tags; `LOWER(col) LIKE ? ESCAPE '\'` on the 8 FR-21 fields, mapped to 9 SQL LIKE predicates because solution text is searched as both `s.title` and `s.explanation`; `SELECT DISTINCT` article ids |
 | E06-S01-T04 | Join the category name and map each result row to `ArticleSummary` (id, title, technology, status); rating and encounter aggregates are added in E09 |
 | E06-S01-T05 | Create `LikePattern.contains(keyword)` escaping `\`, `%`, `_` |
 | E06-S01-T06 | Create `SearchFlow` (cli) printing the result table |
 | E06-S01-T07 | Write unit tests (`SearchServiceTest`): empty criteria refused; keyword-only accepted; `LikePatternTest` |
-| E06-S01-T08 | Write integration test `SearchIT`: case-insensitive match in each of the 8 fields; no duplicate rows; '100%' literal; no-match empty list |
+| E06-S01-T08 | Write integration test `SearchIT`: case-insensitive match in each of the 8 FR-21 fields, mapped to 9 SQL LIKE predicates because solution text is searched as both `s.title` and `s.explanation`; no duplicate rows; '100%' literal; no-match empty list |
 | E06-S01-T09 | Review the SQL and run manual searches on test data |
 | E06-S01-T10 | Self-review the diff against the Clean Code checklist (names, small functions, no duplication, no redundant comments, exceptions not error codes, parameterised SQL, rules in services/domain not menus) |
 | E06-S01-T11 | Run `mvn clean verify`; confirm small commits with meaningful messages; merge `--no-ff` into `main` when the Definition of Done is met; delete the branch |
@@ -1853,6 +1857,8 @@ Every story starts with a branch task and ends with a Clean Code self-review and
 | FR-L2-02 | Level 2: stale verified articles list for reviewers (STALE_AFTER_DAYS) | BRD Section 12 | E13-S02 | **BACKLOG** (Level 2) |
 | FR-L2-03 | Level 2: export one article to a UTF-8 text file | BRD Section 12 | E13-S03 | **BACKLOG** (Level 2) |
 
+Updated post-v1.1 cleanup (2026-12-28): FR-19 review queue excludes the signed-in reviewer's own unverified articles. Verify-by-id still refuses self-verification. The summary count stays global.
+
 ### Business rules
 
 | ID | Requirement | Source | Stories | Delivered in week |
@@ -1934,7 +1940,7 @@ Every story starts with a branch task and ends with a Clean Code self-review and
 | 1 | Transactional edit with version snapshot (BR-04, BR-05, BR-06) | Four writes across three tables on a shared connection; a missed rollback or early commit leaves a new version without history, or history without the edit. Snapshot format and version numbering are ambiguous in the inputs (Q8, Q9). | Build and prove `JdbcTransactionManager` rollback and nested-join behaviour on Day 2, before any feature uses it. Put every revision through one `ArticleRevisionWriter`. Force a failure in `EditTransactionIT`. | E03-S04, then E07-S01 first thing Day 4 |
 | 2 | Schema correctness (12 tables, FKs, CHECKs, NOCASE uniques) | SQLite turns foreign keys off per connection by default; `COLLATE NOCASE` and composite uniques are easy to miss; every repository depends on the schema, so a late change ripples everywhere. | `SchemaIT` on Day 1 tests each constraint with a direct insert; PRAGMA set in `ConnectionProvider`; schema frozen at end of Day 1. | E02-S02 |
 | 3 | Three-role permission model | IC-1/IC-2 change the BRD, and ADMIN is administration-only (Q3) with last-admin protection (Q7). Checks scattered across menus would break the "rules in services" constraint and leave gaps. | One `AccessPolicy` called by services, with a matrix test of every role against every protected action; menus chosen by `MainMenuFactory`. | E04-S03 |
-| 4 | Keyword search across several tables | LEFT JOINs to solutions, snippets and tags multiply rows; aggregates (avg rating, counts) get inflated by joins; LIKE wildcards in user input; case folding. | DISTINCT article ids, aggregates in correlated subqueries, `LikePattern` escaping, `SearchIT` covering each of the 8 fields and the duplicate-row case. | E06-S01 |
+| 4 | Keyword search across several tables | LEFT JOINs to solutions, snippets and tags multiply rows; aggregates (avg rating, counts) get inflated by joins; LIKE wildcards in user input; case folding. | DISTINCT article ids, aggregates in correlated subqueries, `LikePattern` escaping, `SearchIT` covering each of the 8 FR-21 fields, mapped to 9 SQL LIKE predicates because solution text is searched as both `s.title` and `s.explanation`, and the duplicate-row case. | E06-S01 |
 | 5 | Scope control for the initial delivery | SHOULD stories started before the MUST workflow is complete can leave the demo incomplete. | MUST-only schedule; one story in flight; SHOULD/COULD stories moved to the future backlog; Day 5 reserved for integration, README and demo. | Schedule in section 1A |
 
 Also watched (backlog): the encounter once-per-day rule (E09-S02) depends on time zone and date handling. It uses an injected `Clock` and the unique constraint (article_id, user_id, encountered_on) already delivered in E02-S02.
